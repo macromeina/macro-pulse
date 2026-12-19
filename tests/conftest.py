@@ -1,0 +1,187 @@
+"""Shared fixtures and HTTP mocks for macro-pulse tests."""
+
+from __future__ import annotations
+
+from datetime import date, datetime, timedelta, timezone
+
+import pytest
+import respx
+from httpx import Response
+
+FRED_CSV = "https://fred.stlouisfed.org/graph/fredgraph.csv"
+ALFRED_CSV = "https://alfred.stlouisfed.org/graph/alfredgraph.csv"
+YAHOO_CHART = "https://query1.finance.yahoo.com/v8/finance/chart/"
+
+
+def fred_csv(series_id: str, rows: list[tuple[str, str]]) -> str:
+    lines = [f"observation_date,{series_id}"]
+    lines.extend(f"{day},{value}" for day, value in rows)
+    return "\n".join(lines) + "\n"
+
+
+def yield_rows(latest: float, days: int = 8) -> list[tuple[str, str]]:
+    start = date(2026, 12, 8)
+    rows: list[tuple[str, str]] = []
+    for i in range(days):
+        day = start + timedelta(days=i)
+        # Skip a weekend-like gap by still emitting calendar dates; tests only need order.
+        value = latest - (days - 1 - i) * 0.01
+        rows.append((day.isoformat(), f"{value:.2f}"))
+    return rows
+
+
+YIELD_CSV = {
+    "DGS3MO": fred_csv("DGS3MO", yield_rows(4.20)),
+    "DGS2": fred_csv("DGS2", yield_rows(4.10)),
+    "DGS10": fred_csv(
+        "DGS10",
+        [
+            ("2026-12-08", "4.10"),
+            ("2026-12-09", "4.12"),
+            ("2026-12-10", "."),
+            ("2026-12-11", "4.15"),
+            ("2026-12-12", "4.16"),
+            ("2026-12-15", "4.18"),
+            ("2026-12-16", "4.20"),
+            ("2026-12-17", "4.25"),
+        ],
+    ),
+    "DGS30": fred_csv("DGS30", yield_rows(4.50)),
+    "T10Y2Y": fred_csv("T10Y2Y", yield_rows(0.15)),
+    "T10Y3M": fred_csv("T10Y3M", yield_rows(0.05)),
+}
+
+LIQUIDITY_CSV = {
+    "WALCL": fred_csv(
+        "WALCL",
+        [
+            ("2026-11-18", "6700000"),
+            ("2026-11-25", "6710000"),
+            ("2026-12-02", "6720000"),
+            ("2026-12-09", "6730000"),
+            ("2026-12-16", "6740000"),
+        ],
+    ),
+    "WTREGEN": fred_csv(
+        "WTREGEN",
+        [
+            ("2026-11-18", "800000"),
+            ("2026-11-25", "810000"),
+            ("2026-12-02", "820000"),
+            ("2026-12-09", "830000"),
+            ("2026-12-16", "840000"),
+        ],
+    ),
+    "RRPONTSYD": fred_csv(
+        "RRPONTSYD",
+        [
+            ("2026-11-18", "100.000"),
+            ("2026-11-25", ""),
+            ("2026-12-02", "80.000"),
+            ("2026-12-09", "50.000"),
+            ("2026-12-16", "20.000"),
+            ("2026-12-18", "10.000"),
+        ],
+    ),
+    "SOFR": fred_csv("SOFR", [("2026-12-16", "4.30"), ("2026-12-17", "4.31")]),
+    "EFFR": fred_csv("EFFR", [("2026-12-16", "4.33"), ("2026-12-17", "4.33")]),
+}
+
+
+def yahoo_chart_payload(
+    symbol: str,
+    closes: list[float | None],
+    start: date = date(2025, 12, 30),
+    price: float | None = None,
+) -> dict:
+    timestamps: list[int] = []
+    day = start
+    for _ in closes:
+        ts = int(datetime(day.year, day.month, day.day, 21, 0, tzinfo=timezone.utc).timestamp())
+        timestamps.append(ts)
+        day += timedelta(days=1)
+    last_close = next((c for c in reversed(closes) if c is not None), None)
+    market_price = price if price is not None else last_close
+    market_time = timestamps[-1] if timestamps else None
+    return {
+        "chart": {
+            "result": [
+                {
+                    "meta": {
+                        "currency": "USD",
+                        "symbol": symbol,
+                        "regularMarketPrice": market_price,
+                        "regularMarketTime": market_time,
+                    },
+                    "timestamp": timestamps,
+                    "indicators": {"quote": [{"close": closes}]},
+                }
+            ],
+            "error": None,
+        }
+    }
+
+
+def default_market_closes() -> list[float | None]:
+    # 2025-12-30 .. enough sessions for 1M/YTD. Include a null close to test skipping.
+    closes: list[float | None] = [100.0]  # 2025-12-30 year-end anchor
+    # 40 daily points through early Feb, then jump to Dec 2026 via explicit later fixture use.
+    price = 100.0
+    for i in range(1, 50):
+        price += 0.5
+        closes.append(None if i == 10 else price)
+    return closes
+
+
+MARKET_PAYLOADS = {
+    "DX-Y.NYB": yahoo_chart_payload("DX-Y.NYB", default_market_closes(), price=106.0),
+    "GC=F": yahoo_chart_payload("GC=F", default_market_closes(), price=2650.0),
+    "BTC-USD": yahoo_chart_payload("BTC-USD", default_market_closes(), price=98000.0),
+    "^GSPC": yahoo_chart_payload("^GSPC", default_market_closes(), price=7300.0),
+    "^NDX": yahoo_chart_payload("^NDX", default_market_closes(), price=25000.0),
+    "^VIX": yahoo_chart_payload("^VIX", default_market_closes(), price=14.5),
+}
+
+
+def mock_all_upstreams(
+    router: respx.MockRouter,
+    *,
+    fail_series: str | None = None,
+    fail_ticker: str | None = None,
+) -> None:
+    for series_id, body in {**YIELD_CSV, **LIQUIDITY_CSV}.items():
+        status = 500 if series_id == fail_series else 200
+        text = "nope" if series_id == fail_series else body
+        router.get(FRED_CSV, params={"id": series_id}).mock(
+            return_value=Response(status, text=text)
+        )
+        router.get(ALFRED_CSV, params={"id": series_id}).mock(
+            return_value=Response(status, text=text)
+        )
+
+    for symbol, payload in MARKET_PAYLOADS.items():
+        route = router.get(url__regex=rf"{YAHOO_CHART}.*")
+        # Register a catch-all below; keep per-symbol success via side effect.
+        _ = symbol, payload, fail_ticker, route
+
+    def yahoo_side_effect(request):
+        path = request.url.path
+        raw_symbol = path.rsplit("/", 1)[-1]
+        from urllib.parse import unquote
+
+        symbol = unquote(raw_symbol)
+        if fail_ticker and symbol == fail_ticker:
+            return Response(500, json={"error": "boom"})
+        payload = MARKET_PAYLOADS.get(symbol)
+        if payload is None:
+            payload = yahoo_chart_payload(symbol, default_market_closes(), price=50.0)
+        return Response(200, json=payload)
+
+    router.get(url__regex=rf"{YAHOO_CHART}.*").mock(side_effect=yahoo_side_effect)
+
+
+@pytest.fixture
+def mocked_upstreams():
+    with respx.mock(assert_all_called=False) as router:
+        mock_all_upstreams(router)
+        yield router

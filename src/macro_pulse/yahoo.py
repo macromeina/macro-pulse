@@ -1,0 +1,143 @@
+"""Yahoo Finance public chart endpoint parser and return math."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta, timezone
+from typing import Any
+from urllib.parse import quote
+
+import httpx
+
+from macro_pulse.constants import USER_AGENT, YAHOO_CHART_URL
+from macro_pulse.http import FetchError, get_json
+
+
+@dataclass(frozen=True)
+class PriceBar:
+    date: date
+    close: float
+    timestamp: int
+
+
+@dataclass(frozen=True)
+class ChartSeries:
+    symbol: str
+    currency: str | None
+    regular_market_price: float | None
+    regular_market_time: datetime | None
+    bars: list[PriceBar]
+
+
+def parse_yahoo_chart(payload: dict[str, Any], symbol: str) -> ChartSeries:
+    chart = payload.get("chart") if isinstance(payload, dict) else None
+    if not isinstance(chart, dict):
+        raise ValueError(f"Yahoo chart payload for {symbol} was not an object")
+
+    error = chart.get("error")
+    if error:
+        description = error.get("description") if isinstance(error, dict) else str(error)
+        raise ValueError(f"Yahoo chart error for {symbol}: {description}")
+
+    results = chart.get("result") or []
+    if not results:
+        raise ValueError(f"Yahoo chart returned no result for {symbol}")
+
+    result = results[0]
+    meta = result.get("meta") or {}
+    timestamps = result.get("timestamp") or []
+    quote = ((result.get("indicators") or {}).get("quote") or [{}])[0]
+    closes = quote.get("close") or []
+
+    bars: list[PriceBar] = []
+    for ts, close in zip(timestamps, closes, strict=False):
+        if close is None:
+            continue
+        bar_dt = datetime.fromtimestamp(int(ts), tz=timezone.utc)
+        bars.append(PriceBar(date=bar_dt.date(), close=float(close), timestamp=int(ts)))
+
+    market_time = None
+    raw_time = meta.get("regularMarketTime")
+    if raw_time is not None:
+        market_time = datetime.fromtimestamp(int(raw_time), tz=timezone.utc)
+
+    price = meta.get("regularMarketPrice")
+    return ChartSeries(
+        symbol=str(meta.get("symbol") or symbol),
+        currency=meta.get("currency"),
+        regular_market_price=float(price) if price is not None else None,
+        regular_market_time=market_time,
+        bars=bars,
+    )
+
+
+async def fetch_yahoo_chart(client: httpx.AsyncClient, symbol: str) -> ChartSeries:
+    encoded = quote(symbol, safe="")
+    url = YAHOO_CHART_URL.format(symbol=encoded)
+    payload = await get_json(
+        client,
+        url,
+        params={"range": "1y", "interval": "1d"},
+        headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+    )
+    if not isinstance(payload, dict):
+        raise FetchError(f"Yahoo chart returned a non-object payload for {symbol}")
+    return parse_yahoo_chart(payload, symbol)
+
+
+def pct_change(latest: float | None, prior: float | None) -> float | None:
+    if latest is None or prior is None or prior == 0:
+        return None
+    return round((latest / prior - 1.0) * 100.0, 4)
+
+
+def close_on_or_before(bars: list[PriceBar], as_of: date) -> float | None:
+    chosen: float | None = None
+    for bar in bars:
+        if bar.date <= as_of:
+            chosen = bar.close
+        else:
+            break
+    return chosen
+
+
+def compute_returns(series: ChartSeries) -> dict[str, float | None]:
+    """Compute 1D / 5D / 1M / YTD percent changes from daily closes."""
+    bars = series.bars
+    latest_price = series.regular_market_price
+    if latest_price is None and bars:
+        latest_price = bars[-1].close
+
+    latest_date = bars[-1].date if bars else None
+    if series.regular_market_time is not None:
+        latest_date = series.regular_market_time.date()
+
+    prior_1d = None
+    if bars:
+        last_bar_is_today = (
+            series.regular_market_time is not None
+            and bars[-1].date == series.regular_market_time.date()
+        )
+        if last_bar_is_today and len(bars) >= 2:
+            prior_1d = bars[-2].close
+        elif not last_bar_is_today:
+            prior_1d = bars[-1].close
+        elif len(bars) >= 2:
+            prior_1d = bars[-2].close
+
+    prior_5d = bars[-6].close if len(bars) >= 6 else None
+
+    prior_1m = None
+    prior_ytd = None
+    if latest_date is not None:
+        prior_1m = close_on_or_before(bars, latest_date - timedelta(days=30))
+        year_end = date(latest_date.year - 1, 12, 31)
+        prior_ytd = close_on_or_before(bars, year_end)
+
+    return {
+        "price": latest_price,
+        "change_1d_pct": pct_change(latest_price, prior_1d),
+        "change_5d_pct": pct_change(latest_price, prior_5d),
+        "change_1m_pct": pct_change(latest_price, prior_1m),
+        "change_ytd_pct": pct_change(latest_price, prior_ytd),
+    }

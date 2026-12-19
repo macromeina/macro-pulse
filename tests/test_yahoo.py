@@ -1,0 +1,71 @@
+"""Yahoo Finance chart parsing and return math."""
+
+from __future__ import annotations
+
+from datetime import date, datetime, timezone
+
+import pytest
+
+from macro_pulse.yahoo import ChartSeries, PriceBar, compute_returns, parse_yahoo_chart, pct_change
+from tests.conftest import yahoo_chart_payload
+
+
+def test_pct_change_handles_missing_and_zero() -> None:
+    assert pct_change(110.0, 100.0) == pytest.approx(10.0)
+    assert pct_change(None, 100.0) is None
+    assert pct_change(110.0, 0.0) is None
+
+
+def test_parse_yahoo_chart_skips_null_closes() -> None:
+    payload = yahoo_chart_payload(
+        "TEST",
+        [100.0, None, 102.0],
+        start=date(2026, 12, 15),
+        price=102.5,
+    )
+    series = parse_yahoo_chart(payload, "TEST")
+    assert [bar.close for bar in series.bars] == [100.0, 102.0]
+    assert series.regular_market_price == 102.5
+    assert series.currency == "USD"
+
+
+def test_parse_yahoo_chart_error_payload() -> None:
+    payload = {"chart": {"result": None, "error": {"code": "Not Found", "description": "No data"}}}
+    try:
+        parse_yahoo_chart(payload, "NOPE")
+    except ValueError as exc:
+        assert "No data" in str(exc)
+    else:
+        raise AssertionError("expected ValueError")
+
+
+def test_compute_returns_1d_5d_1m_ytd() -> None:
+    # Build a deterministic path:
+    # 2025-12-31 close 100 (YTD anchor)
+    # then 40 sessions climbing by 1, last close 140, live price 141.
+    bars = [
+        PriceBar(date=date(2025, 12, 31), close=100.0, timestamp=1),
+    ]
+    start = date(2026, 11, 10)
+    for i in range(40):
+        day = date.fromordinal(start.toordinal() + i)
+        bars.append(PriceBar(date=day, close=101.0 + i, timestamp=10 + i))
+
+    series = ChartSeries(
+        symbol="TEST",
+        currency="USD",
+        regular_market_price=141.0,
+        regular_market_time=datetime(2026, 12, 19, 21, 0, tzinfo=timezone.utc),
+        bars=bars,
+    )
+    stats = compute_returns(series)
+    assert stats["price"] == 141.0
+    # last bar date is 2026-12-19, so 1D uses previous close 139
+    assert stats["change_1d_pct"] == pct_change(141.0, 139.0)
+    # 5 observations back from last bar: last index 40, 5 back is index 35 -> close 135? 
+    # bars: index 0 = 100, index 1 = 101 (i=0), ..., index 40 = 140 (i=39)
+    # 5D prior is bars[-6] = index 35 = 101 + 34 = 135
+    assert stats["change_5d_pct"] == pct_change(141.0, 135.0)
+    # 1M lookback: latest_date - 30 days = 2026-11-19, close on that day
+    assert stats["change_1m_pct"] is not None
+    assert stats["change_ytd_pct"] == pct_change(141.0, 100.0)
