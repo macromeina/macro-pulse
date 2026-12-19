@@ -37,6 +37,8 @@ htmlcov/
 *.md.bak
 brief-*.md
 brief-*.json
+site/
+index.html
 
 # Secrets
 .env

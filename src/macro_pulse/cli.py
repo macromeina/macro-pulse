@@ -10,6 +10,7 @@ import typer
 from macro_pulse import __version__
 from macro_pulse.brief import load_brief, resolve_timezone
 from macro_pulse.constants import DEFAULT_TZ
+from macro_pulse.html import render_brief_html
 from macro_pulse.http import build_async_client
 from macro_pulse.liquidity import load_liquidity
 from macro_pulse.markets import load_markets
@@ -18,6 +19,7 @@ from macro_pulse.render import (
     emit,
     render_brief_markdown,
     render_brief_table,
+    render_json,
     render_liquidity_markdown,
     render_liquidity_table,
     render_markets_markdown,
@@ -38,19 +40,26 @@ FormatOption = typer.Option(
     "table",
     "--format",
     "-f",
-    help="Output format: table, markdown, or json.",
+    help="Output format: table, markdown, json, or html (brief only).",
     case_sensitive=False,
 )
 OutputOption = typer.Option(
     None,
     "--output",
     "-o",
-    help="Write Markdown or JSON (or Markdown when --format table) to this path.",
+    help="Write Markdown, JSON, or HTML (or Markdown when --format table) to this path.",
 )
 TickersOption = typer.Option(
     None,
     "--tickers",
     help="Comma-separated Yahoo symbols. Replaces defaults, or prefix each with + to add.",
+)
+TzOption = typer.Option(DEFAULT_TZ, "--tz", help="IANA timezone for the brief timestamp.")
+DashboardOutputOption = typer.Option(
+    Path("site"),
+    "--output",
+    "-o",
+    help="Directory for index.html, brief.json, brief.md, and .nojekyll.",
 )
 
 
@@ -73,10 +82,14 @@ def main(
     """Macro Pulse CLI."""
 
 
-def _validate_format(fmt: str) -> OutputFormat:
+def _validate_format(fmt: str, *, allow_html: bool = False) -> OutputFormat:
     normalized = fmt.lower().strip()
-    if normalized not in {"table", "markdown", "json"}:
-        raise typer.BadParameter("format must be table, markdown, or json")
+    allowed = {"table", "markdown", "json"}
+    if allow_html:
+        allowed.add("html")
+    if normalized not in allowed:
+        expected = "table, markdown, json, or html" if allow_html else "table, markdown, or json"
+        raise typer.BadParameter(f"format must be {expected}")
     return normalized  # type: ignore[return-value]
 
 
@@ -138,7 +151,7 @@ def markets(
 def brief(
     fmt: str = FormatOption,
     output: Path | None = OutputOption,
-    tz: str = typer.Option(DEFAULT_TZ, "--tz", help="IANA timezone for the brief timestamp."),
+    tz: str = TzOption,
     tickers: str | None = TickersOption,
 ) -> None:
     """Fetch yields, liquidity, and markets concurrently and print a morning brief."""
@@ -148,13 +161,40 @@ def brief(
         raise typer.BadParameter(str(exc)) from exc
 
     snapshot = asyncio.run(load_brief(tz_name=tz, tickers=tickers))
+    resolved = _validate_format(fmt, allow_html=True)
     emit(
-        fmt=_validate_format(fmt),
+        fmt=resolved,
         table_renderer=lambda console: render_brief_table(snapshot, console),
         markdown_text=render_brief_markdown(snapshot),
         json_payload=snapshot,
         output=output,
+        html_text=render_brief_html(snapshot) if resolved == "html" else None,
     )
+
+
+@app.command()
+def dashboard(
+    output: Path = DashboardOutputOption,
+    tz: str = TzOption,
+    tickers: str | None = TickersOption,
+) -> None:
+    """Write a static GitHub Pages dashboard directory from the live morning brief."""
+    try:
+        resolve_timezone(tz)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+
+    snapshot = asyncio.run(load_brief(tz_name=tz, tickers=tickers))
+    output.mkdir(parents=True, exist_ok=True)
+    (output / "index.html").write_text(render_brief_html(snapshot), encoding="utf-8")
+    (output / "brief.json").write_text(render_json(snapshot), encoding="utf-8")
+    markdown = render_brief_markdown(snapshot)
+    (output / "brief.md").write_text(
+        markdown if markdown.endswith("\n") else markdown + "\n",
+        encoding="utf-8",
+    )
+    (output / ".nojekyll").write_text("", encoding="utf-8")
+    typer.echo(f"Wrote dashboard to {output}")
 
 
 def run() -> None:

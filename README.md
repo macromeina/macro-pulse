@@ -10,9 +10,32 @@ Built and used by **Meina Zhou** for daily pre-livestream prep on the **MacroMei
 
 No API keys are required. FRED series come from the public CSV graph endpoint, and market quotes come from Yahoo Finance's public chart endpoint.
 
+## Live Dashboard
+
+Open the auto-updating brief in any browser:
+
+**[https://macromeina.github.io/macro-pulse/](https://macromeina.github.io/macro-pulse/)**
+
+The page is a self-contained HTML dashboard (inline CSS + SVG yield curve, no CDN). GitHub Actions rebuilds it on pushes to `main`, twice on weekdays, once on Saturday, and whenever you click **Run workflow**.
+
+Enable Pages once: **Settings → Pages → Source: GitHub Actions**.
+
+Local preview:
+
+```bash
+macro-pulse brief --format html --output index.html
+# or write the full Pages directory:
+macro-pulse dashboard --output site
+```
+
+Raw files published next to the dashboard:
+
+- [brief.json](https://macromeina.github.io/macro-pulse/brief.json)
+- [brief.md](https://macromeina.github.io/macro-pulse/brief.md)
+
 ## 中文摘要
 
-`macro-pulse` 是 Meina Zhou 为 MacroMeina 每日直播准备的开源命令行工具。默认无需 API key，即可拉取美债收益率曲线、美联储净流动性（`WALCL - WTREGEN - RRPONTSYD`）以及美元、黄金、比特币、标普、纳指和 VIX 等跨资产行情，并生成适合直播提纲、Notion 或 Substack 的 Markdown 早报。
+`macro-pulse` 是 Meina Zhou 为 MacroMeina 每日直播准备的开源命令行工具。默认无需 API key，即可拉取美债收益率曲线、美联储净流动性（`WALCL - WTREGEN - RRPONTSYD`）以及美元、黄金、比特币、标普、纳指和 VIX 等跨资产行情，并生成适合直播提纲、Notion 或 Substack 的 Markdown 早报。直播观众也可以直接打开网页仪表盘查看最新早报。
 
 ## Quickstart
 
@@ -22,6 +45,7 @@ cd macro-pulse
 pip install -e .
 # or: uv tool install .
 macro-pulse brief
+macro-pulse brief --format html --output index.html
 ```
 
 Optional: set `FRED_API_KEY` if you prefer the official FRED JSON API. The public CSV path remains the default.
@@ -33,17 +57,18 @@ macro-pulse yields
 macro-pulse liquidity
 macro-pulse markets
 macro-pulse brief
+macro-pulse dashboard --output site
 ```
 
 Useful flags:
 
 | Flag | Commands | Meaning |
 | --- | --- | --- |
-| `--format table\|markdown\|json` | all | Rich tables (default), paste-ready Markdown, or JSON |
-| `--output PATH` | all | Save Markdown/JSON to a file (`table` writes Markdown) |
-| `--tz America/New_York` | `brief` | Brief timestamp timezone (default ET) |
-| `--tickers AAPL,MSFT` | `markets`, `brief` | Replace the default watchlist |
-| `--tickers +CL=F,+SI=F` | `markets`, `brief` | Add tickers to the default watchlist |
+| `--format table\|markdown\|json\|html` | `brief` (`html`); others: table/markdown/json | Rich tables (default), Markdown, JSON, or a self-contained HTML dashboard |
+| `--output PATH` | all | Save Markdown/JSON/HTML to a file (`table` writes Markdown). `dashboard` treats this as a directory |
+| `--tz America/New_York` | `brief`, `dashboard` | Brief timestamp timezone (default ET) |
+| `--tickers AAPL,MSFT` | `markets`, `brief`, `dashboard` | Replace the default watchlist |
+| `--tickers +CL=F,+SI=F` | `markets`, `brief`, `dashboard` | Add tickers to the default watchlist |
 
 Examples:
 
@@ -52,6 +77,8 @@ macro-pulse yields --format markdown
 macro-pulse liquidity --format json
 macro-pulse markets --tickers +CL=F
 macro-pulse brief --format markdown --output notes/morning-brief.md
+macro-pulse brief --format html --output index.html
+macro-pulse dashboard --output site
 macro-pulse brief --format json | jq .liquidity.net_liquidity_trillions
 ```
 
@@ -200,7 +227,8 @@ CI runs `ruff check` and `pytest` on Python 3.10, 3.11, and 3.12.
 
 ## Roadmap
 
-- **Phase A (this release):** yields, Fed net liquidity, cross-asset snapshot, combined morning brief
+- **Phase A:** yields, Fed net liquidity, cross-asset snapshot, combined morning brief
+- **Live dashboard:** self-contained HTML brief on GitHub Pages
 - **Phase B: Macro & Earnings Calendar** — CPI, NFP, FOMC, and key AI/tech earnings in ET
 - Later: richer curve analytics, liquidity impulse charts, and scheduled brief export
 

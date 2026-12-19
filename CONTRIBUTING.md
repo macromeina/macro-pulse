@@ -24,7 +24,7 @@ Please keep the default path zero-config: FRED public CSV and Yahoo Finance char
 ## Pull requests
 
 1. Create a focused branch.
-2. Add or update tests for parsing, calculations, partial failures, and CLI output.
+2. Add or update tests for parsing, calculations, partial failures, CLI output, and HTML dashboard rendering.
 3. Run `ruff check` and `pytest`.
 4. Describe the user-facing change and any data-source assumptions.
 
