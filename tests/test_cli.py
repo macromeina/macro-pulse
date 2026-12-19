@@ -76,6 +76,14 @@ def test_brief_formats_and_output_file(mocked_upstreams, tmp_path: Path) -> None
     text = out.read_text(encoding="utf-8")
     assert "# Macro Pulse Morning Brief" in text
     assert "America/New_York" in text
+    assert "## Sector Watchlists" in text
+    assert "### Tech & AI Watchlist" in text
+    assert "### Healthcare Leaders (Top 3)" in text
+    assert "### Cybersecurity Leaders (Top 3)" in text
+    assert "NVDA" in text
+    assert "LLY" in text
+    assert "CRWD" in text
+    assert "Rel Vol" in text
 
     payload = runner.invoke(app, ["brief", "--format", "json"])
     data = json.loads(payload.output)
@@ -83,6 +91,27 @@ def test_brief_formats_and_output_file(mocked_upstreams, tmp_path: Path) -> None
     assert data["liquidity"]["net_liquidity_billions"] == 5890.0
     assert data["yields"]["curve_status"] == "Normal"
     assert len(data["markets"]["rows"]) == 6
+    assert len(data["tech"]["rows"]) == 20
+    tech_symbols = [row["symbol"] for row in data["tech"]["sectors"]["tech"]]
+    assert "9984.T" in tech_symbols
+    assert "000660.KS" in tech_symbols
+    softbank = next(row for row in data["tech"]["rows"] if row["symbol"] == "9984.T")
+    hynix = next(row for row in data["tech"]["rows"] if row["symbol"] == "000660.KS")
+    assert softbank["currency"] == "JPY"
+    assert hynix["currency"] == "KRW"
+    assert data["tech"]["rows"][0]["symbol"] == "NVDA"
+    assert data["tech"]["rows"][0]["volume"] == 182_400_000
+    assert data["tech"]["rows"][0]["rel_volume"] > 1.3
+    assert [row["symbol"] for row in data["tech"]["sectors"]["healthcare"]] == [
+        "LLY",
+        "UNH",
+        "JNJ",
+    ]
+    assert [row["symbol"] for row in data["tech"]["sectors"]["cybersecurity"]] == [
+        "PANW",
+        "CRWD",
+        "FTNT",
+    ]
 
 
 def test_brief_partial_failure_does_not_crash(mocked_upstreams) -> None:

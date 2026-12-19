@@ -18,6 +18,7 @@ class PriceBar:
     date: date
     close: float
     timestamp: int
+    volume: float | None = None
 
 
 @dataclass(frozen=True)
@@ -27,6 +28,7 @@ class ChartSeries:
     regular_market_price: float | None
     regular_market_time: datetime | None
     bars: list[PriceBar]
+    regular_market_volume: float | None = None
 
 
 def parse_yahoo_chart(payload: dict[str, Any], symbol: str) -> ChartSeries:
@@ -48,13 +50,24 @@ def parse_yahoo_chart(payload: dict[str, Any], symbol: str) -> ChartSeries:
     timestamps = result.get("timestamp") or []
     quote = ((result.get("indicators") or {}).get("quote") or [{}])[0]
     closes = quote.get("close") or []
+    volumes = quote.get("volume") or []
 
     bars: list[PriceBar] = []
-    for ts, close in zip(timestamps, closes, strict=False):
+    for index, (ts, close) in enumerate(zip(timestamps, closes, strict=False)):
         if close is None:
             continue
+        volume = None
+        if index < len(volumes) and volumes[index] is not None:
+            volume = float(volumes[index])
         bar_dt = datetime.fromtimestamp(int(ts), tz=timezone.utc)
-        bars.append(PriceBar(date=bar_dt.date(), close=float(close), timestamp=int(ts)))
+        bars.append(
+            PriceBar(
+                date=bar_dt.date(),
+                close=float(close),
+                timestamp=int(ts),
+                volume=volume,
+            )
+        )
 
     market_time = None
     raw_time = meta.get("regularMarketTime")
@@ -62,12 +75,24 @@ def parse_yahoo_chart(payload: dict[str, Any], symbol: str) -> ChartSeries:
         market_time = datetime.fromtimestamp(int(raw_time), tz=timezone.utc)
 
     price = meta.get("regularMarketPrice")
+    raw_volume = meta.get("regularMarketVolume")
+    resolved_symbol = str(meta.get("symbol") or symbol)
+    raw_currency = meta.get("currency")
+    currency = str(raw_currency).upper() if raw_currency else None
+    if not currency:
+        if resolved_symbol.endswith(".T") or symbol.endswith(".T"):
+            currency = "JPY"
+        elif resolved_symbol.endswith(".KS") or symbol.endswith(".KS"):
+            currency = "KRW"
+        else:
+            currency = "USD"
     return ChartSeries(
-        symbol=str(meta.get("symbol") or symbol),
-        currency=meta.get("currency"),
+        symbol=resolved_symbol,
+        currency=currency,
         regular_market_price=float(price) if price is not None else None,
         regular_market_time=market_time,
         bars=bars,
+        regular_market_volume=float(raw_volume) if raw_volume is not None else None,
     )
 
 
@@ -140,4 +165,27 @@ def compute_returns(series: ChartSeries) -> dict[str, float | None]:
         "change_5d_pct": pct_change(latest_price, prior_5d),
         "change_1m_pct": pct_change(latest_price, prior_1m),
         "change_ytd_pct": pct_change(latest_price, prior_ytd),
+    }
+
+
+def compute_volume_stats(series: ChartSeries, window: int = 20) -> dict[str, float | None]:
+    """Latest daily volume, 20-day average volume, and relative volume."""
+    volumes = [bar.volume for bar in series.bars if bar.volume is not None]
+    latest = series.regular_market_volume
+    if latest is None and series.bars:
+        latest = series.bars[-1].volume
+    if latest is None and volumes:
+        latest = volumes[-1]
+
+    average = None
+    rel_volume = None
+    if len(volumes) >= window:
+        sample = volumes[-window:]
+        average = sum(sample) / float(window)
+        if latest is not None and average:
+            rel_volume = round(latest / average, 4)
+    return {
+        "volume": latest,
+        "avg_volume_20d": average,
+        "rel_volume": rel_volume,
     }

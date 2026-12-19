@@ -82,12 +82,35 @@ class MarketsSnapshot(BaseModel):
     warnings: list[WarningItem] = Field(default_factory=list)
 
 
+class TechRow(BaseModel):
+    symbol: str
+    label: str
+    sector: str = "tech"
+    price: float | None = None
+    currency: str | None = None
+    as_of: datetime | None = None
+    change_1d_pct: float | None = None
+    change_5d_pct: float | None = None
+    change_1m_pct: float | None = None
+    change_ytd_pct: float | None = None
+    volume: float | None = None
+    avg_volume_20d: float | None = None
+    rel_volume: float | None = None
+
+
+class TechSnapshot(BaseModel):
+    rows: list[TechRow] = Field(default_factory=list)
+    sectors: dict[str, list[TechRow]] = Field(default_factory=dict)
+    warnings: list[WarningItem] = Field(default_factory=list)
+
+
 class MorningBrief(BaseModel):
     generated_at: datetime
     timezone: str
     yields: YieldCurveSnapshot
     liquidity: LiquiditySnapshot
     markets: MarketsSnapshot
+    tech: TechSnapshot = Field(default_factory=TechSnapshot)
     warnings: list[WarningItem] = Field(default_factory=list)
 
     def all_warnings(self) -> list[WarningItem]:
@@ -96,6 +119,7 @@ class MorningBrief(BaseModel):
             *self.yields.warnings,
             *self.liquidity.warnings,
             *self.markets.warnings,
+            *self.tech.warnings,
         ]
 
 

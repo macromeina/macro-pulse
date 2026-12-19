@@ -29,6 +29,19 @@ def test_parse_yahoo_chart_skips_null_closes() -> None:
     assert series.currency == "USD"
 
 
+def test_parse_yahoo_chart_currency_fallback_for_asian_listings() -> None:
+    payload = yahoo_chart_payload("9984.T", [9420.0], price=9420.0, currency="")
+    payload["chart"]["result"][0]["meta"].pop("currency")
+    series = parse_yahoo_chart(payload, "9984.T")
+    assert series.currency == "JPY"
+
+    kr_payload = yahoo_chart_payload("000660.KS", [185000.0], price=185000.0, currency="")
+    kr_payload["chart"]["result"][0]["meta"]["currency"] = None
+    kr_series = parse_yahoo_chart(kr_payload, "000660.KS")
+    assert kr_series.currency == "KRW"
+    assert series.bars[0].volume == 1_200_000.0
+
+
 def test_parse_yahoo_chart_error_payload() -> None:
     payload = {"chart": {"result": None, "error": {"code": "Not Found", "description": "No data"}}}
     try:

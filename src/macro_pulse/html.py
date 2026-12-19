@@ -2,9 +2,36 @@
 
 from __future__ import annotations
 
+import json
 from html import escape
 
-from macro_pulse.calc import format_date, format_number, format_signed
+from macro_pulse.calc import (
+    format_date,
+    format_listing_price,
+    format_number,
+    format_rel_volume,
+    format_signed,
+    format_volume,
+)
+from macro_pulse.constants import REL_VOLUME_HOT, SECTOR_ORDER
+from macro_pulse.i18n import (
+    CHANNEL_KEYS,
+    DEFAULT_LANG,
+    STORAGE_KEY,
+    STRINGS,
+    Lang,
+    component_i18n_key,
+    html_lang_attr,
+    market_i18n_key,
+    normalize_lang,
+    status_i18n_key,
+    t,
+    tech_i18n_key,
+    translate_component,
+    translate_market,
+    translate_status,
+    translate_tech,
+)
 from macro_pulse.models import (
     LiquidityComponent,
     LiquidityDelta,
@@ -13,6 +40,7 @@ from macro_pulse.models import (
     WarningItem,
     YieldRow,
 )
+from macro_pulse.tech import group_rows_by_sector
 
 GITHUB_URL = "https://github.com/macromeina/macro-pulse"
 YOUTUBE_EN_URL = "https://www.youtube.com/@MacroMeina"
@@ -29,10 +57,26 @@ CHANNEL_LINKS = (
     ("More", LINKTREE_URL),
     ("GitHub", GITHUB_URL),
 )
+YOUTUBE_ICON = (
+    '<svg class="yt-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">'
+    '<path fill="#FF0000" d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5'
+    'A3 3 0 0 0 .5 6.2 31.5 31.5 0 0 0 0 12a31.5 31.5 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 '
+    '9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.5 31.5 0 0 0 24 12a31.5 31.5 0 0 0-.5-5.8z"/>'
+    '<path fill="#fff" d="M9.75 15.5v-7l6.5 3.5-6.5 3.5z"/>'
+    "</svg>"
+)
 
 
 def _e(value: object) -> str:
     return escape("" if value is None else str(value), quote=True)
+
+
+def _i18n_attr(key: str | None) -> str:
+    return f' data-i18n="{_e(key)}"' if key else ""
+
+
+def _i18n_aria(key: str | None) -> str:
+    return f' data-i18n-aria="{_e(key)}"' if key else ""
 
 
 def _delta_class(value: float | None) -> str:
@@ -96,25 +140,88 @@ def _component_native(item: LiquidityComponent) -> str:
     return format_number(item.native_value, 3, " B USD")
 
 
-def _status_badge(status: str | None) -> str:
-    label = status or "N/A"
+def _status_badge(status: str | None, lang: Lang) -> str:
+    label = translate_status(lang, status)
     css = {
         "Normal": "badge-normal",
         "Flat": "badge-flat",
         "Inverted": "badge-inverted",
-    }.get(label, "badge-na")
-    return f'<span class="badge {css}">{_e(label)}</span>'
+    }.get(status or "", "badge-na")
+    return f'<span class="badge {css}"{_i18n_attr(status_i18n_key(status))}>{_e(label)}</span>'
 
 
-def _channel_pills() -> str:
-    links = "".join(
-        f'<a href="{_e(url)}" rel="noopener noreferrer">{_e(label)}</a>'
-        for label, url in CHANNEL_LINKS
+def _channel_anchor(
+    label: str,
+    url: str,
+    lang: Lang,
+    *,
+    channel: str | None = None,
+    lead: bool = False,
+) -> str:
+    key = CHANNEL_KEYS.get(label)
+    text = t(lang, key) if key else label
+    classes = ["channel-lead"] if lead else []
+    class_attr = f' class="{" ".join(classes)}"' if classes else ""
+    channel_attr = f' data-channel="{_e(channel)}"' if channel else ""
+    return (
+        f'<a href="{_e(url)}" rel="noopener noreferrer"{class_attr}{channel_attr}'
+        f"{_i18n_attr(key)}>{_e(text)}</a>"
     )
-    return f'<nav class="channels" aria-label="MacroMeina channels">{links}</nav>'
 
 
-def _warnings_html(warnings: list[WarningItem]) -> str:
+def _channel_pills(lang: Lang) -> str:
+    lead_zh = lang == "zh"
+    youtube = [
+        _channel_anchor(
+            "YouTube",
+            YOUTUBE_EN_URL,
+            lang,
+            channel="en",
+            lead=not lead_zh,
+        ),
+        _channel_anchor(
+            "YouTube CN",
+            YOUTUBE_CN_URL,
+            lang,
+            channel="zh",
+            lead=lead_zh,
+        ),
+    ]
+    if lead_zh:
+        youtube.reverse()
+    others = [
+        _channel_anchor(label, url, lang)
+        for label, url in CHANNEL_LINKS
+        if label not in {"YouTube", "YouTube CN"}
+    ]
+    joined = "".join([*youtube, *others])
+    return (
+        '<div class="creator-strip">'
+        f"{YOUTUBE_ICON}"
+        f'<nav class="channels" data-channel-nav{_i18n_aria("channels")} '
+        f'aria-label="{_e(t(lang, "channels"))}">{joined}</nav>'
+        "</div>"
+    )
+
+
+def _lang_switch(lang: Lang) -> str:
+    en_pressed = "true" if lang == "en" else "false"
+    zh_pressed = "true" if lang == "zh" else "false"
+    en_active = " active" if lang == "en" else ""
+    zh_active = " active" if lang == "zh" else ""
+    return (
+        f'<div class="lang-switch" role="group"{_i18n_aria("lang_switch")} '
+        f'aria-label="{_e(t(lang, "lang_switch"))}">'
+        f'<button type="button" data-lang="en" class="lang-btn{en_active}" '
+        f'aria-pressed="{en_pressed}">EN</button>'
+        '<span class="lang-sep" aria-hidden="true">|</span>'
+        f'<button type="button" data-lang="zh" class="lang-btn{zh_active}" '
+        f'aria-pressed="{zh_pressed}">中文</button>'
+        "</div>"
+    )
+
+
+def _warnings_html(warnings: list[WarningItem], lang: Lang) -> str:
     if not warnings:
         return ""
     items = "".join(
@@ -122,14 +229,15 @@ def _warnings_html(warnings: list[WarningItem]) -> str:
     )
     return (
         '<section class="warnings" role="status">'
-        "<h2>Partial data warnings</h2>"
+        f'<h2{_i18n_attr("warnings")}>{_e(t(lang, "warnings"))}</h2>'
         f"<ul>{items}</ul>"
         "</section>"
     )
 
 
-def render_yield_curve_svg(brief: MorningBrief) -> str:
+def render_yield_curve_svg(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
     """Plot 3M/2Y/10Y/30Y. Missing points are skipped so SVG math stays valid."""
+    resolved = normalize_lang(lang)
     by_id = {row.series_id: row for row in brief.yields.rows}
     slots: list[tuple[str, str, float | None]] = []
     for series_id in CURVE_TENORS:
@@ -141,8 +249,9 @@ def render_yield_curve_svg(brief: MorningBrief) -> str:
     plotted = [(label, value) for _, label, value in slots if value is not None]
     if len(plotted) < 2:
         return (
-            '<div class="chart-empty" role="img" aria-label="Yield curve unavailable">'
-            "Yield curve chart unavailable until at least two tenors print."
+            f'<div class="chart-empty" role="img"{_i18n_aria("chart_unavailable_aria")} '
+            f'aria-label="{_e(t(resolved, "chart_unavailable_aria"))}">'
+            f'<span{_i18n_attr("chart_unavailable")}>{_e(t(resolved, "chart_unavailable"))}</span>'
             "</div>"
         )
 
@@ -206,16 +315,16 @@ def render_yield_curve_svg(brief: MorningBrief) -> str:
 
     return (
         f'<svg class="yield-chart" viewBox="0 0 {width:.0f} {height:.0f}" '
-        'role="img" aria-label="US Treasury yield curve">'
+        f'role="img"{_i18n_aria("chart_aria")} aria-label="{_e(t(resolved, "chart_aria"))}">'
         f"{''.join(grid_lines)}{polyline}{''.join(markers)}{''.join(labels)}"
         "</svg>"
     )
 
 
-def _kpi_card(title: str, value: str, detail_html: str) -> str:
+def _kpi_card(title: str, value: str, detail_html: str, i18n_key: str | None = None) -> str:
     return (
         '<article class="kpi">'
-        f'<p class="kpi-label">{_e(title)}</p>'
+        f'<p class="kpi-label"{_i18n_attr(i18n_key)}>{_e(title)}</p>'
         f'<p class="kpi-value">{_e(value)}</p>'
         f'<div class="kpi-detail">{detail_html}</div>'
         "</article>"
@@ -231,51 +340,82 @@ def _delta_td(value: float | None, digits: int, suffix: str = "") -> str:
     return f'<td class="num {_delta_class(value)}">{_e(rendered)}</td>'
 
 
-def _kpi_strip(brief: MorningBrief) -> str:
+def _period_delta(period_key: str, lang: Lang, signed_text: str, value: float | None) -> str:
+    return (
+        f'<span{_i18n_attr(period_key)}>{_e(t(lang, period_key))}</span> '
+        f"{_signed_span(signed_text, value)}"
+    )
+
+
+def _kpi_strip(brief: MorningBrief, lang: Lang) -> str:
     ten = _find_yield(brief, "DGS10")
     dxy = _find_market(brief, "DXY")
     btc = _find_market(brief, "BTC")
     gold = _find_market(brief, "Gold")
     fifth = btc if btc is not None and btc.price is not None else gold
-    fifth_title = "BTC" if fifth is btc else "Gold"
+    fifth_label = "BTC" if fifth is btc else "Gold"
+    fifth_title = translate_market(lang, fifth_label)
+    fifth_key = market_i18n_key(fifth_label)
     delta_1w = _find_delta(brief, "1w")
     delta_4w = _find_delta(brief, "4w")
 
     chg_1w = delta_1w.change_billions if delta_1w else None
     chg_4w = delta_4w.change_billions if delta_4w else None
     liq_detail = (
-        f"1w {_signed_span(format_signed(chg_1w, 1, ' B'), chg_1w)}"
-        f" · 4w {_signed_span(format_signed(chg_4w, 1, ' B'), chg_4w)}"
+        f'<span{_i18n_attr("window.1w")}>{_e(t(lang, "window.1w"))}</span> '
+        f"{_signed_span(format_signed(chg_1w, 1, ' B'), chg_1w)}"
+        f' · <span{_i18n_attr("window.4w")}>{_e(t(lang, "window.4w"))}</span> '
+        f"{_signed_span(format_signed(chg_4w, 1, ' B'), chg_4w)}"
     )
-    ten_detail = _signed_span(
-        f"1D {format_signed(ten.change_1d_bps if ten else None, 1, ' bps')}",
+    ten_detail = _period_delta(
+        "th.1d",
+        lang,
+        format_signed(ten.change_1d_bps if ten else None, 1, " bps"),
         ten.change_1d_bps if ten else None,
     )
-    spread_detail = _status_badge(brief.yields.curve_status)
-    dxy_detail = _signed_span(
-        f"1D {format_signed(dxy.change_1d_pct if dxy else None, 2, '%')}",
+    spread_detail = _status_badge(brief.yields.curve_status, lang)
+    dxy_detail = _period_delta(
+        "th.1d",
+        lang,
+        format_signed(dxy.change_1d_pct if dxy else None, 2, "%"),
         dxy.change_1d_pct if dxy else None,
     )
-    fifth_detail = _signed_span(
-        f"1D {format_signed(fifth.change_1d_pct if fifth else None, 2, '%')}",
+    fifth_detail = _period_delta(
+        "th.1d",
+        lang,
+        format_signed(fifth.change_1d_pct if fifth else None, 2, "%"),
         fifth.change_1d_pct if fifth else None,
     )
 
     cards = [
         _kpi_card(
-            "Fed Net Liquidity",
+            t(lang, "kpi.liquidity"),
             _trillions(brief.liquidity.net_liquidity_trillions),
             liq_detail,
+            "kpi.liquidity",
         ),
-        _kpi_card("US 10Y Treasury", _pct(ten.value if ten else None), ten_detail),
-        _kpi_card("10Y–2Y Spread", _pct(brief.yields.spread_10y2y), spread_detail),
-        _kpi_card("DXY", _hero_price(dxy), dxy_detail),
-        _kpi_card(fifth_title, _hero_price(fifth), fifth_detail),
+        _kpi_card(
+            t(lang, "kpi.ten_year"),
+            _pct(ten.value if ten else None),
+            ten_detail,
+            "kpi.ten_year",
+        ),
+        _kpi_card(
+            t(lang, "kpi.spread"),
+            _pct(brief.yields.spread_10y2y),
+            spread_detail,
+            "kpi.spread",
+        ),
+        _kpi_card(t(lang, "kpi.dxy"), _hero_price(dxy), dxy_detail, "kpi.dxy"),
+        _kpi_card(fifth_title, _hero_price(fifth), fifth_detail, fifth_key),
     ]
-    return f'<section class="kpi-grid" aria-label="Key macro readings">{"".join(cards)}</section>'
+    return (
+        f'<section class="kpi-grid"{_i18n_aria("kpi_region")} '
+        f'aria-label="{_e(t(lang, "kpi_region"))}">{"".join(cards)}</section>'
+    )
 
 
-def _yields_section(brief: MorningBrief) -> str:
+def _yields_section(brief: MorningBrief, lang: Lang) -> str:
     rows = []
     for row in brief.yields.rows:
         rows.append(
@@ -289,35 +429,42 @@ def _yields_section(brief: MorningBrief) -> str:
         )
     table = (
         '<div class="table-wrap"><table>'
-        "<thead><tr><th>Tenor</th><th>Yield</th><th>Date</th>"
-        "<th>1D bps</th><th>5D bps</th></tr></thead>"
+        "<thead><tr>"
+        f'<th{_i18n_attr("th.tenor")}>{_e(t(lang, "th.tenor"))}</th>'
+        f'<th{_i18n_attr("th.yield")}>{_e(t(lang, "th.yield"))}</th>'
+        f'<th{_i18n_attr("th.date")}>{_e(t(lang, "th.date"))}</th>'
+        f'<th{_i18n_attr("th.1d_bps")}>{_e(t(lang, "th.1d_bps"))}</th>'
+        f'<th{_i18n_attr("th.5d_bps")}>{_e(t(lang, "th.5d_bps"))}</th>'
+        "</tr></thead>"
         f"<tbody>{''.join(rows)}</tbody></table></div>"
     )
     spreads = (
         '<p class="meta">'
         f"10Y–2Y {_e(_pct(brief.yields.spread_10y2y))} · "
         f"10Y–3M {_e(_pct(brief.yields.spread_10y3m))} · "
-        f"Curve status {_status_badge(brief.yields.curve_status)}"
+        f'<span{_i18n_attr("curve_status")}>{_e(t(lang, "curve_status"))}</span> '
+        f"{_status_badge(brief.yields.curve_status, lang)}"
         "</p>"
-        '<p class="note">Curve status uses the 10Y–2Y spread: Inverted below 0, '
-        "Flat below 10 bp, otherwise Normal.</p>"
+        f'<p class="note"{_i18n_attr("curve_note")}>{_e(t(lang, "curve_note"))}</p>'
     )
     return (
         '<section class="card" id="yields">'
-        "<h2>US Treasury Yield Curve</h2>"
-        f'<div class="split"><div class="chart-panel">{render_yield_curve_svg(brief)}</div>'
+        f'<h2{_i18n_attr("section.yields")}>{_e(t(lang, "section.yields"))}</h2>'
+        f'<div class="split"><div class="chart-panel">{render_yield_curve_svg(brief, lang)}</div>'
         f"<div>{spreads}{table}</div></div>"
         "</section>"
     )
 
 
-def _liquidity_section(brief: MorningBrief) -> str:
+def _liquidity_section(brief: MorningBrief, lang: Lang) -> str:
     snap = brief.liquidity
     component_rows = []
     for item in snap.components:
+        key = component_i18n_key(item.series_id)
+        label = translate_component(lang, item.series_id, item.label)
         component_rows.append(
             "<tr>"
-            f"<td>{_e(item.label)}</td>"
+            f"<td{_i18n_attr(key)}>{_e(label)}</td>"
             f"<td><code>{_e(item.series_id)}</code></td>"
             f'<td class="num">{_e(_component_native(item))}</td>'
             f'<td class="num">{_e(_component_normalized(item))}</td>'
@@ -326,42 +473,53 @@ def _liquidity_section(brief: MorningBrief) -> str:
         )
     delta_cards = []
     for delta in snap.deltas:
+        window_key = f"window.{delta.window}" if delta.window in {"1w", "4w"} else None
+        window_label = t(lang, window_key) if window_key else delta.window
         delta_cards.append(
             '<article class="delta-card">'
-            f'<p class="kpi-label">{_e(delta.window)} change</p>'
+            f'<p class="kpi-label"><span{_i18n_attr(window_key)}>{_e(window_label)}</span> '
+            f'<span{_i18n_attr("change")}>{_e(t(lang, "change"))}</span></p>'
             f'<p class="kpi-value {_delta_class(delta.change_billions)}">'
             f"{_e(format_signed(delta.change_billions, 1, ' B'))}</p>"
-            f'<p class="meta">{_e(format_signed(delta.change_percent, 2, "%"))} vs '
+            f'<p class="meta">{_e(format_signed(delta.change_percent, 2, "%"))} '
+            f'<span{_i18n_attr("vs")}>{_e(t(lang, "vs"))}</span> '
             f"{_e(format_date(delta.as_of))}</p>"
             "</article>"
         )
+    alignment = t(lang, "alignment_note")
     return (
         '<section class="card" id="liquidity">'
-        "<h2>Fed Net Liquidity &amp; Funding</h2>"
+        f'<h2{_i18n_attr("section.liquidity")}>{_e(t(lang, "section.liquidity"))}</h2>'
         '<div class="formula">'
         f"<code>{_e(snap.formula)}</code>"
         f'<p class="hero-inline">{_e(_trillions(snap.net_liquidity_trillions))} '
         f"<span>({_e(format_number(snap.net_liquidity_billions, 1, ' B USD'))})</span></p>"
-        f'<p class="note">{_e(snap.alignment_note)}</p>'
+        f'<p class="note"{_i18n_attr("alignment_note")}>{_e(alignment)}</p>'
         "</div>"
         f'<div class="delta-grid">{"".join(delta_cards)}</div>'
         '<div class="table-wrap"><table>'
-        "<thead><tr><th>Component</th><th>Series</th><th>Native</th>"
-        "<th>Normalized</th><th>Date</th></tr></thead>"
+        "<thead><tr>"
+        f'<th{_i18n_attr("th.component")}>{_e(t(lang, "th.component"))}</th>'
+        f'<th{_i18n_attr("th.series")}>{_e(t(lang, "th.series"))}</th>'
+        f'<th{_i18n_attr("th.native")}>{_e(t(lang, "th.native"))}</th>'
+        f'<th{_i18n_attr("th.normalized")}>{_e(t(lang, "th.normalized"))}</th>'
+        f'<th{_i18n_attr("th.date")}>{_e(t(lang, "th.date"))}</th>'
+        "</tr></thead>"
         f"<tbody>{''.join(component_rows)}</tbody></table></div>"
-        '<p class="note">WALCL and WTREGEN convert from millions to billions USD. '
-        "RRPONTSYD is already in billions USD.</p>"
+        f'<p class="note"{_i18n_attr("conversion_note")}>{_e(t(lang, "conversion_note"))}</p>'
         "</section>"
     )
 
 
-def _markets_section(brief: MorningBrief) -> str:
+def _markets_section(brief: MorningBrief, lang: Lang) -> str:
     rows = []
     for row in brief.markets.rows:
         price = format_number(row.price, 2)
+        key = market_i18n_key(row.label)
+        label = translate_market(lang, row.label)
         rows.append(
             "<tr>"
-            f"<td>{_e(row.label)}</td>"
+            f"<td{_i18n_attr(key)}>{_e(label)}</td>"
             f"<td><code>{_e(row.symbol)}</code></td>"
             f'<td class="num">{_e(price)}</td>'
             f"{_delta_td(row.change_1d_pct, 2, '%')}"
@@ -372,11 +530,85 @@ def _markets_section(brief: MorningBrief) -> str:
         )
     return (
         '<section class="card" id="markets">'
-        "<h2>Cross-Asset Market Snapshot</h2>"
+        f'<h2{_i18n_attr("section.markets")}>{_e(t(lang, "section.markets"))}</h2>'
         '<div class="table-wrap"><table>'
-        "<thead><tr><th>Asset</th><th>Symbol</th><th>Last</th>"
-        "<th>1D</th><th>5D</th><th>1M</th><th>YTD</th></tr></thead>"
+        "<thead><tr>"
+        f'<th{_i18n_attr("th.asset")}>{_e(t(lang, "th.asset"))}</th>'
+        f'<th{_i18n_attr("th.symbol")}>{_e(t(lang, "th.symbol"))}</th>'
+        f'<th{_i18n_attr("th.last")}>{_e(t(lang, "th.last"))}</th>'
+        f'<th{_i18n_attr("th.1d")}>{_e(t(lang, "th.1d"))}</th>'
+        f'<th{_i18n_attr("th.5d")}>{_e(t(lang, "th.5d"))}</th>'
+        f'<th{_i18n_attr("th.1m")}>{_e(t(lang, "th.1m"))}</th>'
+        f'<th{_i18n_attr("th.ytd")}>{_e(t(lang, "th.ytd"))}</th>'
+        "</tr></thead>"
         f"<tbody>{''.join(rows)}</tbody></table></div>"
+        "</section>"
+    )
+
+
+def _tech_table(rows: list, lang: Lang) -> str:
+    body = []
+    for row in rows:
+        key = tech_i18n_key(row.label)
+        label = translate_tech(lang, row.label)
+        hot = row.rel_volume is not None and row.rel_volume >= REL_VOLUME_HOT
+        rel_class = "num rel-hot" if hot else "num"
+        body.append(
+            "<tr>"
+            f"<td{_i18n_attr(key)}>{_e(label)}</td>"
+            f"<td><code>{_e(row.symbol)}</code></td>"
+            f'<td class="num">{_e(format_listing_price(row.price, row.currency, row.symbol))}</td>'
+            f"{_delta_td(row.change_1d_pct, 2, '%')}"
+            f"{_delta_td(row.change_5d_pct, 2, '%')}"
+            f"{_delta_td(row.change_1m_pct, 2, '%')}"
+            f"{_delta_td(row.change_ytd_pct, 2, '%')}"
+            f'<td class="num">{_e(format_volume(row.volume))}</td>'
+            f'<td class="{rel_class}">{_e(format_rel_volume(row.rel_volume))}</td>'
+            "</tr>"
+        )
+    return (
+        '<div class="table-wrap"><table>'
+        "<thead><tr>"
+        f'<th{_i18n_attr("th.asset")}>{_e(t(lang, "th.asset"))}</th>'
+        f'<th{_i18n_attr("th.symbol")}>{_e(t(lang, "th.symbol"))}</th>'
+        f'<th{_i18n_attr("th.last")}>{_e(t(lang, "th.last"))}</th>'
+        f'<th{_i18n_attr("th.1d")}>{_e(t(lang, "th.1d"))}</th>'
+        f'<th{_i18n_attr("th.5d")}>{_e(t(lang, "th.5d"))}</th>'
+        f'<th{_i18n_attr("th.1m")}>{_e(t(lang, "th.1m"))}</th>'
+        f'<th{_i18n_attr("th.ytd")}>{_e(t(lang, "th.ytd"))}</th>'
+        f'<th{_i18n_attr("th.volume")}>{_e(t(lang, "th.volume"))}</th>'
+        f'<th{_i18n_attr("th.rel_vol")}>{_e(t(lang, "th.rel_vol"))}</th>'
+        "</tr></thead>"
+        f"<tbody>{''.join(body)}</tbody></table></div>"
+    )
+
+
+def _tech_section(brief: MorningBrief, lang: Lang) -> str:
+    grouped = brief.tech.sectors or group_rows_by_sector(brief.tech.rows)
+    tabs = [
+        '<button type="button" class="sector-tab active" data-sector-tab="all" '
+        f'{_i18n_attr("sector.all")}>{_e(t(lang, "sector.all"))}</button>'
+    ]
+    panels = []
+    for sector in SECTOR_ORDER:
+        rows = grouped.get(sector) or []
+        key = f"sector.{sector}"
+        tabs.append(
+            f'<button type="button" class="sector-tab" data-sector-tab="{_e(sector)}"'
+            f'{_i18n_attr(key)}>{_e(t(lang, key))}</button>'
+        )
+        panels.append(
+            f'<div class="sector-panel" data-sector-panel="{_e(sector)}">'
+            f'<h3{_i18n_attr(key)}>{_e(t(lang, key))}</h3>'
+            f"{_tech_table(rows, lang)}"
+            "</div>"
+        )
+    return (
+        '<section class="card" id="tech">'
+        f'<h2{_i18n_attr("section.tech")}>{_e(t(lang, "section.tech"))}</h2>'
+        f'<div class="sector-tabs" role="tablist">{"".join(tabs)}</div>'
+        f"{''.join(panels)}"
+        f'<p class="note"{_i18n_attr("tech.note")}>{_e(t(lang, "tech.note"))}</p>'
         "</section>"
     )
 
@@ -400,7 +632,8 @@ _CSS = """
   --badge-flat: #854d0e;
   --badge-inverted: #9f1239;
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
-  --font: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font: "Segoe UI", "PingFang SC", "Noto Sans SC", "Microsoft YaHei",
+          "Helvetica Neue", Arial, sans-serif;
 }
 @media (prefers-color-scheme: light) {
   :root {
@@ -447,12 +680,36 @@ header.hero {
 .brand h1 { margin: 0; font-size: 2rem; letter-spacing: -0.03em; }
 .byline { margin: 4px 0 8px; color: var(--muted); font-size: 0.92rem; }
 .lede { margin: 0 0 12px; color: var(--muted); max-width: 40rem; }
+.creator-strip { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.yt-icon { flex: 0 0 auto; display: block; }
 .channels { display: flex; flex-wrap: wrap; gap: 6px; }
 .channels a {
   border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px;
   background: var(--bg-elev); color: var(--muted); font-size: 0.78rem;
 }
 .channels a:hover { color: var(--text); border-color: var(--accent); text-decoration: none; }
+.channels a.channel-lead {
+  color: var(--text); border-color: #ef4444;
+}
+.header-aside {
+  display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+}
+.lang-switch {
+  display: inline-flex; align-items: center; gap: 0;
+  border: 1px solid var(--line); border-radius: 999px;
+  background: var(--bg-elev); padding: 2px;
+}
+.lang-switch .lang-btn {
+  appearance: none; border: 0; background: transparent; color: var(--muted);
+  font: inherit; font-size: 0.78rem; font-weight: 650; letter-spacing: 0.02em;
+  padding: 4px 10px; border-radius: 999px; cursor: pointer;
+}
+.lang-switch .lang-btn:hover { color: var(--text); }
+.lang-switch .lang-btn.active,
+.lang-switch .lang-btn[aria-pressed="true"] {
+  background: var(--card); color: var(--text);
+}
+.lang-switch .lang-sep { color: var(--line); font-size: 0.75rem; padding: 0 1px; }
 .stamp {
   background: var(--bg-elev); border: 1px solid var(--line); border-radius: 14px;
   padding: 12px 16px; min-width: 220px; box-shadow: var(--shadow);
@@ -509,6 +766,18 @@ td.num, th:nth-child(n+3) { text-align: right; }
 .up { color: var(--up); font-weight: 650; }
 .down { color: var(--down); font-weight: 650; }
 .flat { color: var(--flat); }
+.rel-hot { color: var(--accent); font-weight: 700; }
+.sector-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+.sector-tab {
+  appearance: none; border: 1px solid var(--line); background: var(--bg-elev);
+  color: var(--muted); font: inherit; font-size: 0.78rem; font-weight: 650;
+  padding: 4px 10px; border-radius: 999px; cursor: pointer;
+}
+.sector-tab:hover { color: var(--text); border-color: var(--accent); }
+.sector-tab.active { color: var(--text); border-color: var(--accent); background: var(--card); }
+.sector-panel { margin-bottom: 14px; }
+.sector-panel h3 { margin: 0 0 8px; font-size: 0.98rem; color: var(--muted); }
+.sector-panel[hidden] { display: none; }
 .badge {
   display: inline-block; border-radius: 999px; padding: 2px 8px; color: #fff;
   font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em;
@@ -550,21 +819,154 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
   .kpi-grid, .delta-grid { grid-template-columns: 1fr; }
   .brand h1 { font-size: 1.6rem; }
   .card { padding: 14px; }
+  .header-aside { align-items: stretch; width: 100%; }
+  .lang-switch { align-self: flex-end; }
 }
 """.strip()
 
 
-def render_brief_html(brief: MorningBrief) -> str:
+def _i18n_script(default_lang: Lang) -> str:
+    payload = {
+        "defaultLang": default_lang,
+        "storageKey": STORAGE_KEY,
+        "htmlLang": {"en": "en", "zh": "zh-CN"},
+        "strings": STRINGS,
+    }
+    encoded = json.dumps(payload, ensure_ascii=False).replace("<", "\\u003c")
+    return f"""
+(function () {{
+  var cfg = {encoded};
+  function normalize(value) {{
+    if (!value) return null;
+    var token = String(value).trim().toLowerCase().replace(/_/g, "-");
+    if (token === "zh" || token === "zh-cn" || token === "zh-hans" || token === "cn") return "zh";
+    if (token === "en" || token === "en-us" || token === "en-gb") return "en";
+    return null;
+  }}
+  function queryLang() {{
+    try {{
+      return normalize(new URLSearchParams(window.location.search).get("lang"));
+    }} catch (err) {{
+      return null;
+    }}
+  }}
+  function storedLang() {{
+    try {{
+      return normalize(window.localStorage.getItem(cfg.storageKey));
+    }} catch (err) {{
+      return null;
+    }}
+  }}
+  function detect() {{
+    return queryLang() || storedLang() || cfg.defaultLang || "en";
+  }}
+  function apply(lang) {{
+    var dict = cfg.strings[lang] || cfg.strings.en;
+    document.documentElement.lang = cfg.htmlLang[lang] || "en";
+    if (dict.title) document.title = dict.title;
+    var meta = document.querySelector('meta[name="description"]');
+    if (meta && dict.description) meta.setAttribute("content", dict.description);
+    var nodes = document.querySelectorAll("[data-i18n]");
+    for (var i = 0; i < nodes.length; i++) {{
+      var key = nodes[i].getAttribute("data-i18n");
+      if (key && dict[key] != null) nodes[i].textContent = dict[key];
+    }}
+    var ariaNodes = document.querySelectorAll("[data-i18n-aria]");
+    for (var j = 0; j < ariaNodes.length; j++) {{
+      var ariaKey = ariaNodes[j].getAttribute("data-i18n-aria");
+      if (ariaKey && dict[ariaKey] != null) ariaNodes[j].setAttribute("aria-label", dict[ariaKey]);
+    }}
+    var buttons = document.querySelectorAll(".lang-switch [data-lang]");
+    for (var k = 0; k < buttons.length; k++) {{
+      var active = buttons[k].getAttribute("data-lang") === lang;
+      buttons[k].setAttribute("aria-pressed", active ? "true" : "false");
+      if (active) buttons[k].classList.add("active");
+      else buttons[k].classList.remove("active");
+    }}
+    var navs = document.querySelectorAll("[data-channel-nav]");
+    for (var n = 0; n < navs.length; n++) {{
+      var nav = navs[n];
+      var en = nav.querySelector('[data-channel="en"]');
+      var zh = nav.querySelector('[data-channel="zh"]');
+      if (!en || !zh) continue;
+      var others = [];
+      var links = nav.querySelectorAll("a");
+      for (var p = 0; p < links.length; p++) {{
+        if (!links[p].getAttribute("data-channel")) others.push(links[p]);
+      }}
+      while (nav.firstChild) nav.removeChild(nav.firstChild);
+      if (lang === "zh") {{
+        nav.appendChild(zh);
+        nav.appendChild(en);
+        zh.classList.add("channel-lead");
+        en.classList.remove("channel-lead");
+      }} else {{
+        nav.appendChild(en);
+        nav.appendChild(zh);
+        en.classList.add("channel-lead");
+        zh.classList.remove("channel-lead");
+      }}
+      for (var q = 0; q < others.length; q++) nav.appendChild(others[q]);
+    }}
+  }}
+  function persist(lang) {{
+    try {{ window.localStorage.setItem(cfg.storageKey, lang); }} catch (err) {{}}
+    try {{
+      var url = new URL(window.location.href);
+      url.searchParams.set("lang", lang);
+      var next = url.pathname + url.search + url.hash;
+      history.replaceState(null, "", next);
+    }} catch (err) {{}}
+  }}
+  function setLang(lang, save) {{
+    lang = normalize(lang) || cfg.defaultLang || "en";
+    apply(lang);
+    if (save) persist(lang);
+  }}
+  function setSector(sector) {{
+    var tabs = document.querySelectorAll("[data-sector-tab]");
+    for (var i = 0; i < tabs.length; i++) {{
+      var active = tabs[i].getAttribute("data-sector-tab") === sector;
+      if (active) tabs[i].classList.add("active");
+      else tabs[i].classList.remove("active");
+    }}
+    var panels = document.querySelectorAll("[data-sector-panel]");
+    for (var j = 0; j < panels.length; j++) {{
+      var show = sector === "all" || panels[j].getAttribute("data-sector-panel") === sector;
+      if (show) panels[j].removeAttribute("hidden");
+      else panels[j].setAttribute("hidden", "hidden");
+    }}
+  }}
+  var buttons = document.querySelectorAll(".lang-switch [data-lang]");
+  for (var n = 0; n < buttons.length; n++) {{
+    buttons[n].addEventListener("click", function (event) {{
+      setLang(event.currentTarget.getAttribute("data-lang"), true);
+    }});
+  }}
+  var sectorTabs = document.querySelectorAll("[data-sector-tab]");
+  for (var s = 0; s < sectorTabs.length; s++) {{
+    sectorTabs[s].addEventListener("click", function (event) {{
+      setSector(event.currentTarget.getAttribute("data-sector-tab"));
+    }});
+  }}
+  setSector("all");
+  setLang(detect(), false);
+}})();
+""".strip()
+
+
+def render_brief_html(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
+    resolved = normalize_lang(lang)
     stamp = brief.generated_at.strftime("%Y-%m-%d %H:%M %Z")
     warnings = brief.all_warnings()
     return f"""<!DOCTYPE html>
-<html lang="en">
+<html lang="{html_lang_attr(resolved)}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Macro Pulse — MacroMeina Daily Macro Dashboard</title>
+  <title>{_e(t(resolved, "title"))}</title>
   <meta name="description"
-        content="Daily MacroMeina livestream dashboard for liquidity, yields, and markets." />
+        content="{_e(t(resolved, "description"))}" />
   <style>{_CSS}</style>
 </head>
 <body>
@@ -573,29 +975,33 @@ def render_brief_html(brief: MorningBrief) -> str:
       <div class="brand">
         <p class="eyebrow">MACROMEINA</p>
         <h1>Macro Pulse</h1>
-        <p class="byline">by MacroMeina</p>
-        <p class="lede">
-          Daily macro liquidity, yields &amp; cross-asset dashboard used on the
-          MacroMeina livestream.
-        </p>
-        {_channel_pills()}
+        <p class="byline"{_i18n_attr("byline")}>{_e(t(resolved, "byline"))}</p>
+        <p class="lede"{_i18n_attr("lede")}>{_e(t(resolved, "lede"))}</p>
+        {_channel_pills(resolved)}
       </div>
-      <div class="stamp">
-        <div class="label">Last Updated</div>
-        <div class="value">{_e(stamp)}</div>
-        <div class="meta">{_e(brief.timezone)} (ET)</div>
+      <div class="header-aside">
+        {_lang_switch(resolved)}
+        <div class="stamp">
+          <div class="label"{_i18n_attr("last_updated")}>{_e(t(resolved, "last_updated"))}</div>
+          <div class="value">{_e(stamp)}</div>
+          <div class="meta">{_e(brief.timezone)} <span{_i18n_attr("et_suffix")}>{
+            _e(t(resolved, "et_suffix"))
+          }</span></div>
+        </div>
       </div>
     </header>
-    {_warnings_html(warnings)}
-    {_kpi_strip(brief)}
-    {_yields_section(brief)}
-    {_liquidity_section(brief)}
-    {_markets_section(brief)}
+    {_warnings_html(warnings, resolved)}
+    {_kpi_strip(brief, resolved)}
+    {_yields_section(brief, resolved)}
+    {_liquidity_section(brief, resolved)}
+    {_markets_section(brief, resolved)}
+    {_tech_section(brief, resolved)}
     <footer>
-      <div>Curated by MacroMeina · Open-source under MIT · Data from FRED &amp; Yahoo Finance</div>
-      {_channel_pills()}
+      <div{_i18n_attr("footer")}>{_e(t(resolved, "footer"))}</div>
+      {_channel_pills(resolved)}
     </footer>
   </div>
+  <script>{_i18n_script(resolved)}</script>
 </body>
 </html>
 """
