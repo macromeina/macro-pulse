@@ -1,0 +1,73 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "macro-pulse"
+version = "0.1.0"
+description = "Zero-config CLI for US Treasury yields, Fed net liquidity, and cross-asset morning briefs."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [{ name = "Meina Zhou" }]
+keywords = ["macro", "liquidity", "treasury", "yields", "fed", "markets", "cli"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Financial and Insurance Industry",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Office/Business :: Financial",
+]
+dependencies = [
+  "httpx>=0.27",
+  "pydantic>=2.6",
+  "rich>=13.7",
+  "typer>=0.12",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+  "respx>=0.21",
+  "ruff>=0.6",
+]
+
+[project.scripts]
+macro-pulse = "macro_pulse.cli:app"
+
+[project.urls]
+Homepage = "https://github.com/macromeina/macro-pulse"
+YouTube = "https://www.youtube.com/@MacroMeina"
+YouTubeCN = "https://www.youtube.com/@MacroMeinaCN"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/macro_pulse"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "/src",
+  "/tests",
+  "/README.md",
+  "/LICENSE",
+  "/CONTRIBUTING.md",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q"
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["macro_pulse"]

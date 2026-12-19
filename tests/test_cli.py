@@ -1,0 +1,102 @@
+"""CLI coverage for yields, liquidity, markets, and brief."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from typer.testing import CliRunner
+
+from macro_pulse.cli import app
+from tests.conftest import mock_all_upstreams
+
+runner = CliRunner()
+
+
+def test_yields_table_markdown_json(mocked_upstreams) -> None:
+    table = runner.invoke(app, ["yields", "--format", "table"])
+    assert table.exit_code == 0, table.output
+    assert "10Y" in table.output
+    assert "Curve status" in table.output
+
+    markdown = runner.invoke(app, ["yields", "--format", "markdown"])
+    assert markdown.exit_code == 0, markdown.output
+    assert "## US Treasury Yield Curve" in markdown.output
+    assert "4.25%" in markdown.output
+
+    payload = runner.invoke(app, ["yields", "--format", "json"])
+    assert payload.exit_code == 0, payload.output
+    data = json.loads(payload.output)
+    assert data["curve_status"] == "Normal"
+    assert any(row["series_id"] == "DGS10" and row["value"] == 4.25 for row in data["rows"])
+
+
+def test_liquidity_formats(mocked_upstreams) -> None:
+    markdown = runner.invoke(app, ["liquidity", "--format", "markdown"])
+    assert markdown.exit_code == 0, markdown.output
+    assert "WALCL - WTREGEN - RRPONTSYD" in markdown.output
+    assert "5.890 T USD" in markdown.output
+
+    payload = runner.invoke(app, ["liquidity", "--format", "json"])
+    data = json.loads(payload.output)
+    assert data["net_liquidity_billions"] == 5890.0
+
+    table = runner.invoke(app, ["liquidity", "--format", "table"])
+    assert table.exit_code == 0
+    assert "Net liquidity" in table.output
+
+
+def test_markets_formats_and_tickers(mocked_upstreams) -> None:
+    table = runner.invoke(app, ["markets", "--format", "table"])
+    assert table.exit_code == 0, table.output
+    assert "S&P 500" in table.output
+    assert "BTC" in table.output
+
+    markdown = runner.invoke(app, ["markets", "--format", "markdown"])
+    assert "## Cross-Asset Markets" in markdown.output
+
+    payload = runner.invoke(app, ["markets", "--format", "json", "--tickers", "AAPL"])
+    data = json.loads(payload.output)
+    assert [row["symbol"] for row in data["rows"]] == ["AAPL"]
+
+
+def test_brief_formats_and_output_file(mocked_upstreams, tmp_path: Path) -> None:
+    table = runner.invoke(app, ["brief", "--format", "table", "--tz", "America/New_York"])
+    assert table.exit_code == 0, table.output
+    assert "Morning Brief" in table.output
+    assert "Net liquidity" in table.output
+
+    out = tmp_path / "brief.md"
+    markdown = runner.invoke(
+        app,
+        ["brief", "--format", "markdown", "--output", str(out), "--tz", "America/New_York"],
+    )
+    assert markdown.exit_code == 0, markdown.output
+    assert out.exists()
+    text = out.read_text(encoding="utf-8")
+    assert "# Macro Pulse Morning Brief" in text
+    assert "America/New_York" in text
+
+    payload = runner.invoke(app, ["brief", "--format", "json"])
+    data = json.loads(payload.output)
+    assert data["timezone"] == "America/New_York"
+    assert data["liquidity"]["net_liquidity_billions"] == 5890.0
+    assert data["yields"]["curve_status"] == "Normal"
+    assert len(data["markets"]["rows"]) == 6
+
+
+def test_brief_partial_failure_does_not_crash(mocked_upstreams) -> None:
+    mocked_upstreams.reset()
+    mock_all_upstreams(mocked_upstreams, fail_series="WALCL", fail_ticker="BTC-USD")
+
+    result = runner.invoke(app, ["brief", "--format", "markdown"])
+    assert result.exit_code == 0, result.output
+    assert "N/A" in result.output
+    assert "Warnings" in result.output
+    assert "FRED:WALCL" in result.output
+    assert "Yahoo:BTC-USD" in result.output
+
+
+def test_invalid_timezone() -> None:
+    result = runner.invoke(app, ["brief", "--tz", "Not/AZone"])
+    assert result.exit_code != 0

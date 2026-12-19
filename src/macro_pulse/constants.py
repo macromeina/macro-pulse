@@ -1,0 +1,72 @@
+"""Shared series IDs, tickers, units, and HTTP defaults."""
+
+from __future__ import annotations
+
+# Yahoo Finance expects a browser-like User-Agent.
+USER_AGENT = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) "
+    "Chrome/131.0.0.0 Safari/537.36"
+)
+# FRED's public CSV edge often challenges full browser fingerprints and then stalls.
+# A simple compatible UA keeps the zero-config path reliable.
+FRED_USER_AGENT = "Mozilla/5.0 (compatible; macro-pulse/0.1)"
+HTTP_TIMEOUT_SECONDS = 25.0
+HTTP_RETRIES = 2
+
+FRED_CSV_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv"
+FRED_CSV_FALLBACK_URL = "https://alfred.stlouisfed.org/graph/alfredgraph.csv"
+FRED_API_URL = "https://api.stlouisfed.org/fred/series/observations"
+YAHOO_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
+
+DEFAULT_TZ = "America/New_York"
+
+# Yield curve
+YIELD_SERIES: dict[str, str] = {
+    "DGS3MO": "3M",
+    "DGS2": "2Y",
+    "DGS10": "10Y",
+    "DGS30": "30Y",
+    "T10Y2Y": "10Y-2Y",
+    "T10Y3M": "10Y-3M",
+}
+
+# Liquidity / funding. Native FRED units are documented here so conversions stay explicit.
+# WALCL and WTREGEN are published in millions of USD.
+# RRPONTSYD is published in billions of USD.
+LIQUIDITY_SERIES: dict[str, dict[str, str]] = {
+    "WALCL": {
+        "label": "Fed total assets",
+        "native_unit": "millions_usd",
+    },
+    "WTREGEN": {
+        "label": "Treasury General Account",
+        "native_unit": "millions_usd",
+    },
+    "RRPONTSYD": {
+        "label": "Overnight reverse repo",
+        "native_unit": "billions_usd",
+    },
+    "SOFR": {
+        "label": "SOFR",
+        "native_unit": "percent",
+    },
+    "EFFR": {
+        "label": "Effective fed funds",
+        "native_unit": "percent",
+    },
+}
+
+# Flat band for 10Y-2Y: inside +/- 10 bp is treated as Flat.
+CURVE_FLAT_BAND_PCT = 0.10
+
+DEFAULT_TICKERS: list[tuple[str, str]] = [
+    ("DX-Y.NYB", "DXY"),
+    ("GC=F", "Gold"),
+    ("BTC-USD", "BTC"),
+    ("^GSPC", "S&P 500"),
+    ("^NDX", "Nasdaq 100"),
+    ("^VIX", "VIX"),
+]
+
+TICKER_LABELS: dict[str, str] = {symbol: label for symbol, label in DEFAULT_TICKERS}

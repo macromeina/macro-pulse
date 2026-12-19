@@ -1,0 +1,82 @@
+"""Yield-curve, liquidity, and formatting calculations."""
+
+from __future__ import annotations
+
+from datetime import date, timedelta
+
+from macro_pulse.constants import CURVE_FLAT_BAND_PCT
+from macro_pulse.fred import Observation, observation_on_or_before
+from macro_pulse.models import CurveStatus
+
+
+def bps_change(latest: float | None, prior: float | None) -> float | None:
+    if latest is None or prior is None:
+        return None
+    return round((latest - prior) * 100.0, 1)
+
+
+def curve_status(spread_10y2y: float | None) -> CurveStatus | None:
+    if spread_10y2y is None:
+        return None
+    if spread_10y2y < 0:
+        return "Inverted"
+    if spread_10y2y < CURVE_FLAT_BAND_PCT:
+        return "Flat"
+    return "Normal"
+
+
+def net_liquidity_billions(
+    walcl_millions: float | None,
+    tga_millions: float | None,
+    rrp_billions: float | None,
+) -> float | None:
+    if walcl_millions is None or tga_millions is None or rrp_billions is None:
+        return None
+    walcl_billions = walcl_millions / 1_000.0
+    tga_billions = tga_millions / 1_000.0
+    return walcl_billions - tga_billions - rrp_billions
+
+
+def aligned_net_liquidity(
+    walcl: list[Observation],
+    tga: list[Observation],
+    rrp: list[Observation],
+    as_of: date,
+) -> float | None:
+    walcl_obs = observation_on_or_before(walcl, as_of)
+    tga_obs = observation_on_or_before(tga, as_of)
+    rrp_obs = observation_on_or_before(rrp, as_of)
+    if walcl_obs is None or tga_obs is None or rrp_obs is None:
+        return None
+    return net_liquidity_billions(walcl_obs.value, tga_obs.value, rrp_obs.value)
+
+
+def liquidity_delta(
+    latest: float | None,
+    prior: float | None,
+) -> tuple[float | None, float | None]:
+    if latest is None or prior is None:
+        return None, None
+    change = latest - prior
+    pct = None if prior == 0 else (change / prior) * 100.0
+    return change, pct
+
+
+def lookback_date(as_of: date, days: int) -> date:
+    return as_of - timedelta(days=days)
+
+
+def format_number(value: float | None, digits: int = 2, suffix: str = "") -> str:
+    if value is None:
+        return "N/A"
+    return f"{value:,.{digits}f}{suffix}"
+
+
+def format_signed(value: float | None, digits: int = 2, suffix: str = "") -> str:
+    if value is None:
+        return "N/A"
+    return f"{value:+,.{digits}f}{suffix}"
+
+
+def format_date(value: date | None) -> str:
+    return value.isoformat() if value else "N/A"
