@@ -16,9 +16,11 @@ from macro_pulse.models import (
     LiquiditySnapshot,
     MarketsSnapshot,
     MorningBrief,
+    TechSnapshot,
     WarningItem,
     YieldCurveSnapshot,
 )
+from macro_pulse.tech import load_tech
 from macro_pulse.yields import load_yields
 
 
@@ -33,16 +35,25 @@ async def load_brief(
     *,
     tz_name: str = DEFAULT_TZ,
     tickers: str | None = None,
+    tech_tickers: str | None = None,
+    healthcare_tickers: str | None = None,
+    cyber_tickers: str | None = None,
     client: httpx.AsyncClient | None = None,
 ) -> MorningBrief:
     tz = resolve_timezone(tz_name)
     owns_client = client is None
     http = client or build_async_client()
     try:
-        yields_result, liquidity_result, markets_result = await asyncio.gather(
+        yields_result, liquidity_result, markets_result, tech_result = await asyncio.gather(
             load_yields(http),
             load_liquidity(http),
             load_markets(http, tickers=tickers),
+            load_tech(
+                http,
+                tickers=tech_tickers,
+                healthcare_tickers=healthcare_tickers,
+                cyber_tickers=cyber_tickers,
+            ),
             return_exceptions=True,
         )
     finally:
@@ -69,12 +80,19 @@ async def load_brief(
     else:
         markets_snap = markets_result
 
+    if isinstance(tech_result, Exception):
+        warnings.append(WarningItem(source="tech", message=str(tech_result)))
+        tech_snap = TechSnapshot()
+    else:
+        tech_snap = tech_result
+
     return MorningBrief(
         generated_at=datetime.now(tz),
         timezone=tz_name,
         yields=yields_snap,
         liquidity=liquidity_snap,
         markets=markets_snap,
+        tech=tech_snap,
         warnings=warnings,
     )
 

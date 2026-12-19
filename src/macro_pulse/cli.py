@@ -12,6 +12,7 @@ from macro_pulse.brief import load_brief, resolve_timezone
 from macro_pulse.constants import DEFAULT_TZ
 from macro_pulse.html import render_brief_html
 from macro_pulse.http import build_async_client
+from macro_pulse.i18n import DEFAULT_LANG, normalize_lang
 from macro_pulse.liquidity import load_liquidity
 from macro_pulse.markets import load_markets
 from macro_pulse.models import OutputFormat
@@ -24,9 +25,12 @@ from macro_pulse.render import (
     render_liquidity_table,
     render_markets_markdown,
     render_markets_table,
+    render_tech_markdown,
+    render_tech_table,
     render_yields_markdown,
     render_yields_table,
 )
+from macro_pulse.tech import load_tech
 from macro_pulse.yields import load_yields
 
 app = typer.Typer(
@@ -54,7 +58,28 @@ TickersOption = typer.Option(
     "--tickers",
     help="Comma-separated Yahoo symbols. Replaces defaults, or prefix each with + to add.",
 )
+TechTickersOption = typer.Option(
+    None,
+    "--tech-tickers",
+    help="Comma-separated tech/AI Yahoo symbols. Replaces defaults, or prefix each with + to add.",
+)
+HealthcareTickersOption = typer.Option(
+    None,
+    "--healthcare-tickers",
+    help="Healthcare Yahoo symbols. Replaces defaults, or prefix each with + to add.",
+)
+CyberTickersOption = typer.Option(
+    None,
+    "--cyber-tickers",
+    help="Comma-separated cybersecurity Yahoo symbols. Replaces defaults, or + to add.",
+)
 TzOption = typer.Option(DEFAULT_TZ, "--tz", help="IANA timezone for the brief timestamp.")
+LangOption = typer.Option(
+    DEFAULT_LANG,
+    "--lang",
+    help="Language for HTML/Markdown briefs: en (default) or zh.",
+    case_sensitive=False,
+)
 DashboardOutputOption = typer.Option(
     Path("site"),
     "--output",
@@ -91,6 +116,13 @@ def _validate_format(fmt: str, *, allow_html: bool = False) -> OutputFormat:
         expected = "table, markdown, json, or html" if allow_html else "table, markdown, or json"
         raise typer.BadParameter(f"format must be {expected}")
     return normalized  # type: ignore[return-value]
+
+
+def _validate_lang(lang: str) -> str:
+    try:
+        return normalize_lang(lang)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
 
 
 async def _with_client(coro_factory):
@@ -153,22 +185,35 @@ def brief(
     output: Path | None = OutputOption,
     tz: str = TzOption,
     tickers: str | None = TickersOption,
+    tech_tickers: str | None = TechTickersOption,
+    healthcare_tickers: str | None = HealthcareTickersOption,
+    cyber_tickers: str | None = CyberTickersOption,
+    lang: str = LangOption,
 ) -> None:
-    """Fetch yields, liquidity, and markets concurrently and print a morning brief."""
+    """Fetch yields, liquidity, markets, and sector watchlists for a morning brief."""
     try:
         resolve_timezone(tz)
     except ValueError as exc:
         raise typer.BadParameter(str(exc)) from exc
+    resolved_lang = _validate_lang(lang)
 
-    snapshot = asyncio.run(load_brief(tz_name=tz, tickers=tickers))
+    snapshot = asyncio.run(
+        load_brief(
+            tz_name=tz,
+            tickers=tickers,
+            tech_tickers=tech_tickers,
+            healthcare_tickers=healthcare_tickers,
+            cyber_tickers=cyber_tickers,
+        )
+    )
     resolved = _validate_format(fmt, allow_html=True)
     emit(
         fmt=resolved,
         table_renderer=lambda console: render_brief_table(snapshot, console),
-        markdown_text=render_brief_markdown(snapshot),
+        markdown_text=render_brief_markdown(snapshot, resolved_lang),
         json_payload=snapshot,
         output=output,
-        html_text=render_brief_html(snapshot) if resolved == "html" else None,
+        html_text=render_brief_html(snapshot, resolved_lang) if resolved == "html" else None,
     )
 
 
@@ -177,24 +222,70 @@ def dashboard(
     output: Path = DashboardOutputOption,
     tz: str = TzOption,
     tickers: str | None = TickersOption,
+    tech_tickers: str | None = TechTickersOption,
+    healthcare_tickers: str | None = HealthcareTickersOption,
+    cyber_tickers: str | None = CyberTickersOption,
+    lang: str = LangOption,
 ) -> None:
     """Write a static GitHub Pages dashboard directory from the live morning brief."""
     try:
         resolve_timezone(tz)
     except ValueError as exc:
         raise typer.BadParameter(str(exc)) from exc
+    resolved_lang = _validate_lang(lang)
 
-    snapshot = asyncio.run(load_brief(tz_name=tz, tickers=tickers))
+    snapshot = asyncio.run(
+        load_brief(
+            tz_name=tz,
+            tickers=tickers,
+            tech_tickers=tech_tickers,
+            healthcare_tickers=healthcare_tickers,
+            cyber_tickers=cyber_tickers,
+        )
+    )
     output.mkdir(parents=True, exist_ok=True)
-    (output / "index.html").write_text(render_brief_html(snapshot), encoding="utf-8")
+    (output / "index.html").write_text(
+        render_brief_html(snapshot, resolved_lang),
+        encoding="utf-8",
+    )
     (output / "brief.json").write_text(render_json(snapshot), encoding="utf-8")
-    markdown = render_brief_markdown(snapshot)
+    markdown = render_brief_markdown(snapshot, resolved_lang)
     (output / "brief.md").write_text(
         markdown if markdown.endswith("\n") else markdown + "\n",
         encoding="utf-8",
     )
     (output / ".nojekyll").write_text("", encoding="utf-8")
     typer.echo(f"Wrote dashboard to {output}")
+
+
+@app.command()
+def tech(
+    tech_tickers: str | None = TechTickersOption,
+    healthcare_tickers: str | None = HealthcareTickersOption,
+    cyber_tickers: str | None = CyberTickersOption,
+    fmt: str = FormatOption,
+    output: Path | None = OutputOption,
+    lang: str = LangOption,
+) -> None:
+    """Show sector watchlists with price, volume, and Rel Vol."""
+    resolved_lang = _validate_lang(lang)
+    snapshot = asyncio.run(
+        _with_client(
+            lambda client: load_tech(
+                client,
+                tickers=tech_tickers,
+                healthcare_tickers=healthcare_tickers,
+                cyber_tickers=cyber_tickers,
+            )
+        )
+    )
+    emit(
+        fmt=_validate_format(fmt),
+        table_renderer=lambda console: render_tech_table(snapshot, console),
+        markdown_text=render_tech_markdown(snapshot, resolved_lang),
+        json_payload=snapshot,
+        output=output,
+    )
 
 
 def run() -> None:

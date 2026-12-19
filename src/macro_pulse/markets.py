@@ -12,27 +12,31 @@ from macro_pulse.models import MarketRow, MarketsSnapshot, WarningItem
 from macro_pulse.yahoo import compute_returns, fetch_yahoo_chart
 
 
-def resolve_tickers(tickers: str | None) -> list[tuple[str, str]]:
-    """Resolve --tickers.
+def resolve_watchlist(
+    tickers: str | None,
+    defaults: list[tuple[str, str]],
+    labels: dict[str, str],
+) -> list[tuple[str, str]]:
+    """Resolve a ticker override string against a default watchlist.
 
-    - omitted: default MacroMeina watchlist
+    - omitted: default list
     - `SYM,SYM`: replace the default list
     - `+SYM,+SYM`: add to the default list
     """
-    defaults = list(DEFAULT_TICKERS)
+    resolved_defaults = list(defaults)
     if not tickers or not tickers.strip():
-        return defaults
+        return resolved_defaults
 
     raw_parts = [part.strip() for part in tickers.split(",") if part.strip()]
     if not raw_parts:
-        return defaults
+        return resolved_defaults
 
     add_mode = all(part.startswith("+") for part in raw_parts)
     symbols = [part[1:] if part.startswith("+") else part for part in raw_parts]
     resolved: list[tuple[str, str]] = []
     seen: set[str] = set()
 
-    base = defaults if add_mode else []
+    base = resolved_defaults if add_mode else []
     for symbol, label in base:
         resolved.append((symbol, label))
         seen.add(symbol)
@@ -40,9 +44,19 @@ def resolve_tickers(tickers: str | None) -> list[tuple[str, str]]:
     for symbol in symbols:
         if not symbol or symbol in seen:
             continue
-        resolved.append((symbol, TICKER_LABELS.get(symbol, symbol)))
+        resolved.append((symbol, labels.get(symbol, symbol)))
         seen.add(symbol)
     return resolved
+
+
+def resolve_tickers(tickers: str | None) -> list[tuple[str, str]]:
+    """Resolve --tickers.
+
+    - omitted: default MacroMeina watchlist
+    - `SYM,SYM`: replace the default list
+    - `+SYM,+SYM`: add to the default list
+    """
+    return resolve_watchlist(tickers, DEFAULT_TICKERS, TICKER_LABELS)
 
 
 async def load_markets(

@@ -18,6 +18,8 @@ from macro_pulse.models import (
     MarketRow,
     MarketsSnapshot,
     MorningBrief,
+    TechRow,
+    TechSnapshot,
     WarningItem,
     YieldCurveSnapshot,
     YieldRow,
@@ -163,12 +165,73 @@ def _sample_brief(*, missing: bool = False, hostile: bool = False) -> MorningBri
         ],
         warnings=[WarningItem(source="Yahoo:BTC-USD", message=warning_message)] if missing else [],
     )
+    tech = TechSnapshot(
+        rows=[
+            TechRow(
+                symbol="NVDA",
+                label="NVIDIA <chip>" if hostile else "NVIDIA",
+                sector="tech",
+                price=None if missing else 120.5,
+                change_1d_pct=None if missing else 1.25,
+                change_5d_pct=None if missing else 3.10,
+                change_1m_pct=None if missing else -2.40,
+                change_ytd_pct=None if missing else 18.60,
+                volume=None if missing else 182_400_000,
+                avg_volume_20d=None if missing else 128_450_000,
+                rel_volume=None if missing else 1.42,
+            ),
+            TechRow(
+                symbol="AAPL",
+                label="Apple",
+                sector="tech",
+                price=None if missing else 228.0,
+                volume=None if missing else 55_000_000,
+                rel_volume=None if missing else 0.98,
+            ),
+            TechRow(
+                symbol="LLY",
+                label="Eli Lilly",
+                sector="healthcare",
+                price=None if missing else 780.0,
+                volume=None if missing else 3_200_000,
+                rel_volume=None if missing else 1.11,
+            ),
+            TechRow(
+                symbol="PANW",
+                label="Palo Alto Networks",
+                sector="cybersecurity",
+                price=None if missing else 190.0,
+                volume=None if missing else 4_800_000,
+                rel_volume=None if missing else 1.35,
+            ),
+            TechRow(
+                symbol="9984.T",
+                label="SoftBank Group",
+                sector="tech",
+                currency="JPY",
+                price=None if missing else 9420.0,
+                volume=None if missing else 8_100_000,
+                rel_volume=None if missing else 1.05,
+            ),
+            TechRow(
+                symbol="000660.KS",
+                label="SK Hynix",
+                sector="tech",
+                currency="KRW",
+                price=None if missing else 185000.0,
+                volume=None if missing else 3_400_000,
+                rel_volume=None if missing else 1.22,
+            ),
+        ],
+        warnings=[WarningItem(source="Yahoo:NVDA", message=warning_message)] if missing else [],
+    )
     return MorningBrief(
         generated_at=datetime(2026, 12, 19, 16, 37, tzinfo=ZoneInfo("America/New_York")),
         timezone="America/New_York",
         yields=yields,
         liquidity=liquidity,
         markets=markets,
+        tech=tech,
     )
 
 
@@ -183,7 +246,25 @@ def test_html_has_valid_structure_and_dashboard_sections() -> None:
     assert "<title>Macro Pulse — MacroMeina Daily Macro Dashboard</title>" in html
     assert "MACROMEINA" in html
     assert "by MacroMeina" in html
-    assert "Daily macro liquidity, yields &amp; cross-asset dashboard" in html
+    assert "Daily macro &amp; AI stocks dashboard from the MacroMeina YouTube livestream" in html
+    assert "YouTube @MacroMeina" in html
+    assert "中文频道 @MacroMeinaCN" in html
+    assert 'class="yt-icon"' in html
+    assert "Sector Watchlists" in html
+    assert "Tech &amp; AI" in html
+    assert "Healthcare Leaders" in html
+    assert "Cybersecurity Leaders" in html
+    assert "NVIDIA" in html
+    assert "Eli Lilly" in html
+    assert "Palo Alto Networks" in html
+    assert "SoftBank Group" in html
+    assert "SK Hynix" in html
+    assert "¥9,420 JPY" in html
+    assert "₩185,000 KRW" in html
+    assert 'data-sector-tab="healthcare"' in html
+    assert "182.4M" in html
+    assert "1.42x" in html
+    assert "rel-hot" in html
     assert "Last Updated" in html
     assert "Fed Net Liquidity" in html
     assert "US Treasury Yield Curve" in html
@@ -209,6 +290,7 @@ def test_html_escapes_untrusted_strings() -> None:
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in html
     assert "BTC &lt;spot&gt;" in html
     assert "S&amp;P 500" in html
+    assert "NVIDIA &lt;chip&gt;" in html
     assert "10Y &amp; long" in html
 
 
@@ -268,4 +350,116 @@ def test_cli_dashboard_writes_site_directory(mocked_upstreams, tmp_path: Path) -
 
 def test_html_format_rejected_for_yields(mocked_upstreams) -> None:
     result = runner.invoke(app, ["yields", "--format", "html"])
+    assert result.exit_code != 0
+
+
+def test_html_includes_language_toggle_and_i18n_runtime() -> None:
+    html = render_brief_html(_sample_brief())
+    assert 'class="lang-switch"' in html
+    assert 'data-lang="en"' in html
+    assert 'data-lang="zh"' in html
+    assert ">EN</button>" in html
+    assert ">中文</button>" in html
+    assert 'data-i18n="kpi.liquidity"' in html
+    assert 'data-i18n="component.WALCL"' in html
+    assert 'data-i18n="status.Normal"' in html
+    assert "macro_pulse_lang" in html
+    assert "URLSearchParams" in html
+    assert "history.replaceState" in html
+    assert "localStorage" in html
+    assert "美联储总资产" in html
+    assert "财政部 TGA 账户" in html
+    assert "隔夜逆回购" in html
+    assert "有效联邦基金利率" in html
+    assert "黄金" in html
+    assert "标普 500" in html
+    assert "纳斯达克 100" in html
+    assert "板块头部股追踪" in html
+    assert "医疗健康头部股" in html
+    assert "网络安全头部股" in html
+    assert "量比" in html
+    assert "data-channel-nav" in html
+    assert '"status.Normal": "正常"' in html or '"status.Normal":"正常"' in html
+    assert '"status.Flat": "平坦"' in html or '"status.Flat":"平坦"' in html
+    assert '"status.Inverted": "倒挂"' in html or '"status.Inverted":"倒挂"' in html
+
+
+def test_html_lang_zh_bakes_chinese_default_and_keeps_toggle() -> None:
+    html = render_brief_html(_sample_brief(), lang="zh")
+    assert '<html lang="zh-CN">' in html
+    assert "<title>Macro Pulse — MacroMeina 每日宏观仪表盘</title>" in html
+    assert 'data-i18n="section.liquidity">美联储净流动性与资金面</h2>' in html
+    assert 'data-i18n="component.WALCL">美联储总资产</td>' in html
+    assert 'data-i18n="component.WTREGEN">财政部 TGA 账户</td>' in html
+    assert 'data-i18n="component.RRPONTSYD">隔夜逆回购</td>' in html
+    assert 'data-i18n="component.EFFR">有效联邦基金利率</td>' in html
+    assert 'data-i18n="market.Gold">黄金</td>' in html
+    assert 'data-i18n="market.SPX">标普 500</td>' in html
+    assert 'data-i18n="section.tech">板块头部股追踪</h2>' in html
+    assert 'data-i18n="tech.NVDA">英伟达</td>' in html
+    assert 'data-i18n="tech.LLY">礼来</td>' in html
+    assert 'data-i18n="tech.PANW">帕洛阿尔托网络</td>' in html
+    assert 'data-i18n="tech.9984T">软银集团</td>' in html
+    assert 'data-i18n="tech.000660KS">SK 海力士</td>' in html
+    assert "医疗健康头部股" in html
+    assert "网络安全头部股" in html
+    assert "MacroMeina YouTube 每日直播同款宏观与 AI 科技股看板" in html
+    assert 'data-channel="zh"' in html
+    assert 'data-i18n="status.Normal">正常</span>' in html
+    assert 'data-lang="zh"' in html
+    assert "Fed total assets" in html
+    assert "WALCL" in html
+    assert "$5.890T" in html
+    assert "4.25%" in html
+
+
+def test_html_zh_escapes_untrusted_strings() -> None:
+    html = render_brief_html(_sample_brief(missing=True, hostile=True), lang="zh")
+    assert "<script>alert(1)</script>" not in html
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in html
+    assert "BTC &lt;spot&gt;" in html
+    assert "S&amp;P 500" not in html
+    assert "标普 500" in html
+    assert "10Y &amp; long" in html
+    assert "部分数据警告" in html
+    assert '<html lang="zh-CN">' in html
+
+
+def test_cli_brief_html_lang_zh(mocked_upstreams, tmp_path: Path) -> None:
+    out = tmp_path / "index.html"
+    result = runner.invoke(
+        app,
+        ["brief", "--format", "html", "--lang", "zh", "--output", str(out)],
+    )
+    assert result.exit_code == 0, result.output
+    html = out.read_text(encoding="utf-8")
+    assert '<html lang="zh-CN">' in html
+    assert "美联储总资产" in html
+    assert 'class="lang-switch"' in html
+    assert "history.replaceState" in html
+
+
+def test_cli_brief_markdown_lang_zh(mocked_upstreams) -> None:
+    result = runner.invoke(app, ["brief", "--format", "markdown", "--lang", "zh"])
+    assert result.exit_code == 0, result.output
+    assert "# Macro Pulse 早报" in result.output
+    assert "## 美国国债收益率曲线" in result.output
+    assert "曲线状态: **正常**" in result.output
+    assert "美联储总资产" in result.output
+    assert "财政部 TGA 账户" in result.output
+    assert "黄金" in result.output
+    assert "标普 500" in result.output
+    assert "WALCL" in result.output
+    assert "## 板块头部股追踪" in result.output
+    assert "### 热门 AI 与科技股追踪" in result.output
+    assert "### 医疗健康头部股（前三）" in result.output
+    assert "### 网络安全头部股（前三）" in result.output
+    assert "英伟达" in result.output
+    assert "礼来" in result.output
+    assert "众击" in result.output
+    assert "量比" in result.output
+
+
+def test_cli_invalid_lang_rejected(mocked_upstreams) -> None:
+    result = runner.invoke(app, ["brief", "--format", "markdown", "--lang", "fr"])
     assert result.exit_code != 0

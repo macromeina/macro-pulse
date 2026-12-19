@@ -1,0 +1,424 @@
+"""English / Chinese copy for the HTML dashboard and Markdown brief."""
+
+from __future__ import annotations
+
+from typing import Literal
+
+Lang = Literal["en", "zh"]
+SUPPORTED_LANGS: tuple[Lang, ...] = ("en", "zh")
+DEFAULT_LANG: Lang = "en"
+STORAGE_KEY = "macro_pulse_lang"
+
+# Canonical English labels used in snapshots, mapped to dictionary keys.
+COMPONENT_KEYS: dict[str, str] = {
+    "WALCL": "component.WALCL",
+    "WTREGEN": "component.WTREGEN",
+    "RRPONTSYD": "component.RRPONTSYD",
+    "SOFR": "component.SOFR",
+    "EFFR": "component.EFFR",
+}
+MARKET_KEYS: dict[str, str] = {
+    "DXY": "market.DXY",
+    "Gold": "market.Gold",
+    "BTC": "market.BTC",
+    "S&P 500": "market.SPX",
+    "Nasdaq 100": "market.NDX",
+    "VIX": "market.VIX",
+}
+STATUS_KEYS: dict[str, str] = {
+    "Normal": "status.Normal",
+    "Flat": "status.Flat",
+    "Inverted": "status.Inverted",
+}
+CHANNEL_KEYS: dict[str, str] = {
+    "YouTube": "channel.youtube",
+    "YouTube CN": "channel.youtube_cn",
+    "X": "channel.x",
+    "Instagram": "channel.instagram",
+    "More": "channel.more",
+    "GitHub": "channel.github",
+}
+TECH_KEYS: dict[str, str] = {
+    "NVIDIA": "tech.NVDA",
+    "Apple": "tech.AAPL",
+    "Microsoft": "tech.MSFT",
+    "Amazon": "tech.AMZN",
+    "Alphabet": "tech.GOOGL",
+    "Meta": "tech.META",
+    "Tesla": "tech.TSLA",
+    "Broadcom": "tech.AVGO",
+    "TSMC": "tech.TSM",
+    "SoftBank Group": "tech.9984T",
+    "SK Hynix": "tech.000660KS",
+    "AMD": "tech.AMD",
+    "Palantir": "tech.PLTR",
+    "Oracle": "tech.ORCL",
+    "Eli Lilly": "tech.LLY",
+    "UnitedHealth": "tech.UNH",
+    "Johnson & Johnson": "tech.JNJ",
+    "Palo Alto Networks": "tech.PANW",
+    "CrowdStrike": "tech.CRWD",
+    "Fortinet": "tech.FTNT",
+}
+
+STRINGS: dict[Lang, dict[str, str]] = {
+    "en": {
+        "title": "Macro Pulse — MacroMeina Daily Macro Dashboard",
+        "description": (
+            "Daily macro and AI stocks dashboard from the MacroMeina YouTube livestream."
+        ),
+        "byline": "by MacroMeina",
+        "lede": "Daily macro & AI stocks dashboard from the MacroMeina YouTube livestream",
+        "last_updated": "Last Updated",
+        "et_suffix": "(ET)",
+        "lang_switch": "Language",
+        "channels": "MacroMeina channels",
+        "kpi_region": "Key macro readings",
+        "kpi.liquidity": "Fed Net Liquidity",
+        "kpi.ten_year": "US 10Y Treasury",
+        "kpi.spread": "10Y–2Y Spread",
+        "kpi.dxy": "DXY",
+        "section.yields": "US Treasury Yield Curve",
+        "section.liquidity": "Fed Net Liquidity & Funding",
+        "section.markets": "Cross-Asset Market Snapshot",
+        "section.tech": "Sector Watchlists",
+        "sector.all": "All",
+        "sector.tech": "Tech & AI",
+        "sector.healthcare": "Healthcare Leaders",
+        "sector.cybersecurity": "Cybersecurity Leaders",
+        "tech.note": (
+            "Rel Vol is latest volume divided by the 20-day average. "
+            "1.30x or higher is highlighted."
+        ),
+        "th.volume": "Volume",
+        "th.rel_vol": "Rel Vol",
+        "curve_status": "Curve status",
+        "curve_note": (
+            "Curve status uses the 10Y–2Y spread: Inverted below 0, "
+            "Flat below 10 bp, otherwise Normal."
+        ),
+        "th.tenor": "Tenor",
+        "th.yield": "Yield",
+        "th.date": "Date",
+        "th.1d_bps": "1D bps",
+        "th.5d_bps": "5D bps",
+        "th.component": "Component",
+        "th.series": "Series",
+        "th.native": "Native",
+        "th.normalized": "Normalized",
+        "th.asset": "Asset",
+        "th.symbol": "Symbol",
+        "th.last": "Last",
+        "th.1d": "1D",
+        "th.5d": "5D",
+        "th.1m": "1M",
+        "th.ytd": "YTD",
+        "window.1w": "1w",
+        "window.4w": "4w",
+        "change": "change",
+        "vs": "vs",
+        "unit.millions": "M USD",
+        "unit.billions": "B USD",
+        "unit.billions_short": "B",
+        "alignment_note": (
+            "Each component uses its latest available observation; "
+            "dates may differ by a few days."
+        ),
+        "conversion_note": (
+            "WALCL and WTREGEN convert from millions to billions USD. "
+            "RRPONTSYD is already in billions USD."
+        ),
+        "warnings": "Partial data warnings",
+        "chart_unavailable": "Yield curve chart unavailable until at least two tenors print.",
+        "chart_unavailable_aria": "Yield curve unavailable",
+        "chart_aria": "US Treasury yield curve",
+        "footer": "Curated by MacroMeina · Open-source under MIT · Data from FRED & Yahoo Finance",
+        "status.Normal": "Normal",
+        "status.Flat": "Flat",
+        "status.Inverted": "Inverted",
+        "component.WALCL": "Fed total assets",
+        "component.WTREGEN": "Treasury General Account",
+        "component.RRPONTSYD": "Overnight reverse repo",
+        "component.SOFR": "SOFR",
+        "component.EFFR": "Effective fed funds",
+        "market.DXY": "DXY",
+        "market.Gold": "Gold",
+        "market.BTC": "BTC",
+        "market.SPX": "S&P 500",
+        "market.NDX": "Nasdaq 100",
+        "market.VIX": "VIX",
+        "channel.youtube": "YouTube @MacroMeina",
+        "channel.youtube_cn": "中文频道 @MacroMeinaCN",
+        "tech.NVDA": "NVIDIA",
+        "tech.AAPL": "Apple",
+        "tech.MSFT": "Microsoft",
+        "tech.AMZN": "Amazon",
+        "tech.GOOGL": "Alphabet",
+        "tech.META": "Meta",
+        "tech.TSLA": "Tesla",
+        "tech.AVGO": "Broadcom",
+        "tech.TSM": "TSMC",
+        "tech.9984T": "SoftBank Group",
+        "tech.000660KS": "SK Hynix",
+        "tech.AMD": "AMD",
+        "tech.PLTR": "Palantir",
+        "tech.ORCL": "Oracle",
+        "tech.LLY": "Eli Lilly",
+        "tech.UNH": "UnitedHealth",
+        "tech.JNJ": "Johnson & Johnson",
+        "tech.PANW": "Palo Alto Networks",
+        "tech.CRWD": "CrowdStrike",
+        "tech.FTNT": "Fortinet",
+        "channel.x": "X",
+        "channel.instagram": "Instagram",
+        "channel.more": "More",
+        "channel.github": "GitHub",
+        "md.title": "Macro Pulse Morning Brief",
+        "md.generated": "Generated {stamp} ({tz}) for MacroMeina livestream prep.",
+        "md.yields": "US Treasury Yield Curve",
+        "md.curve_status": "Curve status",
+        "md.th.tenor": "Tenor",
+        "md.th.yield": "Yield",
+        "md.th.date": "Date",
+        "md.th.1d_bps": "1D (bps)",
+        "md.th.5d_bps": "5D (bps)",
+        "md.curve_note": (
+            "Curve status uses the 10Y-2Y spread: Inverted < 0, Flat < 10 bp, otherwise Normal."
+        ),
+        "md.liquidity": "Fed Net Liquidity & Funding",
+        "md.formula": "Formula",
+        "md.net_liquidity": "Net liquidity",
+        "md.alignment": "Alignment",
+        "md.th.component": "Component",
+        "md.th.series": "Series",
+        "md.th.native": "Native",
+        "md.th.normalized": "Normalized",
+        "md.th.window": "Window",
+        "md.th.prior_date": "Prior date",
+        "md.th.prior_net": "Prior net liquidity",
+        "md.th.change": "Change",
+        "md.th.change_pct": "Change %",
+        "md.conversion_note": (
+            "WALCL and WTREGEN are converted from millions to billions USD (`value / 1,000`). "
+            "RRPONTSYD is already in billions USD."
+        ),
+        "md.markets": "Cross-Asset Markets",
+        "md.tech": "Sector Watchlists",
+        "md.sector.tech": "Tech & AI Watchlist",
+        "md.sector.healthcare": "Healthcare Leaders (Top 3)",
+        "md.sector.cybersecurity": "Cybersecurity Leaders (Top 3)",
+        "md.th.asset": "Asset",
+        "md.th.symbol": "Symbol",
+        "md.th.last": "Last",
+        "md.th.volume": "Volume",
+        "md.th.rel_vol": "Rel Vol",
+        "md.tech_note": (
+            "Rel Vol = latest volume / 20-day average volume. "
+            "Readings at or above 1.30x are elevated."
+        ),
+        "md.warnings": "Warnings",
+    },
+    "zh": {
+        "title": "Macro Pulse — MacroMeina 每日宏观仪表盘",
+        "description": "MacroMeina YouTube 每日直播同款宏观与 AI 科技股看板。",
+        "byline": "MacroMeina 出品",
+        "lede": "MacroMeina YouTube 每日直播同款宏观与 AI 科技股看板",
+        "last_updated": "最近更新",
+        "et_suffix": "（美东）",
+        "lang_switch": "语言",
+        "channels": "MacroMeina 频道",
+        "kpi_region": "关键宏观读数",
+        "kpi.liquidity": "美联储净流动性",
+        "kpi.ten_year": "美国 10 年期国债",
+        "kpi.spread": "10年–2年利差",
+        "kpi.dxy": "DXY",
+        "section.yields": "美国国债收益率曲线",
+        "section.liquidity": "美联储净流动性与资金面",
+        "section.markets": "跨资产市场快照",
+        "section.tech": "板块头部股追踪",
+        "sector.all": "全部",
+        "sector.tech": "热门 AI 与科技股",
+        "sector.healthcare": "医疗健康头部股",
+        "sector.cybersecurity": "网络安全头部股",
+        "tech.note": "量比 = 最新成交量 / 20 日均量。达到或超过 1.30x 时高亮显示。",
+        "th.volume": "成交量",
+        "th.rel_vol": "量比",
+        "curve_status": "曲线状态",
+        "curve_note": (
+            "曲线状态依据 10年–2年利差：低于 0 为倒挂，低于 10 个基点为平坦，否则为正常。"
+        ),
+        "th.tenor": "期限",
+        "th.yield": "收益率",
+        "th.date": "日期",
+        "th.1d_bps": "1日 基点",
+        "th.5d_bps": "5日 基点",
+        "th.component": "项目",
+        "th.series": "序列",
+        "th.native": "原始值",
+        "th.normalized": "标准化",
+        "th.asset": "资产",
+        "th.symbol": "代码",
+        "th.last": "最新",
+        "th.1d": "1日",
+        "th.5d": "5日",
+        "th.1m": "1月",
+        "th.ytd": "年初至今",
+        "window.1w": "1周",
+        "window.4w": "4周",
+        "change": "变动",
+        "vs": "对比",
+        "unit.millions": "百万美元",
+        "unit.billions": "十亿美元",
+        "unit.billions_short": "十亿",
+        "alignment_note": "各项目使用各自最新观测值；日期可能相差数日。",
+        "conversion_note": (
+            "WALCL 与 WTREGEN 由百万美元换算为十亿美元。RRPONTSYD 本身已是十亿美元。"
+        ),
+        "warnings": "部分数据警告",
+        "chart_unavailable": "至少两个期限有数据后才能绘制收益率曲线。",
+        "chart_unavailable_aria": "收益率曲线暂不可用",
+        "chart_aria": "美国国债收益率曲线",
+        "footer": "MacroMeina 整理 · MIT 开源 · 数据来自 FRED 与 Yahoo Finance",
+        "status.Normal": "正常",
+        "status.Flat": "平坦",
+        "status.Inverted": "倒挂",
+        "component.WALCL": "美联储总资产",
+        "component.WTREGEN": "财政部 TGA 账户",
+        "component.RRPONTSYD": "隔夜逆回购",
+        "component.SOFR": "SOFR",
+        "component.EFFR": "有效联邦基金利率",
+        "market.DXY": "DXY",
+        "market.Gold": "黄金",
+        "market.BTC": "BTC",
+        "market.SPX": "标普 500",
+        "market.NDX": "纳斯达克 100",
+        "market.VIX": "VIX",
+        "channel.youtube": "YouTube @MacroMeina",
+        "channel.youtube_cn": "中文频道 @MacroMeinaCN",
+        "tech.NVDA": "英伟达",
+        "tech.AAPL": "苹果",
+        "tech.MSFT": "微软",
+        "tech.AMZN": "亚马逊",
+        "tech.GOOGL": "谷歌",
+        "tech.META": "Meta",
+        "tech.TSLA": "特斯拉",
+        "tech.AVGO": "博通",
+        "tech.TSM": "台积电",
+        "tech.9984T": "软银集团",
+        "tech.000660KS": "SK 海力士",
+        "tech.AMD": "AMD",
+        "tech.PLTR": "Palantir",
+        "tech.ORCL": "甲骨文",
+        "tech.LLY": "礼来",
+        "tech.UNH": "联合健康",
+        "tech.JNJ": "强生",
+        "tech.PANW": "帕洛阿尔托网络",
+        "tech.CRWD": "众击",
+        "tech.FTNT": "飞塔",
+        "channel.x": "X",
+        "channel.instagram": "Instagram",
+        "channel.more": "更多",
+        "channel.github": "GitHub",
+        "md.title": "Macro Pulse 早报",
+        "md.generated": "生成于 {stamp}（{tz}），供 MacroMeina 直播准备。",
+        "md.yields": "美国国债收益率曲线",
+        "md.curve_status": "曲线状态",
+        "md.th.tenor": "期限",
+        "md.th.yield": "收益率",
+        "md.th.date": "日期",
+        "md.th.1d_bps": "1日（基点）",
+        "md.th.5d_bps": "5日（基点）",
+        "md.curve_note": "曲线状态依据 10Y-2Y 利差：倒挂 < 0，平坦 < 10 个基点，否则为正常。",
+        "md.liquidity": "美联储净流动性与资金面",
+        "md.formula": "公式",
+        "md.net_liquidity": "净流动性",
+        "md.alignment": "对齐说明",
+        "md.th.component": "项目",
+        "md.th.series": "序列",
+        "md.th.native": "原始值",
+        "md.th.normalized": "标准化",
+        "md.th.window": "窗口",
+        "md.th.prior_date": "对比日期",
+        "md.th.prior_net": "对比净流动性",
+        "md.th.change": "变动",
+        "md.th.change_pct": "变动 %",
+        "md.conversion_note": (
+            "WALCL 与 WTREGEN 由百万美元换算为十亿美元（`数值 / 1,000`）。"
+            "RRPONTSYD 本身已是十亿美元。"
+        ),
+        "md.markets": "跨资产市场",
+        "md.tech": "板块头部股追踪",
+        "md.sector.tech": "热门 AI 与科技股追踪",
+        "md.sector.healthcare": "医疗健康头部股（前三）",
+        "md.sector.cybersecurity": "网络安全头部股（前三）",
+        "md.th.asset": "资产",
+        "md.th.symbol": "代码",
+        "md.th.last": "最新",
+        "md.th.volume": "成交量",
+        "md.th.rel_vol": "量比",
+        "md.tech_note": "量比 = 最新成交量 / 20 日均量。达到或超过 1.30x 视为放量。",
+        "md.warnings": "警告",
+    },
+}
+
+
+def normalize_lang(value: str | None) -> Lang:
+    """Return a supported language code, defaulting to English."""
+    if value is None:
+        return DEFAULT_LANG
+    token = value.strip().lower().replace("_", "-")
+    if token in {"zh", "zh-cn", "zh-hans", "cn", "chinese"}:
+        return "zh"
+    if token in {"en", "en-us", "en-gb", "english"}:
+        return "en"
+    raise ValueError("lang must be en or zh")
+
+
+def html_lang_attr(lang: Lang) -> str:
+    return "zh-CN" if lang == "zh" else "en"
+
+
+def t(lang: Lang, key: str, **kwargs: str) -> str:
+    catalog = STRINGS.get(lang) or STRINGS[DEFAULT_LANG]
+    text = catalog.get(key) or STRINGS[DEFAULT_LANG].get(key) or key
+    return text.format(**kwargs) if kwargs else text
+
+
+def translate_status(lang: Lang, status: str | None) -> str:
+    if not status:
+        return "N/A"
+    key = STATUS_KEYS.get(status)
+    return t(lang, key) if key else status
+
+
+def translate_component(lang: Lang, series_id: str, fallback: str) -> str:
+    key = COMPONENT_KEYS.get(series_id)
+    return t(lang, key) if key else fallback
+
+
+def translate_market(lang: Lang, label: str) -> str:
+    key = MARKET_KEYS.get(label)
+    return t(lang, key) if key else label
+
+
+def translate_tech(lang: Lang, label: str) -> str:
+    key = TECH_KEYS.get(label)
+    return t(lang, key) if key else label
+
+
+def component_i18n_key(series_id: str) -> str | None:
+    return COMPONENT_KEYS.get(series_id)
+
+
+def market_i18n_key(label: str) -> str | None:
+    return MARKET_KEYS.get(label)
+
+
+def tech_i18n_key(label: str) -> str | None:
+    return TECH_KEYS.get(label)
+
+
+def status_i18n_key(status: str | None) -> str | None:
+    if not status:
+        return None
+    return STATUS_KEYS.get(status)

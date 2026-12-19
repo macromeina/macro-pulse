@@ -80,3 +80,47 @@ def format_signed(value: float | None, digits: int = 2, suffix: str = "") -> str
 
 def format_date(value: date | None) -> str:
     return value.isoformat() if value else "N/A"
+
+
+def format_volume(value: float | None) -> str:
+    if value is None:
+        return "N/A"
+    magnitude = abs(value)
+    if magnitude >= 1_000_000_000:
+        return f"{value / 1_000_000_000:.1f}B"
+    if magnitude >= 1_000_000:
+        return f"{value / 1_000_000:.1f}M"
+    if magnitude >= 1_000:
+        return f"{value / 1_000:.1f}K"
+    return f"{value:.0f}"
+
+
+def format_rel_volume(value: float | None) -> str:
+    if value is None:
+        return "N/A"
+    return f"{value:.2f}x"
+
+
+def resolve_currency(symbol: str, currency: str | None) -> str:
+    if currency:
+        return currency.upper()
+    if symbol.endswith(".T"):
+        return "JPY"
+    if symbol.endswith(".KS"):
+        return "KRW"
+    return "USD"
+
+
+def format_listing_price(
+    price: float | None,
+    currency: str | None = None,
+    symbol: str = "",
+) -> str:
+    if price is None:
+        return "N/A"
+    resolved = resolve_currency(symbol, currency)
+    if resolved in {"JPY", "KRW"}:
+        symbol_prefix = "¥" if resolved == "JPY" else "₩"
+        return f"{symbol_prefix}{price:,.0f} {resolved}"
+    digits = 2
+    return f"{price:,.{digits}f}"

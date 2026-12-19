@@ -16,7 +16,11 @@ Open the auto-updating brief in any browser:
 
 **[https://macromeina.github.io/macro-pulse/](https://macromeina.github.io/macro-pulse/)**
 
-The page is a self-contained HTML dashboard (inline CSS + SVG yield curve, no CDN). GitHub Actions rebuilds it on pushes to `main`, twice on weekdays, once on Saturday, and whenever you click **Run workflow**.
+The page is a self-contained HTML dashboard (inline CSS + SVG yield curve, no CDN). A built-in **EN / 中文** switcher in the header updates every label instantly, with no reload. Share [`?lang=zh`](https://macromeina.github.io/macro-pulse/?lang=zh) with the Chinese livestream audience and [`?lang=en`](https://macromeina.github.io/macro-pulse/?lang=en) (or the base URL) with the English audience. The choice is also remembered in the browser.
+
+The header includes a compact YouTube creator strip for [YouTube @MacroMeina](https://www.youtube.com/@MacroMeina) and [中文频道 @MacroMeinaCN](https://www.youtube.com/@MacroMeinaCN). English leads with `@MacroMeina`; 中文 leads with `@MacroMeinaCN`. The dashboard also tracks sector watchlists — **Tech & AI**, **Healthcare Leaders**, and **Cybersecurity Leaders** — with last price, returns, volume, and relative volume. HTML tabs filter All / Tech & AI / Healthcare / Cybersecurity.
+
+GitHub Actions rebuilds it on pushes to `main`, twice on weekdays, once on Saturday, and whenever you click **Run workflow**.
 
 Enable Pages once: **Settings → Pages → Source: GitHub Actions**.
 
@@ -24,6 +28,7 @@ Local preview:
 
 ```bash
 macro-pulse brief --format html --output index.html
+macro-pulse brief --format html --lang zh --output index.html
 # or write the full Pages directory:
 macro-pulse dashboard --output site
 ```
@@ -35,7 +40,7 @@ Raw files published next to the dashboard:
 
 ## 中文摘要
 
-`macro-pulse` 是 Meina Zhou 为 MacroMeina 每日直播准备的开源命令行工具。默认无需 API key，即可拉取美债收益率曲线、美联储净流动性（`WALCL - WTREGEN - RRPONTSYD`）以及美元、黄金、比特币、标普、纳指和 VIX 等跨资产行情，并生成适合直播提纲、Notion 或 Substack 的 Markdown 早报。直播观众也可以直接打开网页仪表盘查看最新早报。
+`macro-pulse` 是 Meina Zhou 为 MacroMeina 每日直播准备的开源命令行工具。默认无需 API key，即可拉取美债收益率曲线、美联储净流动性（`WALCL - WTREGEN - RRPONTSYD`）以及美元、黄金、比特币、标普、纳指和 VIX 等跨资产行情，并生成适合直播提纲、Notion 或 Substack 的 Markdown 早报。直播观众也可以直接打开网页仪表盘查看最新早报。仪表盘右上角提供 **EN / 中文** 切换；中文频道可分享 [https://macromeina.github.io/macro-pulse/?lang=zh](https://macromeina.github.io/macro-pulse/?lang=zh)。页面同时提供 YouTube 频道入口，以及热门 AI 与科技股的价格、成交量和量比追踪。
 
 ## Quickstart
 
@@ -57,6 +62,7 @@ macro-pulse yields
 macro-pulse liquidity
 macro-pulse markets
 macro-pulse brief
+macro-pulse tech
 macro-pulse dashboard --output site
 ```
 
@@ -69,6 +75,11 @@ Useful flags:
 | `--tz America/New_York` | `brief`, `dashboard` | Brief timestamp timezone (default ET) |
 | `--tickers AAPL,MSFT` | `markets`, `brief`, `dashboard` | Replace the default watchlist |
 | `--tickers +CL=F,+SI=F` | `markets`, `brief`, `dashboard` | Add tickers to the default watchlist |
+| `--tech-tickers NVDA,AMD` | `tech`, `brief`, `dashboard` | Replace the default tech/AI watchlist |
+| `--tech-tickers +SNOW` | `tech`, `brief`, `dashboard` | Add tickers to the default tech/AI watchlist |
+| `--healthcare-tickers LLY,UNH` | `tech`, `brief`, `dashboard` | Replace the default healthcare leaders |
+| `--cyber-tickers PANW,CRWD` | `tech`, `brief`, `dashboard` | Replace the default cybersecurity leaders |
+| `--lang en\|zh` | `brief`, `tech`, `dashboard` | Default language for HTML/Markdown (`en`). The HTML dashboard still includes the EN / 中文 toggle |
 
 Examples:
 
@@ -76,8 +87,12 @@ Examples:
 macro-pulse yields --format markdown
 macro-pulse liquidity --format json
 macro-pulse markets --tickers +CL=F
+macro-pulse tech --format markdown
+macro-pulse brief --tech-tickers +SNOW
 macro-pulse brief --format markdown --output notes/morning-brief.md
 macro-pulse brief --format html --output index.html
+macro-pulse brief --format html --lang zh --output index.html
+macro-pulse brief --format markdown --lang zh
 macro-pulse dashboard --output site
 macro-pulse brief --format json | jq .liquidity.net_liquidity_trillions
 ```
@@ -206,6 +221,45 @@ Default watchlist:
 | `^NDX` | Nasdaq 100 |
 | `^VIX` | VIX |
 
+Default Tech & AI watchlist:
+
+| Symbol | Name |
+| --- | --- |
+| `NVDA` | NVIDIA |
+| `AAPL` | Apple |
+| `MSFT` | Microsoft |
+| `AMZN` | Amazon |
+| `GOOGL` | Alphabet |
+| `META` | Meta |
+| `TSLA` | Tesla |
+| `AVGO` | Broadcom |
+| `TSM` | TSMC |
+| `9984.T` | SoftBank Group (Tokyo, JPY) |
+| `000660.KS` | SK Hynix (Korea, KRW) |
+| `AMD` | AMD |
+| `PLTR` | Palantir |
+| `ORCL` | Oracle |
+
+Healthcare Leaders (Top 3):
+
+| Symbol | Name |
+| --- | --- |
+| `LLY` | Eli Lilly |
+| `UNH` | UnitedHealth |
+| `JNJ` | Johnson & Johnson |
+
+Cybersecurity Leaders (Top 3):
+
+| Symbol | Name |
+| --- | --- |
+| `PANW` | Palo Alto Networks |
+| `CRWD` | CrowdStrike |
+| `FTNT` | Fortinet |
+
+Volume is formatted like `182.4M`. **Rel Vol / 量比** is latest volume divided by the 20-day average volume. Readings at or above `1.30x` are highlighted.
+
+Non-USD listings keep their Yahoo `meta.currency` (falling back to `JPY` for `.T` and `KRW` for `.KS`). Prices render as `¥9,420 JPY` or `₩185,000 KRW` with 0 decimal places, while USD prices keep 2 decimal places.
+
 Returns:
 
 - **1D**: latest price vs previous session close
@@ -228,7 +282,7 @@ CI runs `ruff check` and `pytest` on Python 3.10, 3.11, and 3.12.
 ## Roadmap
 
 - **Phase A:** yields, Fed net liquidity, cross-asset snapshot, combined morning brief
-- **Live dashboard:** self-contained HTML brief on GitHub Pages
+- **Live dashboard:** self-contained HTML brief on GitHub Pages, with EN / 中文 switching and a Tech & AI watchlist
 - **Phase B: Macro & Earnings Calendar** — CPI, NFP, FOMC, and key AI/tech earnings in ET
 - Later: richer curve analytics, liquidity impulse charts, and scheduled brief export
 

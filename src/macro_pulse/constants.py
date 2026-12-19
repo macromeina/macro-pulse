@@ -70,3 +70,46 @@ DEFAULT_TICKERS: list[tuple[str, str]] = [
 ]
 
 TICKER_LABELS: dict[str, str] = {symbol: label for symbol, label in DEFAULT_TICKERS}
+
+# High-attention tech & AI names for the livestream watchlist.
+TECH_TICKERS: list[tuple[str, str]] = [
+    ("NVDA", "NVIDIA"),
+    ("AAPL", "Apple"),
+    ("MSFT", "Microsoft"),
+    ("AMZN", "Amazon"),
+    ("GOOGL", "Alphabet"),
+    ("META", "Meta"),
+    ("TSLA", "Tesla"),
+    ("AVGO", "Broadcom"),
+    ("TSM", "TSMC"),
+    ("9984.T", "SoftBank Group"),
+    ("000660.KS", "SK Hynix"),
+    ("AMD", "AMD"),
+    ("PLTR", "Palantir"),
+    ("ORCL", "Oracle"),
+]
+TECH_TICKER_LABELS: dict[str, str] = {symbol: label for symbol, label in TECH_TICKERS}
+
+HEALTHCARE_TICKERS: list[tuple[str, str]] = [
+    ("LLY", "Eli Lilly"),
+    ("UNH", "UnitedHealth"),
+    ("JNJ", "Johnson & Johnson"),
+]
+HEALTHCARE_TICKER_LABELS: dict[str, str] = {
+    symbol: label for symbol, label in HEALTHCARE_TICKERS
+}
+
+CYBER_TICKERS: list[tuple[str, str]] = [
+    ("PANW", "Palo Alto Networks"),
+    ("CRWD", "CrowdStrike"),
+    ("FTNT", "Fortinet"),
+]
+CYBER_TICKER_LABELS: dict[str, str] = {symbol: label for symbol, label in CYBER_TICKERS}
+
+SECTOR_TECH = "tech"
+SECTOR_HEALTHCARE = "healthcare"
+SECTOR_CYBER = "cybersecurity"
+SECTOR_ORDER: tuple[str, ...] = (SECTOR_TECH, SECTOR_HEALTHCARE, SECTOR_CYBER)
+
+REL_VOLUME_WINDOW = 20
+REL_VOLUME_HOT = 1.3

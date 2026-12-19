@@ -1,0 +1,36 @@
+"""Language normalization and translation helpers."""
+
+from __future__ import annotations
+
+import pytest
+
+from macro_pulse.i18n import (
+    html_lang_attr,
+    normalize_lang,
+    t,
+    translate_component,
+    translate_market,
+    translate_status,
+)
+
+
+def test_normalize_lang_aliases_and_default() -> None:
+    assert normalize_lang(None) == "en"
+    assert normalize_lang("EN") == "en"
+    assert normalize_lang("zh-CN") == "zh"
+    assert normalize_lang("zh_hans") == "zh"
+
+
+def test_normalize_lang_rejects_unknown() -> None:
+    with pytest.raises(ValueError, match="lang must be en or zh"):
+        normalize_lang("fr")
+
+
+def test_translate_dashboard_labels() -> None:
+    assert html_lang_attr("zh") == "zh-CN"
+    assert t("zh", "kpi.liquidity") == "美联储净流动性"
+    assert translate_status("zh", "Inverted") == "倒挂"
+    assert translate_status("en", "Flat") == "Flat"
+    assert translate_component("zh", "WALCL", "Fed total assets") == "美联储总资产"
+    assert translate_market("zh", "Nasdaq 100") == "纳斯达克 100"
+    assert translate_market("zh", "CUSTOM") == "CUSTOM"

@@ -93,6 +93,9 @@ def yahoo_chart_payload(
     closes: list[float | None],
     start: date = date(2025, 12, 30),
     price: float | None = None,
+    volumes: list[float | None] | None = None,
+    market_volume: float | None = None,
+    currency: str = "USD",
 ) -> dict:
     timestamps: list[int] = []
     day = start
@@ -103,18 +106,24 @@ def yahoo_chart_payload(
     last_close = next((c for c in reversed(closes) if c is not None), None)
     market_price = price if price is not None else last_close
     market_time = timestamps[-1] if timestamps else None
+    if volumes is None:
+        volumes = [1_200_000.0] * len(closes)
+    last_volume = next((v for v in reversed(volumes) if v is not None), None)
     return {
         "chart": {
             "result": [
                 {
                     "meta": {
-                        "currency": "USD",
+                        "currency": currency,
                         "symbol": symbol,
                         "regularMarketPrice": market_price,
                         "regularMarketTime": market_time,
+                        "regularMarketVolume": (
+                            market_volume if market_volume is not None else last_volume
+                        ),
                     },
                     "timestamp": timestamps,
-                    "indicators": {"quote": [{"close": closes}]},
+                    "indicators": {"quote": [{"close": closes, "volume": volumes}]},
                 }
             ],
             "error": None,
@@ -140,6 +149,47 @@ MARKET_PAYLOADS = {
     "^GSPC": yahoo_chart_payload("^GSPC", default_market_closes(), price=7300.0),
     "^NDX": yahoo_chart_payload("^NDX", default_market_closes(), price=25000.0),
     "^VIX": yahoo_chart_payload("^VIX", default_market_closes(), price=14.5),
+}
+
+
+def _tech_volumes(*, hot: bool = False) -> list[float]:
+    volumes = [100_000_000.0] * 50
+    if hot:
+        volumes[-1] = 182_400_000.0
+    return volumes
+
+
+TECH_PAYLOADS = {
+    "NVDA": yahoo_chart_payload(
+        "NVDA",
+        default_market_closes(),
+        price=120.5,
+        volumes=_tech_volumes(hot=True),
+        market_volume=182_400_000.0,
+    ),
+    "AAPL": yahoo_chart_payload("AAPL", default_market_closes(), price=228.0),
+    "MSFT": yahoo_chart_payload("MSFT", default_market_closes(), price=430.0),
+    "AMZN": yahoo_chart_payload("AMZN", default_market_closes(), price=190.0),
+    "GOOGL": yahoo_chart_payload("GOOGL", default_market_closes(), price=175.0),
+    "META": yahoo_chart_payload("META", default_market_closes(), price=510.0),
+    "TSLA": yahoo_chart_payload("TSLA", default_market_closes(), price=250.0),
+    "AVGO": yahoo_chart_payload("AVGO", default_market_closes(), price=180.0),
+    "TSM": yahoo_chart_payload("TSM", default_market_closes(), price=160.0),
+    "9984.T": yahoo_chart_payload(
+        "9984.T", default_market_closes(), price=9420.0, currency="JPY"
+    ),
+    "000660.KS": yahoo_chart_payload(
+        "000660.KS", default_market_closes(), price=185000.0, currency="KRW"
+    ),
+    "AMD": yahoo_chart_payload("AMD", default_market_closes(), price=140.0),
+    "PLTR": yahoo_chart_payload("PLTR", default_market_closes(), price=70.0),
+    "ORCL": yahoo_chart_payload("ORCL", default_market_closes(), price=155.0),
+    "LLY": yahoo_chart_payload("LLY", default_market_closes(), price=780.0),
+    "UNH": yahoo_chart_payload("UNH", default_market_closes(), price=520.0),
+    "JNJ": yahoo_chart_payload("JNJ", default_market_closes(), price=155.0),
+    "PANW": yahoo_chart_payload("PANW", default_market_closes(), price=190.0),
+    "CRWD": yahoo_chart_payload("CRWD", default_market_closes(), price=340.0),
+    "FTNT": yahoo_chart_payload("FTNT", default_market_closes(), price=95.0),
 }
 
 
@@ -172,7 +222,7 @@ def mock_all_upstreams(
         symbol = unquote(raw_symbol)
         if fail_ticker and symbol == fail_ticker:
             return Response(500, json={"error": "boom"})
-        payload = MARKET_PAYLOADS.get(symbol)
+        payload = MARKET_PAYLOADS.get(symbol) or TECH_PAYLOADS.get(symbol)
         if payload is None:
             payload = yahoo_chart_payload(symbol, default_market_closes(), price=50.0)
         return Response(200, json=payload)

@@ -10,36 +10,62 @@ from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
 
-from macro_pulse.calc import format_date, format_number, format_signed
+from macro_pulse.calc import (
+    format_date,
+    format_listing_price,
+    format_number,
+    format_rel_volume,
+    format_signed,
+    format_volume,
+)
+from macro_pulse.constants import REL_VOLUME_HOT, SECTOR_ORDER
+from macro_pulse.i18n import (
+    DEFAULT_LANG,
+    Lang,
+    normalize_lang,
+    t,
+    translate_component,
+    translate_market,
+    translate_status,
+    translate_tech,
+)
 from macro_pulse.models import (
     LiquiditySnapshot,
     MarketsSnapshot,
     MorningBrief,
     OutputFormat,
+    TechSnapshot,
     WarningItem,
     YieldCurveSnapshot,
     dump_jsonable,
 )
+from macro_pulse.tech import group_rows_by_sector
 
 
-def _warnings_markdown(warnings: list[WarningItem]) -> str:
+def _warnings_markdown(warnings: list[WarningItem], lang: Lang = DEFAULT_LANG) -> str:
     if not warnings:
         return ""
-    lines = ["", "## Warnings", ""]
+    lines = ["", f"## {t(lang, 'md.warnings')}", ""]
     for item in warnings:
         lines.append(f"- **{item.source}**: {item.message}")
     return "\n".join(lines) + "\n"
 
 
-def render_yields_markdown(snapshot: YieldCurveSnapshot) -> str:
+def render_yields_markdown(snapshot: YieldCurveSnapshot, lang: str = DEFAULT_LANG) -> str:
+    resolved = normalize_lang(lang)
+    status = translate_status(resolved, snapshot.curve_status)
     lines = [
-        "## US Treasury Yield Curve",
+        f"## {t(resolved, 'md.yields')}",
         "",
-        f"- Curve status: **{snapshot.curve_status or 'N/A'}**",
+        f"- {t(resolved, 'md.curve_status')}: **{status}**",
         f"- 10Y-2Y: {format_number(snapshot.spread_10y2y, 2, '%')}",
         f"- 10Y-3M: {format_number(snapshot.spread_10y3m, 2, '%')}",
         "",
-        "| Tenor | Yield | Date | 1D (bps) | 5D (bps) |",
+        (
+            f"| {t(resolved, 'md.th.tenor')} | {t(resolved, 'md.th.yield')} | "
+            f"{t(resolved, 'md.th.date')} | {t(resolved, 'md.th.1d_bps')} | "
+            f"{t(resolved, 'md.th.5d_bps')} |"
+        ),
         "| --- | ---: | --- | ---: | ---: |",
     ]
     for row in snapshot.rows:
@@ -53,22 +79,32 @@ def render_yields_markdown(snapshot: YieldCurveSnapshot) -> str:
             )
         )
     lines.append("")
-    lines.append(
-        "_Curve status uses the 10Y-2Y spread: Inverted < 0, Flat < 10 bp, otherwise Normal._"
+    lines.append(f"_{t(resolved, 'md.curve_note')}_")
+    return "\n".join(lines) + "\n" + _warnings_markdown(snapshot.warnings, resolved)
+
+
+def render_liquidity_markdown(snapshot: LiquiditySnapshot, lang: str = DEFAULT_LANG) -> str:
+    resolved = normalize_lang(lang)
+    alignment = (
+        t(resolved, "alignment_note")
+        if snapshot.alignment_note
+        == "Each component uses its latest available observation; dates may differ by a few days."
+        else snapshot.alignment_note
     )
-    return "\n".join(lines) + "\n" + _warnings_markdown(snapshot.warnings)
-
-
-def render_liquidity_markdown(snapshot: LiquiditySnapshot) -> str:
     lines = [
-        "## Fed Net Liquidity & Funding",
+        f"## {t(resolved, 'md.liquidity')}",
         "",
-        f"- Formula: `{snapshot.formula}`",
-        f"- Net liquidity: **{format_number(snapshot.net_liquidity_trillions, 3, ' T USD')}**"
+        f"- {t(resolved, 'md.formula')}: `{snapshot.formula}`",
+        f"- {t(resolved, 'md.net_liquidity')}: "
+        f"**{format_number(snapshot.net_liquidity_trillions, 3, ' T USD')}**"
         f" ({format_number(snapshot.net_liquidity_billions, 1, ' B USD')})",
-        f"- Alignment: {snapshot.alignment_note}",
+        f"- {t(resolved, 'md.alignment')}: {alignment}",
         "",
-        "| Component | Series | Native | Normalized | Date |",
+        (
+            f"| {t(resolved, 'md.th.component')} | {t(resolved, 'md.th.series')} | "
+            f"{t(resolved, 'md.th.native')} | {t(resolved, 'md.th.normalized')} | "
+            f"{t(resolved, 'md.th.date')} |"
+        ),
         "| --- | --- | ---: | ---: | --- |",
     ]
     for item in snapshot.components:
@@ -82,14 +118,19 @@ def render_liquidity_markdown(snapshot: LiquiditySnapshot) -> str:
             native = format_number(item.native_value, 3, " B USD")
             normalized = format_number(item.value_billions, 3, " B USD")
         stamp = format_date(item.observation_date)
+        label = translate_component(resolved, item.series_id, item.label)
         lines.append(
-            f"| {item.label} | `{item.series_id}` | {native} | {normalized} | {stamp} |"
+            f"| {label} | `{item.series_id}` | {native} | {normalized} | {stamp} |"
         )
 
     lines.extend(
         [
             "",
-            "| Window | Prior date | Prior net liquidity | Change | Change % |",
+            (
+                f"| {t(resolved, 'md.th.window')} | {t(resolved, 'md.th.prior_date')} | "
+                f"{t(resolved, 'md.th.prior_net')} | {t(resolved, 'md.th.change')} | "
+                f"{t(resolved, 'md.th.change_pct')} |"
+            ),
             "| --- | --- | ---: | ---: | ---: |",
         ]
     )
@@ -104,24 +145,26 @@ def render_liquidity_markdown(snapshot: LiquiditySnapshot) -> str:
             )
         )
     lines.append("")
-    lines.append(
-        "_WALCL and WTREGEN are converted from millions to billions USD (`value / 1,000`). "
-        "RRPONTSYD is already in billions USD._"
-    )
-    return "\n".join(lines) + "\n" + _warnings_markdown(snapshot.warnings)
+    lines.append(f"_{t(resolved, 'md.conversion_note')}_")
+    return "\n".join(lines) + "\n" + _warnings_markdown(snapshot.warnings, resolved)
 
 
-def render_markets_markdown(snapshot: MarketsSnapshot) -> str:
+def render_markets_markdown(snapshot: MarketsSnapshot, lang: str = DEFAULT_LANG) -> str:
+    resolved = normalize_lang(lang)
     lines = [
-        "## Cross-Asset Markets",
+        f"## {t(resolved, 'md.markets')}",
         "",
-        "| Asset | Symbol | Last | 1D | 5D | 1M | YTD |",
+        (
+            f"| {t(resolved, 'md.th.asset')} | {t(resolved, 'md.th.symbol')} | "
+            f"{t(resolved, 'md.th.last')} | {t(resolved, 'th.1d')} | {t(resolved, 'th.5d')} | "
+            f"{t(resolved, 'th.1m')} | {t(resolved, 'th.ytd')} |"
+        ),
         "| --- | --- | ---: | ---: | ---: | ---: | ---: |",
     ]
     for row in snapshot.rows:
         lines.append(
             "| {label} | `{symbol}` | {price} | {d1} | {d5} | {m1} | {ytd} |".format(
-                label=row.label,
+                label=translate_market(resolved, row.label),
                 symbol=row.symbol,
                 price=format_number(row.price, 2),
                 d1=format_signed(row.change_1d_pct, 2, "%"),
@@ -130,25 +173,77 @@ def render_markets_markdown(snapshot: MarketsSnapshot) -> str:
                 ytd=format_signed(row.change_ytd_pct, 2, "%"),
             )
         )
-    return "\n".join(lines) + "\n" + _warnings_markdown(snapshot.warnings)
+    return "\n".join(lines) + "\n" + _warnings_markdown(snapshot.warnings, resolved)
 
 
-def render_brief_markdown(brief: MorningBrief) -> str:
+def _tech_markdown_table(rows: list, lang: Lang) -> list[str]:
+    lines = [
+        (
+            f"| {t(lang, 'md.th.asset')} | {t(lang, 'md.th.symbol')} | "
+            f"{t(lang, 'md.th.last')} | {t(lang, 'th.1d')} | {t(lang, 'th.5d')} | "
+            f"{t(lang, 'th.1m')} | {t(lang, 'th.ytd')} | "
+            f"{t(lang, 'md.th.volume')} | {t(lang, 'md.th.rel_vol')} |"
+        ),
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for row in rows:
+        rel = format_rel_volume(row.rel_volume)
+        if row.rel_volume is not None and row.rel_volume >= REL_VOLUME_HOT:
+            rel = f"**{rel}**"
+        lines.append(
+            (
+                "| {label} | `{symbol}` | {price} | {d1} | {d5} | {m1} | "
+                "{ytd} | {vol} | {rel} |"
+            ).format(
+                label=translate_tech(lang, row.label),
+                symbol=row.symbol,
+                price=format_listing_price(row.price, row.currency, row.symbol),
+                d1=format_signed(row.change_1d_pct, 2, "%"),
+                d5=format_signed(row.change_5d_pct, 2, "%"),
+                m1=format_signed(row.change_1m_pct, 2, "%"),
+                ytd=format_signed(row.change_ytd_pct, 2, "%"),
+                vol=format_volume(row.volume),
+                rel=rel,
+            )
+        )
+    return lines
+
+
+def render_tech_markdown(snapshot: TechSnapshot, lang: str = DEFAULT_LANG) -> str:
+    resolved = normalize_lang(lang)
+    grouped = snapshot.sectors or group_rows_by_sector(snapshot.rows)
+    lines = [f"## {t(resolved, 'md.tech')}", ""]
+    for sector in SECTOR_ORDER:
+        rows = grouped.get(sector) or []
+        if not rows:
+            continue
+        lines.append(f"### {t(resolved, f'md.sector.{sector}')}")
+        lines.append("")
+        lines.extend(_tech_markdown_table(rows, resolved))
+        lines.append("")
+    lines.append(f"_{t(resolved, 'md.tech_note')}_")
+    return "\n".join(lines) + "\n" + _warnings_markdown(snapshot.warnings, resolved)
+
+
+def render_brief_markdown(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
+    resolved = normalize_lang(lang)
     stamp = brief.generated_at.strftime("%Y-%m-%d %H:%M %Z")
     parts = [
-        "# Macro Pulse Morning Brief",
+        f"# {t(resolved, 'md.title')}",
         "",
-        f"_Generated {stamp} ({brief.timezone}) for MacroMeina livestream prep._",
+        f"_{t(resolved, 'md.generated', stamp=stamp, tz=brief.timezone)}_",
         "",
-        render_yields_markdown(brief.yields).rstrip(),
+        render_yields_markdown(brief.yields, resolved).rstrip(),
         "",
-        render_liquidity_markdown(brief.liquidity).rstrip(),
+        render_liquidity_markdown(brief.liquidity, resolved).rstrip(),
         "",
-        render_markets_markdown(brief.markets).rstrip(),
+        render_markets_markdown(brief.markets, resolved).rstrip(),
+        "",
+        render_tech_markdown(brief.tech, resolved).rstrip(),
     ]
     extra = [w for w in brief.warnings]
     if extra:
-        parts.append(_warnings_markdown(extra).rstrip())
+        parts.append(_warnings_markdown(extra, resolved).rstrip())
     parts.append("")
     return "\n".join(parts)
 
@@ -268,6 +363,46 @@ def render_markets_table(snapshot: MarketsSnapshot, console: Console) -> None:
     _print_warnings(console, snapshot.warnings)
 
 
+def render_tech_table(snapshot: TechSnapshot, console: Console) -> None:
+    grouped = snapshot.sectors or group_rows_by_sector(snapshot.rows)
+    titles = {
+        "tech": "Tech & AI Watchlist",
+        "healthcare": "Healthcare Leaders",
+        "cybersecurity": "Cybersecurity Leaders",
+    }
+    for sector in SECTOR_ORDER:
+        rows = grouped.get(sector) or []
+        if not rows:
+            continue
+        table = Table(title=titles.get(sector, sector))
+        table.add_column("Name")
+        table.add_column("Symbol")
+        table.add_column("Last", justify="right")
+        table.add_column("1D", justify="right")
+        table.add_column("5D", justify="right")
+        table.add_column("1M", justify="right")
+        table.add_column("YTD", justify="right")
+        table.add_column("Volume", justify="right")
+        table.add_column("Rel Vol", justify="right")
+        for row in rows:
+            rel = format_rel_volume(row.rel_volume)
+            hot = row.rel_volume is not None and row.rel_volume >= REL_VOLUME_HOT
+            rel_style = "bold cyan" if hot else ""
+            table.add_row(
+                row.label,
+                row.symbol,
+                format_listing_price(row.price, row.currency, row.symbol),
+                format_signed(row.change_1d_pct, 2, "%"),
+                format_signed(row.change_5d_pct, 2, "%"),
+                format_signed(row.change_1m_pct, 2, "%"),
+                format_signed(row.change_ytd_pct, 2, "%"),
+                format_volume(row.volume),
+                f"[{rel_style}]{rel}[/{rel_style}]" if rel_style else rel,
+            )
+        console.print(table)
+    _print_warnings(console, snapshot.warnings)
+
+
 def render_brief_table(brief: MorningBrief, console: Console) -> None:
     stamp = brief.generated_at.strftime("%Y-%m-%d %H:%M %Z")
     console.print(
@@ -280,6 +415,7 @@ def render_brief_table(brief: MorningBrief, console: Console) -> None:
     render_yields_table(brief.yields, console)
     render_liquidity_table(brief.liquidity, console)
     render_markets_table(brief.markets, console)
+    render_tech_table(brief.tech, console)
     _print_warnings(console, brief.warnings)
 
 
