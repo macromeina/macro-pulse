@@ -1,4 +1,4 @@
-"""Render snapshots as Rich tables, Markdown, or JSON."""
+"""Render snapshots as Rich tables, Markdown, JSON, or HTML."""
 
 from __future__ import annotations
 
@@ -298,17 +298,23 @@ def emit(
     markdown_text: str,
     json_payload: object,
     output: Path | None = None,
+    html_text: str | None = None,
 ) -> str:
     if fmt == "json":
         text = render_json(json_payload)
     elif fmt == "markdown":
         text = markdown_text if markdown_text.endswith("\n") else markdown_text + "\n"
+    elif fmt == "html":
+        if html_text is None:
+            raise ValueError("html output is only supported for the morning brief")
+        text = html_text if html_text.endswith("\n") else html_text + "\n"
     else:
         console = Console()
         table_renderer(console)
         text = ""
 
     if output is not None:
+        output.parent.mkdir(parents=True, exist_ok=True)
         if fmt == "table":
             # Persist a paste-friendly Markdown copy when the on-screen view is a table.
             payload = markdown_text if markdown_text.endswith("\n") else markdown_text + "\n"

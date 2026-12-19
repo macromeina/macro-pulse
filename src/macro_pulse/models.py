@@ -8,7 +8,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 CurveStatus = Literal["Normal", "Flat", "Inverted"]
-OutputFormat = Literal["table", "markdown", "json"]
+OutputFormat = Literal["table", "markdown", "json", "html"]
 
 
 class WarningItem(BaseModel):
