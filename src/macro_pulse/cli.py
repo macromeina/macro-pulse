@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import date
 from pathlib import Path
 
 import typer
 
 from macro_pulse import __version__
 from macro_pulse.brief import load_brief, resolve_timezone
-from macro_pulse.constants import DEFAULT_TZ
+from macro_pulse.calendar import load_calendar
+from macro_pulse.constants import DEFAULT_CALENDAR_DAYS, DEFAULT_TZ
 from macro_pulse.html import render_brief_html
 from macro_pulse.http import build_async_client
 from macro_pulse.i18n import DEFAULT_LANG, normalize_lang
@@ -20,6 +22,8 @@ from macro_pulse.render import (
     emit,
     render_brief_markdown,
     render_brief_table,
+    render_calendar_markdown,
+    render_calendar_table,
     render_json,
     render_liquidity_markdown,
     render_liquidity_table,
@@ -35,7 +39,7 @@ from macro_pulse.yields import load_yields
 
 app = typer.Typer(
     name="macro-pulse",
-    help="Morning brief for Treasury yields, Fed net liquidity, and cross-asset markets.",
+    help="Morning brief for Treasury yields, Fed net liquidity, markets, and the macro calendar.",
     no_args_is_help=True,
     add_completion=False,
 )
@@ -84,7 +88,19 @@ DashboardOutputOption = typer.Option(
     Path("site"),
     "--output",
     "-o",
-    help="Directory for index.html, brief.json, brief.md, and .nojekyll.",
+    help="Directory for index.html, brief.json, brief.md, calendar.json, and .nojekyll.",
+)
+DaysOption = typer.Option(
+    DEFAULT_CALENDAR_DAYS,
+    "--days",
+    help="Number of days to include when --from/--to are omitted (default 7).",
+)
+FromOption = typer.Option(None, "--from", help="Start date YYYY-MM-DD.")
+ToOption = typer.Option(None, "--to", help="End date YYYY-MM-DD.")
+EarningsCsvOption = typer.Option(
+    None,
+    "--earnings-csv",
+    help="Optional CSV of verified earnings dates (symbol,date,time,timezone,name,source).",
 )
 
 
@@ -189,6 +205,7 @@ def brief(
     healthcare_tickers: str | None = HealthcareTickersOption,
     cyber_tickers: str | None = CyberTickersOption,
     lang: str = LangOption,
+    earnings_csv: Path | None = EarningsCsvOption,
 ) -> None:
     """Fetch yields, liquidity, markets, and sector watchlists for a morning brief."""
     try:
@@ -204,6 +221,7 @@ def brief(
             tech_tickers=tech_tickers,
             healthcare_tickers=healthcare_tickers,
             cyber_tickers=cyber_tickers,
+            earnings_csv=earnings_csv,
         )
     )
     resolved = _validate_format(fmt, allow_html=True)
@@ -226,6 +244,7 @@ def dashboard(
     healthcare_tickers: str | None = HealthcareTickersOption,
     cyber_tickers: str | None = CyberTickersOption,
     lang: str = LangOption,
+    earnings_csv: Path | None = EarningsCsvOption,
 ) -> None:
     """Write a static GitHub Pages dashboard directory from the live morning brief."""
     try:
@@ -241,6 +260,7 @@ def dashboard(
             tech_tickers=tech_tickers,
             healthcare_tickers=healthcare_tickers,
             cyber_tickers=cyber_tickers,
+            earnings_csv=earnings_csv,
         )
     )
     output.mkdir(parents=True, exist_ok=True)
@@ -254,6 +274,8 @@ def dashboard(
         markdown if markdown.endswith("\n") else markdown + "\n",
         encoding="utf-8",
     )
+    calendar_payload = snapshot.calendar if snapshot.calendar is not None else {}
+    (output / "calendar.json").write_text(render_json(calendar_payload), encoding="utf-8")
     (output / ".nojekyll").write_text("", encoding="utf-8")
     typer.echo(f"Wrote dashboard to {output}")
 
@@ -283,6 +305,53 @@ def tech(
         fmt=_validate_format(fmt),
         table_renderer=lambda console: render_tech_table(snapshot, console),
         markdown_text=render_tech_markdown(snapshot, resolved_lang),
+        json_payload=snapshot,
+        output=output,
+    )
+
+
+def _parse_cli_date(raw: str | None, flag: str) -> date | None:
+    if raw is None:
+        return None
+    try:
+        return date.fromisoformat(raw)
+    except ValueError as exc:
+        raise typer.BadParameter(f"{flag} must be YYYY-MM-DD") from exc
+
+
+@app.command()
+def calendar(
+    fmt: str = FormatOption,
+    output: Path | None = OutputOption,
+    tz: str = TzOption,
+    lang: str = LangOption,
+    days: int = DaysOption,
+    start: str | None = FromOption,
+    end: str | None = ToOption,
+    earnings_csv: Path | None = EarningsCsvOption,
+) -> None:
+    """List upcoming macro releases and confirmed earnings in ET by default."""
+    try:
+        resolve_timezone(tz)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    resolved_lang = _validate_lang(lang)
+    try:
+        snapshot = asyncio.run(
+            load_calendar(
+                tz_name=tz,
+                days=days,
+                start=_parse_cli_date(start, "--from"),
+                end=_parse_cli_date(end, "--to"),
+                earnings_csv=earnings_csv,
+            )
+        )
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    emit(
+        fmt=_validate_format(fmt),
+        table_renderer=lambda console: render_calendar_table(snapshot, console),
+        markdown_text=render_calendar_markdown(snapshot, resolved_lang),
         json_payload=snapshot,
         output=output,
     )

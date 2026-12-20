@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "macro-pulse"
 version = "0.1.0"
-description = "Zero-config CLI for US Treasury yields, Fed net liquidity, and cross-asset morning briefs."
+description = "Zero-config CLI for Treasury yields, Fed net liquidity, markets, and the macro calendar."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"

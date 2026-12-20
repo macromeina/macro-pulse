@@ -34,3 +34,12 @@ def test_translate_dashboard_labels() -> None:
     assert translate_component("zh", "WALCL", "Fed total assets") == "美联储总资产"
     assert translate_market("zh", "Nasdaq 100") == "纳斯达克 100"
     assert translate_market("zh", "CUSTOM") == "CUSTOM"
+    assert t("en", "section.calendar") == "Upcoming Macro & Earnings Calendar"
+    assert t("zh", "section.calendar") == "本周宏观与财报日历"
+    assert t("zh", "event.NFP") == "非农就业"
+    from macro_pulse.i18n import calendar_event_label
+
+    assert calendar_event_label("zh", "CLAIMS", "Initial jobless claims", None) == "初请失业金"
+    assert calendar_event_label("en", "GDP", "GDP long title", "Q3 2026 third") == (
+        "GDP (Q3 2026 third)"
+    )

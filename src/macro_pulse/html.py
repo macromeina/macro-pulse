@@ -20,7 +20,9 @@ from macro_pulse.i18n import (
     STORAGE_KEY,
     STRINGS,
     Lang,
+    calendar_event_label,
     component_i18n_key,
+    event_i18n_key,
     html_lang_attr,
     market_i18n_key,
     normalize_lang,
@@ -583,6 +585,71 @@ def _tech_table(rows: list, lang: Lang) -> str:
     )
 
 
+def _calendar_when(event) -> str:
+    day = event.display_date or event.date
+    clock = event.display_time or event.time
+    tz_label = event.display_timezone or "ET"
+    if clock:
+        return f"{day.isoformat()} {clock} {tz_label}"
+    return f"{day.isoformat()} {tz_label}"
+
+
+def _calendar_section(brief: MorningBrief, lang: Lang) -> str:
+    snapshot = brief.calendar
+    if snapshot is None:
+        body = f'<p class="note"{_i18n_attr("calendar.empty")}>{_e(t(lang, "calendar.empty"))}</p>'
+        note = ""
+    elif not snapshot.events:
+        body = f'<p class="note"{_i18n_attr("calendar.empty")}>{_e(t(lang, "calendar.empty"))}</p>'
+        note = f'<p class="note"{_i18n_attr("calendar.note")}>{_e(t(lang, "calendar.note"))}</p>'
+    else:
+        rows = []
+        for event in snapshot.events:
+            key = event_i18n_key(event.kind)
+            if event.kind == "EARNINGS":
+                event_cell = _e(calendar_event_label(lang, event.kind, event.title, event.period))
+            else:
+                kind = t(lang, key) if key else event.kind
+                show_period = event.period if event.kind != "CLAIMS" else None
+                period = f" ({show_period})" if show_period else ""
+                event_cell = f"<span{_i18n_attr(key)}>{_e(kind)}</span>{_e(period)}"
+            source = _e(event.source)
+            if event.source_url:
+                source = (
+                    f'<a href="{_e(event.source_url)}" rel="noopener noreferrer">'
+                    f"{_e(event.source)}</a>"
+                )
+            rows.append(
+                "<tr>"
+                f"<td>{_e(_calendar_when(event))}</td>"
+                f"<td>{event_cell}</td>"
+                f'<td class="num">{_e(event.previous or "—")}</td>'
+                f'<td class="num">{_e(event.consensus or "—")}</td>'
+                f'<td class="num">{_e(event.actual or "—")}</td>'
+                f"<td>{source}</td>"
+                "</tr>"
+            )
+        body = (
+            '<div class="table-wrap"><table>'
+            "<thead><tr>"
+            f'<th{_i18n_attr("th.when")}>{_e(t(lang, "th.when"))}</th>'
+            f'<th{_i18n_attr("th.event")}>{_e(t(lang, "th.event"))}</th>'
+            f'<th{_i18n_attr("th.previous")}>{_e(t(lang, "th.previous"))}</th>'
+            f'<th{_i18n_attr("th.consensus")}>{_e(t(lang, "th.consensus"))}</th>'
+            f'<th{_i18n_attr("th.actual")}>{_e(t(lang, "th.actual"))}</th>'
+            f'<th{_i18n_attr("th.source")}>{_e(t(lang, "th.source"))}</th>'
+            "</tr></thead>"
+            f"<tbody>{''.join(rows)}</tbody></table></div>"
+        )
+        note = f'<p class="note"{_i18n_attr("calendar.note")}>{_e(t(lang, "calendar.note"))}</p>'
+    return (
+        '<section class="card" id="calendar">'
+        f'<h2{_i18n_attr("section.calendar")}>{_e(t(lang, "section.calendar"))}</h2>'
+        f"{body}{note}"
+        "</section>"
+    )
+
+
 def _tech_section(brief: MorningBrief, lang: Lang) -> str:
     grouped = brief.tech.sectors or group_rows_by_sector(brief.tech.rows)
     tabs = [
@@ -763,6 +830,8 @@ th {
   letter-spacing: 0.05em;
 }
 td.num, th:nth-child(n+3) { text-align: right; }
+#calendar td, #calendar th { white-space: normal; }
+#calendar td:nth-child(2) { min-width: 12rem; }
 .up { color: var(--up); font-weight: 650; }
 .down { color: var(--down); font-weight: 650; }
 .flat { color: var(--flat); }
@@ -996,6 +1065,7 @@ def render_brief_html(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
     {_liquidity_section(brief, resolved)}
     {_markets_section(brief, resolved)}
     {_tech_section(brief, resolved)}
+    {_calendar_section(brief, resolved)}
     <footer>
       <div{_i18n_attr("footer")}>{_e(t(resolved, "footer"))}</div>
       {_channel_pills(resolved)}

@@ -19,7 +19,52 @@ FRED_CSV_FALLBACK_URL = "https://alfred.stlouisfed.org/graph/alfredgraph.csv"
 FRED_API_URL = "https://api.stlouisfed.org/fred/series/observations"
 YAHOO_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
 
+BLS_SCHEDULE_URL = "https://www.bls.gov/schedule/"
+BLS_SCHEDULE_YEAR_URL = "https://www.bls.gov/schedule/{year}/"
+BLS_ICS_URL = "https://www.bls.gov/schedule/news_release/bls.ics"
+FOMC_CALENDAR_URL = "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"
+FOMC_CALENDAR_JSON_URL = "https://www.federalreserve.gov/json/calendar.json"
+BEA_SCHEDULE_URL = "https://www.bea.gov/news/schedule/full"
+BEA_SCHEDULE_NEXT_URL = "https://www.bea.gov/news/schedule/next-year"
+CENSUS_CALENDAR_URL = "https://www.census.gov/economic-indicators/calendar-listview.html"
+CENSUS_RETAIL_URL = "https://www.census.gov/retail/release_schedule.html"
+DOL_CLAIMS_URL = "https://oui.doleta.gov/unemploy/claims_arch.asp"
+
 DEFAULT_TZ = "America/New_York"
+DEFAULT_CALENDAR_DAYS = 7
+
+CALENDAR_SERIES: dict[str, str] = {
+    "CPI": "CPIAUCSL",
+    "PPI": "PPIFIS",
+    "NFP": "PAYEMS",
+    "CLAIMS": "ICSA",
+    "PCE": "PCEPILFE",
+    "GDP": "GDPC1",
+    "RETAIL": "RSAFS",
+}
+
+EARNINGS_UNIVERSE: list[tuple[str, str]] = [
+    ("NVDA", "NVIDIA"),
+    ("AAPL", "Apple"),
+    ("MSFT", "Microsoft"),
+    ("AMZN", "Amazon"),
+    ("GOOGL", "Alphabet"),
+    ("META", "Meta"),
+    ("TSLA", "Tesla"),
+    ("AVGO", "Broadcom"),
+    ("TSM", "TSMC"),
+    ("AMD", "AMD"),
+    ("PLTR", "Palantir"),
+    ("ORCL", "Oracle"),
+    ("LLY", "Eli Lilly"),
+    ("UNH", "UnitedHealth"),
+    ("JNJ", "Johnson & Johnson"),
+    ("PANW", "Palo Alto Networks"),
+    ("CRWD", "CrowdStrike"),
+    ("FTNT", "Fortinet"),
+    ("9984.T", "SoftBank Group"),
+    ("000660.KS", "SK Hynix"),
+]
 
 # Yield curve
 YIELD_SERIES: dict[str, str] = {

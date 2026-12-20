@@ -132,7 +132,10 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "chart_unavailable": "Yield curve chart unavailable until at least two tenors print.",
         "chart_unavailable_aria": "Yield curve unavailable",
         "chart_aria": "US Treasury yield curve",
-        "footer": "Curated by MacroMeina · Open-source under MIT · Data from FRED & Yahoo Finance",
+        "footer": (
+            "Curated by MacroMeina · Open-source under MIT · "
+            "Data from FRED, Yahoo Finance, and official release calendars"
+        ),
         "status.Normal": "Normal",
         "status.Flat": "Flat",
         "status.Inverted": "Inverted",
@@ -217,6 +220,41 @@ STRINGS: dict[Lang, dict[str, str]] = {
             "Readings at or above 1.30x are elevated."
         ),
         "md.warnings": "Warnings",
+        "section.calendar": "Upcoming Macro & Earnings Calendar",
+        "md.calendar": "Upcoming this week",
+        "calendar.note": (
+            "Times are shown in the selected timezone (default ET). "
+            "Consensus is omitted when no free official figure exists. "
+            "Earnings dates appear only when a company has confirmed them."
+        ),
+        "calendar.empty": "No scheduled macro releases or confirmed earnings in this window.",
+        "calendar.source": "Source",
+        "th.when": "When",
+        "th.event": "Event",
+        "th.previous": "Previous",
+        "th.consensus": "Consensus",
+        "th.actual": "Actual",
+        "th.source": "Source",
+        "event.CPI": "CPI",
+        "event.PPI": "PPI",
+        "event.NFP": "Nonfarm payrolls",
+        "event.FOMC": "FOMC",
+        "event.PCE": "PCE / personal income",
+        "event.GDP": "GDP",
+        "event.RETAIL": "Retail sales",
+        "event.CLAIMS": "Jobless claims",
+        "event.EARNINGS": "Earnings",
+        "md.th.when": "When",
+        "md.th.event": "Event",
+        "md.th.previous": "Previous",
+        "md.th.consensus": "Consensus",
+        "md.th.actual": "Actual",
+        "md.th.source": "Source",
+        "md.calendar_note": (
+            "Times default to America/New_York (ET). Consensus is shown as — "
+            "when a free official figure is unavailable. Earnings dates are listed "
+            "only when confirmed by the company."
+        ),
     },
     "zh": {
         "title": "Macro Pulse — MacroMeina 每日宏观仪表盘",
@@ -278,7 +316,7 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "chart_unavailable": "至少两个期限有数据后才能绘制收益率曲线。",
         "chart_unavailable_aria": "收益率曲线暂不可用",
         "chart_aria": "美国国债收益率曲线",
-        "footer": "MacroMeina 整理 · MIT 开源 · 数据来自 FRED 与 Yahoo Finance",
+        "footer": "MacroMeina 整理 · MIT 开源 · 数据来自 FRED、Yahoo Finance 与官方发布日历",
         "status.Normal": "正常",
         "status.Flat": "平坦",
         "status.Inverted": "倒挂",
@@ -358,6 +396,39 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "md.th.rel_vol": "量比",
         "md.tech_note": "量比 = 最新成交量 / 20 日均量。达到或超过 1.30x 视为放量。",
         "md.warnings": "警告",
+        "section.calendar": "本周宏观与财报日历",
+        "md.calendar": "本周关注",
+        "calendar.note": (
+            "时间按所选时区显示（默认美东）。没有免费官方一致预期时显示 —。"
+            "财报日期仅在公司确认后列出。"
+        ),
+        "calendar.empty": "该时间窗口内暂无已公布的宏观数据或已确认的财报。",
+        "calendar.source": "来源",
+        "th.when": "时间",
+        "th.event": "事件",
+        "th.previous": "前值",
+        "th.consensus": "预期",
+        "th.actual": "实际",
+        "th.source": "来源",
+        "event.CPI": "CPI",
+        "event.PPI": "PPI",
+        "event.NFP": "非农就业",
+        "event.FOMC": "FOMC",
+        "event.PCE": "PCE / 个人收入",
+        "event.GDP": "GDP",
+        "event.RETAIL": "零售销售",
+        "event.CLAIMS": "初请失业金",
+        "event.EARNINGS": "财报",
+        "md.th.when": "时间",
+        "md.th.event": "事件",
+        "md.th.previous": "前值",
+        "md.th.consensus": "预期",
+        "md.th.actual": "实际",
+        "md.th.source": "来源",
+        "md.calendar_note": (
+            "时间默认 America/New_York（美东）。没有免费官方一致预期时显示 —。"
+            "财报日期仅在公司确认后列出。"
+        ),
     },
 }
 
@@ -422,3 +493,30 @@ def status_i18n_key(status: str | None) -> str | None:
     if not status:
         return None
     return STATUS_KEYS.get(status)
+
+
+def event_i18n_key(kind: str) -> str | None:
+    key = f"event.{kind}"
+    if key in STRINGS[DEFAULT_LANG]:
+        return key
+    return None
+
+
+def translate_event_kind(lang: Lang, kind: str) -> str:
+    key = event_i18n_key(kind)
+    return t(lang, key) if key else kind
+
+
+def calendar_event_label(lang: Lang, kind: str, title: str, period: str | None) -> str:
+    label = translate_event_kind(lang, kind)
+    if kind == "EARNINGS":
+        return title if lang == "en" else f"{label} · {title}"
+    if lang == "zh":
+        if kind == "CLAIMS":
+            return label
+        if period:
+            return f"{label}（{period}）"
+        return label
+    if period and kind in {"CPI", "PPI", "NFP", "GDP", "PCE", "RETAIL", "FOMC", "CLAIMS"}:
+        return f"{label} ({period})"
+    return title if kind != "CLAIMS" else label

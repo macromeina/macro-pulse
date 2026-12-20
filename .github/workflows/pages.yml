@@ -42,6 +42,7 @@ jobs:
           macro-pulse brief --format html --output site/index.html
           macro-pulse brief --format json --output site/brief.json
           macro-pulse brief --format markdown --output site/brief.md
+          macro-pulse calendar --format json --output site/calendar.json
           touch site/.nojekyll
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5

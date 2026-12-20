@@ -11,12 +11,30 @@ from httpx import Response
 FRED_CSV = "https://fred.stlouisfed.org/graph/fredgraph.csv"
 ALFRED_CSV = "https://alfred.stlouisfed.org/graph/alfredgraph.csv"
 YAHOO_CHART = "https://query1.finance.yahoo.com/v8/finance/chart/"
+BLS_ICS = "https://www.bls.gov/schedule/news_release/bls.ics"
+FOMC_JSON = "https://www.federalreserve.gov/json/calendar.json"
+FOMC_HTML = "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"
+BEA_FULL = "https://www.bea.gov/news/schedule/full"
+BEA_NEXT = "https://www.bea.gov/news/schedule/next-year"
+CENSUS_LIST = "https://www.census.gov/economic-indicators/calendar-listview.html"
+CENSUS_RETAIL = "https://www.census.gov/retail/release_schedule.html"
 
 
 def fred_csv(series_id: str, rows: list[tuple[str, str]]) -> str:
     lines = [f"observation_date,{series_id}"]
     lines.extend(f"{day},{value}" for day, value in rows)
     return "\n".join(lines) + "\n"
+
+
+CALENDAR_FRED = {
+    "CPIAUCSL": fred_csv("CPIAUCSL", [("2026-10-01", "320.1"), ("2026-11-01", "321.2")]),
+    "PPIFIS": fred_csv("PPIFIS", [("2026-10-01", "150.0"), ("2026-11-01", "151.0")]),
+    "PAYEMS": fred_csv("PAYEMS", [("2026-10-01", "159000"), ("2026-11-01", "159209")]),
+    "ICSA": fred_csv("ICSA", [("2026-12-05", "220000"), ("2026-12-12", "181000")]),
+    "PCEPILFE": fred_csv("PCEPILFE", [("2026-09-01", "130.1"), ("2026-10-01", "131.3")]),
+    "GDPC1": fred_csv("GDPC1", [("2026-04-01", "24000"), ("2026-07-01", "24665")]),
+    "RSAFS": fred_csv("RSAFS", [("2026-10-01", "740000"), ("2026-11-01", "748738")]),
+}
 
 
 def yield_rows(latest: float, days: int = 8) -> list[tuple[str, str]]:
@@ -199,7 +217,7 @@ def mock_all_upstreams(
     fail_series: str | None = None,
     fail_ticker: str | None = None,
 ) -> None:
-    for series_id, body in {**YIELD_CSV, **LIQUIDITY_CSV}.items():
+    for series_id, body in {**YIELD_CSV, **LIQUIDITY_CSV, **CALENDAR_FRED}.items():
         status = 500 if series_id == fail_series else 200
         text = "nope" if series_id == fail_series else body
         router.get(FRED_CSV, params={"id": series_id}).mock(
@@ -228,6 +246,16 @@ def mock_all_upstreams(
         return Response(200, json=payload)
 
     router.get(url__regex=rf"{YAHOO_CHART}.*").mock(side_effect=yahoo_side_effect)
+
+    blocked = Response(403, text="blocked")
+    router.get(BLS_ICS).mock(return_value=blocked)
+    router.get(url__regex=r"https://www\.bls\.gov/schedule/.*").mock(return_value=blocked)
+    router.get(FOMC_JSON).mock(return_value=blocked)
+    router.get(FOMC_HTML).mock(return_value=blocked)
+    router.get(BEA_FULL).mock(return_value=blocked)
+    router.get(BEA_NEXT).mock(return_value=blocked)
+    router.get(CENSUS_LIST).mock(return_value=blocked)
+    router.get(CENSUS_RETAIL).mock(return_value=blocked)
 
 
 @pytest.fixture
