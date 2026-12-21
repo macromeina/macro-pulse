@@ -403,9 +403,13 @@ def test_cli_dashboard_writes_site_directory(mocked_upstreams, tmp_path: Path) -
     assert (site / "calendar.json").exists()
     assert (site / ".nojekyll").exists()
     assert (site / "macromeina-avatar.webp").is_file()
+    assert (site / "favicon.ico").is_file()
+    assert (site / "favicon-32.png").is_file()
+    assert (site / "apple-touch-icon.png").is_file()
     index = (site / "index.html").read_text(encoding="utf-8")
     assert "Macro Pulse" in index
     assert 'src="macromeina-avatar.webp"' in index
+    assert 'href="favicon.ico"' in index
     assert "0700.HK" in index
     assert "EPU" in index
     assert "proxy.cors.dev" in index
@@ -447,6 +451,40 @@ def test_html_publishes_avatar_beside_output(tmp_path: Path) -> None:
     assert destination == tmp_path / "macromeina-avatar.webp"
     assert destination.read_bytes() == avatar_asset_path().read_bytes()
     assert len(destination.read_bytes()) < 20_000
+
+
+def _png_size(data: bytes) -> tuple[int, int]:
+    assert data.startswith(b"\x89PNG\r\n\x1a\n")
+    assert data[12:16] == b"IHDR"
+    width = int.from_bytes(data[16:20], "big")
+    height = int.from_bytes(data[20:24], "big")
+    return width, height
+
+
+def test_html_links_favicon_and_writes_icons_to_site_output(tmp_path: Path) -> None:
+    html = render_brief_html(_sample_brief())
+    assert 'rel="icon" href="favicon.ico"' in html
+    assert 'rel="icon" type="image/png" href="favicon-32.png" sizes="32x32"' in html
+    assert 'rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180"' in html
+    assert 'href="/favicon' not in html
+    assert html.index('rel="icon"') < html.index("<style>")
+
+    site = tmp_path / "site"
+    publish_dashboard_avatar(site)
+    ico = (site / "favicon.ico").read_bytes()
+    png32 = (site / "favicon-32.png").read_bytes()
+    touch = (site / "apple-touch-icon.png").read_bytes()
+    assets = avatar_asset_path().parent
+    assert ico == (assets / "favicon.ico").read_bytes()
+    assert png32 == (assets / "favicon-32.png").read_bytes()
+    assert touch == (assets / "apple-touch-icon.png").read_bytes()
+    assert ico[:4] == b"\x00\x00\x01\x00"
+    count = int.from_bytes(ico[4:6], "little")
+    assert count == 3
+    widths = [ico[6 + index * 16] for index in range(count)]
+    assert sorted(widths) == [16, 32, 48]
+    assert _png_size(png32) == (32, 32)
+    assert _png_size(touch) == (180, 180)
 
 
 def test_html_includes_language_toggle_and_i18n_runtime() -> None:
