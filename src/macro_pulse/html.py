@@ -67,6 +67,16 @@ from macro_pulse.tech import group_rows_by_sector
 GITHUB_URL = "https://github.com/macromeina/macro-pulse"
 GITHUB_PROFILE_URL = "https://github.com/macromeina"
 AVATAR_FILENAME = "macromeina-avatar.webp"
+FAVICON_FILES = (
+    "favicon.ico",
+    "favicon-32.png",
+    "apple-touch-icon.png",
+)
+FAVICON_LINKS = (
+    '<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48" />\n'
+    '  <link rel="icon" type="image/png" href="favicon-32.png" sizes="32x32" />\n'
+    '  <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180" />'
+)
 YOUTUBE_EN_URL = "https://www.youtube.com/@MacroMeina"
 YOUTUBE_CN_URL = "https://www.youtube.com/@MacroMeinaCN"
 X_URL = "https://x.com/MacroMeina"
@@ -91,19 +101,33 @@ YOUTUBE_ICON = (
 )
 
 
+def dashboard_asset_path(filename: str) -> Path:
+    return Path(__file__).resolve().parent / "assets" / filename
+
+
 def avatar_asset_path() -> Path:
-    return Path(__file__).resolve().parent / "assets" / AVATAR_FILENAME
+    return dashboard_asset_path(AVATAR_FILENAME)
 
 
 def publish_dashboard_avatar(directory: Path) -> Path:
-    """Copy the web avatar next to a generated dashboard so relative URLs resolve."""
-    source = avatar_asset_path()
-    if not source.is_file():
-        raise FileNotFoundError(f"Dashboard avatar is missing: {source}")
+    """Copy the avatar and favicons next to a generated dashboard.
+
+    Relative URLs then resolve on GitHub Pages, including the project site at
+    /macro-pulse/.
+    """
     directory.mkdir(parents=True, exist_ok=True)
-    destination = directory / AVATAR_FILENAME
-    shutil.copyfile(source, destination)
-    return destination
+    avatar_destination: Path | None = None
+    for name in (AVATAR_FILENAME, *FAVICON_FILES):
+        source = dashboard_asset_path(name)
+        if not source.is_file():
+            raise FileNotFoundError(f"Dashboard asset is missing: {source}")
+        destination = directory / name
+        shutil.copyfile(source, destination)
+        if name == AVATAR_FILENAME:
+            avatar_destination = destination
+    if avatar_destination is None:
+        raise FileNotFoundError(f"Dashboard avatar is missing: {AVATAR_FILENAME}")
+    return avatar_destination
 
 
 def _e(value: object) -> str:
@@ -1277,6 +1301,7 @@ def render_brief_html(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  {FAVICON_LINKS}
   <title>{_e(t(resolved, "title"))}</title>
   <meta name="description"
         content="{_e(t(resolved, "description"))}" />
