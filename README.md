@@ -1,8 +1,14 @@
 # macro-pulse
 
+<p align="center">
+  <a href="https://github.com/macromeina">
+    <img src="src/macro_pulse/assets/macromeina-avatar.webp" alt="MacroMeina" width="160" height="160" />
+  </a>
+</p>
+
 Zero-config Python CLI for a daily macro morning brief: US Treasury yields, Fed net liquidity, and a cross-asset market snapshot.
 
-Built and used by **Meina Zhou** for daily pre-livestream prep on the **MacroMeina** livestream:
+**MacroMeina** (Meina Zhou) is the author and developer of this project. She built and maintains it for daily pre-livestream prep on the **MacroMeina** livestream:
 
 - English YouTube: [https://www.youtube.com/@MacroMeina](https://www.youtube.com/@MacroMeina)
 - Chinese YouTube: [https://www.youtube.com/@MacroMeinaCN](https://www.youtube.com/@MacroMeinaCN)
@@ -16,7 +22,7 @@ Open the auto-updating brief in any browser:
 
 **[https://macromeina.github.io/macro-pulse/](https://macromeina.github.io/macro-pulse/)**
 
-The page is a self-contained HTML dashboard (inline CSS + SVG yield curve, no CDN). A built-in **EN / 中文** switcher in the header updates every label instantly, with no reload. Share [`?lang=zh`](https://macromeina.github.io/macro-pulse/?lang=zh) with the Chinese livestream audience and [`?lang=en`](https://macromeina.github.io/macro-pulse/?lang=en) (or the base URL) with the English audience. The choice is also remembered in the browser.
+The page is a static HTML dashboard (inline CSS + SVG yield curve, no CDN). Writing the page also copies `macromeina-avatar.webp` beside `index.html`, which is what GitHub Pages publishes. The header shows MacroMeina’s avatar beside the title, with the credit “Built by MacroMeina · Developer” (中文：开发者：MacroMeina). An **About MacroMeina / 关于 MacroMeina** section sits above the data and follows the language toggle. A built-in **EN / 中文** switcher in the header updates every label instantly, with no reload. Share [`?lang=zh`](https://macromeina.github.io/macro-pulse/?lang=zh) with the Chinese livestream audience and [`?lang=en`](https://macromeina.github.io/macro-pulse/?lang=en) (or the base URL) with the English audience. The choice is also remembered in the browser.
 
 The header includes a compact YouTube creator strip for [YouTube @MacroMeina](https://www.youtube.com/@MacroMeina) and [中文频道 @MacroMeinaCN](https://www.youtube.com/@MacroMeinaCN). English leads with `@MacroMeina`; 中文 leads with `@MacroMeinaCN`. The dashboard also tracks sector watchlists — **Tech & AI**, **Healthcare Leaders**, and **Cybersecurity Leaders** — with last price, returns, volume, and relative volume. A preset selector switches All / Tech & AI / Healthcare / Cybersecurity, and a custom ticker box adds extra Yahoo symbols. Those choices are remembered in the browser and can be shared with [`?preset=healthcare&tickers=AMD,SMCI`](https://macromeina.github.io/macro-pulse/?preset=healthcare&tickers=AMD,SMCI). Custom tickers fetch the same public Yahoo Finance chart endpoint used by the CLI; invalid symbols are skipped. Yahoo’s chart endpoint does not send browser CORS headers, so the dashboard retries that same Yahoo URL through a public CORS bridge when a direct browser read is blocked. A **Comparison highlights** section lists watchlist 1-day gainers and losers, unusual relative volume, and notable yield, net liquidity, and DXY moves versus the prior reading when those prints exist. A bilingual **Upcoming Macro & Earnings Calendar / 本周宏观与财报日历** lists the next seven days of official macro releases and company-confirmed earnings in ET.
 
@@ -41,7 +47,7 @@ Raw files published next to the dashboard:
 
 ## 中文摘要
 
-`macro-pulse` 是 Meina Zhou 为 MacroMeina 每日直播准备的开源命令行工具。默认无需 API key，即可拉取美债收益率曲线、美联储净流动性（`WALCL - WTREGEN - RRPONTSYD`）以及美元、黄金、比特币、标普、纳指和 VIX 等跨资产行情，并生成适合直播提纲、Notion 或 Substack 的 Markdown 早报。直播观众也可以直接打开网页仪表盘查看最新早报。仪表盘右上角提供 **EN / 中文** 切换；中文频道可分享 [https://macromeina.github.io/macro-pulse/?lang=zh](https://macromeina.github.io/macro-pulse/?lang=zh)。页面同时提供 YouTube 频道入口、热门 AI 与科技股追踪、观察名单预设与自定义代码，以及对比要点和本周宏观与财报日历（默认美东时间）。可用 `?preset=healthcare&tickers=AMD,SMCI` 分享当前观察名单。
+`macro-pulse` 的作者与开发者是 MacroMeina（Meina Zhou）。她开发并维护这个开源项目，用于 MacroMeina 每日直播准备。默认无需 API key，即可拉取美债收益率曲线、美联储净流动性（`WALCL - WTREGEN - RRPONTSYD`）以及美元、黄金、比特币、标普、纳指和 VIX 等跨资产行情，并生成适合直播提纲、Notion 或 Substack 的 Markdown 早报。直播观众也可以直接打开网页仪表盘查看最新早报。仪表盘右上角提供 **EN / 中文** 切换；中文频道可分享 [https://macromeina.github.io/macro-pulse/?lang=zh](https://macromeina.github.io/macro-pulse/?lang=zh)。页面同时提供 YouTube 频道入口、热门 AI 与科技股追踪、观察名单预设与自定义代码，以及对比要点和本周宏观与财报日历（默认美东时间）。可用 `?preset=healthcare&tickers=AMD,SMCI` 分享当前观察名单。
 
 ## Quickstart
 

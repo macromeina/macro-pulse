@@ -10,7 +10,12 @@ from zoneinfo import ZoneInfo
 from typer.testing import CliRunner
 
 from macro_pulse.cli import app
-from macro_pulse.html import render_brief_html, render_yield_curve_svg
+from macro_pulse.html import (
+    avatar_asset_path,
+    publish_dashboard_avatar,
+    render_brief_html,
+    render_yield_curve_svg,
+)
 from macro_pulse.models import (
     LiquidityComponent,
     LiquidityDelta,
@@ -245,7 +250,7 @@ def test_html_has_valid_structure_and_dashboard_sections() -> None:
     assert "<html lang=\"en\">" in html
     assert "<title>Macro Pulse — MacroMeina Daily Macro Dashboard</title>" in html
     assert "MACROMEINA" in html
-    assert "by MacroMeina" in html
+    assert 'data-i18n="byline">Built by MacroMeina · Developer</p>' in html
     assert "Daily macro &amp; AI stocks dashboard from the MacroMeina YouTube livestream" in html
     assert "YouTube @MacroMeina" in html
     assert "中文频道 @MacroMeinaCN" in html
@@ -349,6 +354,9 @@ def test_cli_brief_html_output(mocked_upstreams, tmp_path: Path) -> None:
     assert "Macro Pulse" in html
     assert '<svg class="yield-chart"' in html
     assert "America/New_York" in html
+    avatar = out.parent / "macromeina-avatar.webp"
+    assert avatar.is_file()
+    assert 'src="macromeina-avatar.webp"' in html
 
 
 def test_cli_dashboard_writes_site_directory(mocked_upstreams, tmp_path: Path) -> None:
@@ -360,7 +368,10 @@ def test_cli_dashboard_writes_site_directory(mocked_upstreams, tmp_path: Path) -
     assert (site / "brief.md").exists()
     assert (site / "calendar.json").exists()
     assert (site / ".nojekyll").exists()
-    assert "Macro Pulse" in (site / "index.html").read_text(encoding="utf-8")
+    assert (site / "macromeina-avatar.webp").is_file()
+    index = (site / "index.html").read_text(encoding="utf-8")
+    assert "Macro Pulse" in index
+    assert 'src="macromeina-avatar.webp"' in index
     calendar = (site / "calendar.json").read_text(encoding="utf-8")
     assert "America/New_York" in calendar
 
@@ -368,6 +379,36 @@ def test_cli_dashboard_writes_site_directory(mocked_upstreams, tmp_path: Path) -
 def test_html_format_rejected_for_yields(mocked_upstreams) -> None:
     result = runner.invoke(app, ["yields", "--format", "html"])
     assert result.exit_code != 0
+
+
+def test_html_shows_macromeina_avatar_and_about_before_kpis() -> None:
+    html = render_brief_html(_sample_brief())
+    assert 'class="avatar"' in html
+    assert 'src="macromeina-avatar.webp"' in html
+    assert 'alt="MacroMeina"' in html
+    assert 'href="https://github.com/macromeina"' in html
+    assert 'id="about"' in html
+    assert 'data-i18n="about.title">About MacroMeina</h2>' in html
+    assert (
+        "MacroMeina hosts livestreams about AI, stocks, crypto, and the global macro economy. "
+        "She is the developer, author, and maintainer of macro-pulse."
+    ) in html
+    assert 'data-i18n="about.link.youtube">YouTube @MacroMeina</a>' in html
+    assert 'data-i18n="about.link.youtube_cn">YouTube @MacroMeinaCN</a>' in html
+    assert 'data-i18n="about.link.x">X @MacroMeina</a>' in html
+    assert 'data-i18n="about.link.github">GitHub @macromeina</a>' in html
+    assert "https://www.youtube.com/@MacroMeina" in html
+    assert "https://www.youtube.com/@MacroMeinaCN" in html
+    assert "https://x.com/MacroMeina" in html
+    assert html.index('id="about"') < html.index('class="kpi-grid"')
+    assert "发开者" not in html
+
+
+def test_html_publishes_avatar_beside_output(tmp_path: Path) -> None:
+    destination = publish_dashboard_avatar(tmp_path)
+    assert destination == tmp_path / "macromeina-avatar.webp"
+    assert destination.read_bytes() == avatar_asset_path().read_bytes()
+    assert len(destination.read_bytes()) < 20_000
 
 
 def test_html_includes_language_toggle_and_i18n_runtime() -> None:
@@ -428,6 +469,11 @@ def test_html_lang_zh_bakes_chinese_default_and_keeps_toggle() -> None:
     assert "医疗健康头部股" in html
     assert "网络安全头部股" in html
     assert "MacroMeina YouTube 每日直播同款宏观与 AI 科技股看板" in html
+    assert 'data-i18n="byline">开发者：MacroMeina</p>' in html
+    assert 'data-i18n="about.title">关于 MacroMeina</h2>' in html
+    assert "她是 macro-pulse 的开发者、作者与维护者。" in html
+    assert 'data-i18n="about.link.youtube_cn">中文频道 @MacroMeinaCN</a>' in html
+    assert "发开者" not in html
     assert 'data-channel="zh"' in html
     assert 'data-i18n="status.Normal">正常</span>' in html
     assert 'data-lang="zh"' in html

@@ -7,6 +7,7 @@ All notable changes to macro-pulse are documented here.
 ### Added
 
 - GitHub issue templates, a pull request template, `CODE_OF_CONDUCT.md`, and `SECURITY.md`.
+- Dashboard header credit and avatar for MacroMeina, plus an About MacroMeina section in English and 中文. The README leads with the same avatar and names her as author and developer.
 
 ### Fixed
 
