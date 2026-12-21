@@ -275,8 +275,13 @@ def test_html_has_valid_structure_and_dashboard_sections() -> None:
     assert "https://www.instagram.com/macromeina" in html
     assert "https://linktr.ee/macromeina" in html
     assert "https://github.com/macromeina/macro-pulse" in html
-    footer = "Curated by MacroMeina · Open-source under MIT · Data from FRED &amp; Yahoo Finance"
+    footer = (
+        "Curated by MacroMeina · Open-source under MIT · "
+        "Data from FRED, Yahoo Finance, and official release calendars"
+    )
     assert footer in html
+    assert "Upcoming Macro &amp; Earnings Calendar" in html
+    assert 'data-i18n="section.calendar"' in html
     expected_tags = {"html", "head", "body", "header", "section", "table", "svg", "footer"}
     assert expected_tags <= set(parser.tags)
     assert "$5.890T" in html
@@ -344,8 +349,11 @@ def test_cli_dashboard_writes_site_directory(mocked_upstreams, tmp_path: Path) -
     assert (site / "index.html").exists()
     assert (site / "brief.json").exists()
     assert (site / "brief.md").exists()
+    assert (site / "calendar.json").exists()
     assert (site / ".nojekyll").exists()
     assert "Macro Pulse" in (site / "index.html").read_text(encoding="utf-8")
+    calendar = (site / "calendar.json").read_text(encoding="utf-8")
+    assert "America/New_York" in calendar
 
 
 def test_html_format_rejected_for_yields(mocked_upstreams) -> None:
@@ -378,6 +386,8 @@ def test_html_includes_language_toggle_and_i18n_runtime() -> None:
     assert "医疗健康头部股" in html
     assert "网络安全头部股" in html
     assert "量比" in html
+    assert "本周宏观与财报日历" in html
+    assert "初请失业金" in html
     assert "data-channel-nav" in html
     assert '"status.Normal": "正常"' in html or '"status.Normal":"正常"' in html
     assert '"status.Flat": "平坦"' in html or '"status.Flat":"平坦"' in html
@@ -396,6 +406,7 @@ def test_html_lang_zh_bakes_chinese_default_and_keeps_toggle() -> None:
     assert 'data-i18n="market.Gold">黄金</td>' in html
     assert 'data-i18n="market.SPX">标普 500</td>' in html
     assert 'data-i18n="section.tech">板块头部股追踪</h2>' in html
+    assert 'data-i18n="section.calendar">本周宏观与财报日历</h2>' in html
     assert 'data-i18n="tech.NVDA">英伟达</td>' in html
     assert 'data-i18n="tech.LLY">礼来</td>' in html
     assert 'data-i18n="tech.PANW">帕洛阿尔托网络</td>' in html
@@ -458,6 +469,7 @@ def test_cli_brief_markdown_lang_zh(mocked_upstreams) -> None:
     assert "礼来" in result.output
     assert "众击" in result.output
     assert "量比" in result.output
+    assert "## 本周关注" in result.output
 
 
 def test_cli_invalid_lang_rejected(mocked_upstreams) -> None:

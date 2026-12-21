@@ -104,6 +104,40 @@ class TechSnapshot(BaseModel):
     warnings: list[WarningItem] = Field(default_factory=list)
 
 
+class CalendarEvent(BaseModel):
+    id: str
+    kind: str
+    title: str
+    period: str | None = None
+    date: date
+    time: str | None = None
+    timezone: str = "America/New_York"
+    display_date: date | None = None
+    display_time: str | None = None
+    display_timezone: str | None = None
+    source: str
+    source_url: str = ""
+    category: str = "macro"
+    symbol: str | None = None
+    previous: str | None = None
+    consensus: str | None = None
+    actual: str | None = None
+    notes: str | None = None
+
+
+class CalendarSnapshot(BaseModel):
+    generated_at: datetime
+    timezone: str
+    start: date
+    end: date
+    events: list[CalendarEvent] = Field(default_factory=list)
+    sources: list[str] = Field(default_factory=list)
+    fallback_used: bool = False
+    earnings_as_of: str | None = None
+    schedule_as_of: str | None = None
+    warnings: list[WarningItem] = Field(default_factory=list)
+
+
 class MorningBrief(BaseModel):
     generated_at: datetime
     timezone: str
@@ -111,15 +145,18 @@ class MorningBrief(BaseModel):
     liquidity: LiquiditySnapshot
     markets: MarketsSnapshot
     tech: TechSnapshot = Field(default_factory=TechSnapshot)
+    calendar: CalendarSnapshot | None = None
     warnings: list[WarningItem] = Field(default_factory=list)
 
     def all_warnings(self) -> list[WarningItem]:
+        calendar_warnings = self.calendar.warnings if self.calendar is not None else []
         return [
             *self.warnings,
             *self.yields.warnings,
             *self.liquidity.warnings,
             *self.markets.warnings,
             *self.tech.warnings,
+            *calendar_warnings,
         ]
 
 

@@ -18,7 +18,7 @@ Open the auto-updating brief in any browser:
 
 The page is a self-contained HTML dashboard (inline CSS + SVG yield curve, no CDN). A built-in **EN / 中文** switcher in the header updates every label instantly, with no reload. Share [`?lang=zh`](https://macromeina.github.io/macro-pulse/?lang=zh) with the Chinese livestream audience and [`?lang=en`](https://macromeina.github.io/macro-pulse/?lang=en) (or the base URL) with the English audience. The choice is also remembered in the browser.
 
-The header includes a compact YouTube creator strip for [YouTube @MacroMeina](https://www.youtube.com/@MacroMeina) and [中文频道 @MacroMeinaCN](https://www.youtube.com/@MacroMeinaCN). English leads with `@MacroMeina`; 中文 leads with `@MacroMeinaCN`. The dashboard also tracks sector watchlists — **Tech & AI**, **Healthcare Leaders**, and **Cybersecurity Leaders** — with last price, returns, volume, and relative volume. HTML tabs filter All / Tech & AI / Healthcare / Cybersecurity.
+The header includes a compact YouTube creator strip for [YouTube @MacroMeina](https://www.youtube.com/@MacroMeina) and [中文频道 @MacroMeinaCN](https://www.youtube.com/@MacroMeinaCN). English leads with `@MacroMeina`; 中文 leads with `@MacroMeinaCN`. The dashboard also tracks sector watchlists — **Tech & AI**, **Healthcare Leaders**, and **Cybersecurity Leaders** — with last price, returns, volume, and relative volume. HTML tabs filter All / Tech & AI / Healthcare / Cybersecurity. A bilingual **Upcoming Macro & Earnings Calendar / 本周宏观与财报日历** lists the next seven days of official macro releases and company-confirmed earnings in ET.
 
 GitHub Actions rebuilds it on pushes to `main`, twice on weekdays, once on Saturday, and whenever you click **Run workflow**.
 
@@ -37,10 +37,11 @@ Raw files published next to the dashboard:
 
 - [brief.json](https://macromeina.github.io/macro-pulse/brief.json)
 - [brief.md](https://macromeina.github.io/macro-pulse/brief.md)
+- [calendar.json](https://macromeina.github.io/macro-pulse/calendar.json)
 
 ## 中文摘要
 
-`macro-pulse` 是 Meina Zhou 为 MacroMeina 每日直播准备的开源命令行工具。默认无需 API key，即可拉取美债收益率曲线、美联储净流动性（`WALCL - WTREGEN - RRPONTSYD`）以及美元、黄金、比特币、标普、纳指和 VIX 等跨资产行情，并生成适合直播提纲、Notion 或 Substack 的 Markdown 早报。直播观众也可以直接打开网页仪表盘查看最新早报。仪表盘右上角提供 **EN / 中文** 切换；中文频道可分享 [https://macromeina.github.io/macro-pulse/?lang=zh](https://macromeina.github.io/macro-pulse/?lang=zh)。页面同时提供 YouTube 频道入口，以及热门 AI 与科技股的价格、成交量和量比追踪。
+`macro-pulse` 是 Meina Zhou 为 MacroMeina 每日直播准备的开源命令行工具。默认无需 API key，即可拉取美债收益率曲线、美联储净流动性（`WALCL - WTREGEN - RRPONTSYD`）以及美元、黄金、比特币、标普、纳指和 VIX 等跨资产行情，并生成适合直播提纲、Notion 或 Substack 的 Markdown 早报。直播观众也可以直接打开网页仪表盘查看最新早报。仪表盘右上角提供 **EN / 中文** 切换；中文频道可分享 [https://macromeina.github.io/macro-pulse/?lang=zh](https://macromeina.github.io/macro-pulse/?lang=zh)。页面同时提供 YouTube 频道入口、热门 AI 与科技股追踪，以及本周宏观与财报日历（默认美东时间）。
 
 ## Quickstart
 
@@ -63,6 +64,7 @@ macro-pulse liquidity
 macro-pulse markets
 macro-pulse brief
 macro-pulse tech
+macro-pulse calendar
 macro-pulse dashboard --output site
 ```
 
@@ -72,14 +74,17 @@ Useful flags:
 | --- | --- | --- |
 | `--format table\|markdown\|json\|html` | `brief` (`html`); others: table/markdown/json | Rich tables (default), Markdown, JSON, or a self-contained HTML dashboard |
 | `--output PATH` | all | Save Markdown/JSON/HTML to a file (`table` writes Markdown). `dashboard` treats this as a directory |
-| `--tz America/New_York` | `brief`, `dashboard` | Brief timestamp timezone (default ET) |
+| `--tz America/New_York` | `brief`, `calendar`, `dashboard` | Timestamp and event timezone (default ET) |
+| `--days N` | `calendar` | Window length when `--from`/`--to` are omitted (default 7) |
+| `--from` / `--to` | `calendar` | Inclusive YYYY-MM-DD window |
+| `--earnings-csv PATH` | `calendar`, `brief`, `dashboard` | Optional CSV of verified earnings dates |
 | `--tickers AAPL,MSFT` | `markets`, `brief`, `dashboard` | Replace the default watchlist |
 | `--tickers +CL=F,+SI=F` | `markets`, `brief`, `dashboard` | Add tickers to the default watchlist |
 | `--tech-tickers NVDA,AMD` | `tech`, `brief`, `dashboard` | Replace the default tech/AI watchlist |
 | `--tech-tickers +SNOW` | `tech`, `brief`, `dashboard` | Add tickers to the default tech/AI watchlist |
 | `--healthcare-tickers LLY,UNH` | `tech`, `brief`, `dashboard` | Replace the default healthcare leaders |
 | `--cyber-tickers PANW,CRWD` | `tech`, `brief`, `dashboard` | Replace the default cybersecurity leaders |
-| `--lang en\|zh` | `brief`, `tech`, `dashboard` | Default language for HTML/Markdown (`en`). The HTML dashboard still includes the EN / 中文 toggle |
+| `--lang en\|zh` | `brief`, `tech`, `calendar`, `dashboard` | Default language for HTML/Markdown (`en`). The HTML dashboard still includes the EN / 中文 toggle |
 
 Examples:
 
@@ -93,6 +98,9 @@ macro-pulse brief --format markdown --output notes/morning-brief.md
 macro-pulse brief --format html --output index.html
 macro-pulse brief --format html --lang zh --output index.html
 macro-pulse brief --format markdown --lang zh
+macro-pulse calendar --days 7
+macro-pulse calendar --from 2026-12-20 --to 2026-12-31 --format markdown
+macro-pulse calendar --earnings-csv notes/earnings.csv --format json
 macro-pulse dashboard --output site
 macro-pulse brief --format json | jq .liquidity.net_liquidity_trillions
 ```
@@ -269,6 +277,24 @@ Returns:
 
 If one series or ticker fails, the brief still prints. The missing field shows `N/A` and a warning names the source.
 
+### Macro & earnings calendar
+
+`macro-pulse calendar` and the brief/dashboard calendar section use official public schedules:
+
+| Event | Source |
+| --- | --- |
+| CPI, PPI, Employment Situation | [BLS release calendar](https://www.bls.gov/schedule/) |
+| FOMC decisions | [Federal Reserve FOMC calendar](https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm) |
+| GDP, PCE / personal income | [BEA release schedule](https://www.bea.gov/news/schedule) |
+| Advance retail sales | [Census retail schedule](https://www.census.gov/retail/release_schedule.html) |
+| Initial jobless claims | [DOL UI claims schedule](https://oui.doleta.gov/unemploy/claims_arch.asp) |
+
+BLS and DOL often block non-browser clients. When a live fetch fails, macro-pulse falls back to the bundled 2026–2027 schedule in `src/macro_pulse/data/macro_schedule_2026_2027.json` (as of 2026-12-20) and keeps the source URL on every row. Dates are copied from those official pages; they are never invented.
+
+Previous and actual values come from FRED/ALFRED when the series is available. Consensus is shown as `—` because a free official consensus feed is not available.
+
+Earnings dates are listed only when a company has confirmed them. The bundled file `src/macro_pulse/data/earnings_schedule.json` (as of 2026-12-20) currently includes Johnson & Johnson’s confirmed 2027-01-26 call. Other tracked names can be added with `--earnings-csv`. Foreign announcement times are converted to ET when the local timezone is known.
+
 ## Development
 
 ```bash
@@ -283,7 +309,7 @@ CI runs `ruff check` and `pytest` on Python 3.10, 3.11, and 3.12.
 
 - **Phase A:** yields, Fed net liquidity, cross-asset snapshot, combined morning brief
 - **Live dashboard:** self-contained HTML brief on GitHub Pages, with EN / 中文 switching and a Tech & AI watchlist
-- **Phase B: Macro & Earnings Calendar** — CPI, NFP, FOMC, and key AI/tech earnings in ET
+- **Phase B: Macro & Earnings Calendar** — CPI, NFP, FOMC, PCE, GDP, retail sales, jobless claims, and confirmed earnings in ET
 - Later: richer curve analytics, liquidity impulse charts, and scheduled brief export
 
 ## License

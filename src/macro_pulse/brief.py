@@ -4,15 +4,18 @@ from __future__ import annotations
 
 import asyncio
 from datetime import datetime
+from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import httpx
 
-from macro_pulse.constants import DEFAULT_TZ
+from macro_pulse.calendar import load_calendar
+from macro_pulse.constants import DEFAULT_CALENDAR_DAYS, DEFAULT_TZ
 from macro_pulse.http import build_async_client
 from macro_pulse.liquidity import load_liquidity
 from macro_pulse.markets import load_markets
 from macro_pulse.models import (
+    CalendarSnapshot,
     LiquiditySnapshot,
     MarketsSnapshot,
     MorningBrief,
@@ -38,13 +41,22 @@ async def load_brief(
     tech_tickers: str | None = None,
     healthcare_tickers: str | None = None,
     cyber_tickers: str | None = None,
+    calendar_days: int = DEFAULT_CALENDAR_DAYS,
+    earnings_csv: Path | None = None,
     client: httpx.AsyncClient | None = None,
 ) -> MorningBrief:
     tz = resolve_timezone(tz_name)
     owns_client = client is None
     http = client or build_async_client()
+    generated = datetime.now(tz)
     try:
-        yields_result, liquidity_result, markets_result, tech_result = await asyncio.gather(
+        (
+            yields_result,
+            liquidity_result,
+            markets_result,
+            tech_result,
+            calendar_result,
+        ) = await asyncio.gather(
             load_yields(http),
             load_liquidity(http),
             load_markets(http, tickers=tickers),
@@ -53,6 +65,13 @@ async def load_brief(
                 tickers=tech_tickers,
                 healthcare_tickers=healthcare_tickers,
                 cyber_tickers=cyber_tickers,
+            ),
+            load_calendar(
+                http,
+                tz_name=tz_name,
+                days=calendar_days,
+                earnings_csv=earnings_csv,
+                now=generated,
             ),
             return_exceptions=True,
         )
@@ -86,13 +105,26 @@ async def load_brief(
     else:
         tech_snap = tech_result
 
+    if isinstance(calendar_result, Exception):
+        warnings.append(WarningItem(source="calendar", message=str(calendar_result)))
+        today = generated.date()
+        calendar_snap = CalendarSnapshot(
+            generated_at=generated,
+            timezone=tz_name,
+            start=today,
+            end=today,
+        )
+    else:
+        calendar_snap = calendar_result
+
     return MorningBrief(
-        generated_at=datetime.now(tz),
+        generated_at=generated,
         timezone=tz_name,
         yields=yields_snap,
         liquidity=liquidity_snap,
         markets=markets_snap,
         tech=tech_snap,
+        calendar=calendar_snap,
         warnings=warnings,
     )
 

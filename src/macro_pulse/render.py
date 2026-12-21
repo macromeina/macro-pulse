@@ -22,6 +22,7 @@ from macro_pulse.constants import REL_VOLUME_HOT, SECTOR_ORDER
 from macro_pulse.i18n import (
     DEFAULT_LANG,
     Lang,
+    calendar_event_label,
     normalize_lang,
     t,
     translate_component,
@@ -30,6 +31,8 @@ from macro_pulse.i18n import (
     translate_tech,
 )
 from macro_pulse.models import (
+    CalendarEvent,
+    CalendarSnapshot,
     LiquiditySnapshot,
     MarketsSnapshot,
     MorningBrief,
@@ -225,6 +228,61 @@ def render_tech_markdown(snapshot: TechSnapshot, lang: str = DEFAULT_LANG) -> st
     return "\n".join(lines) + "\n" + _warnings_markdown(snapshot.warnings, resolved)
 
 
+def _calendar_when(event: CalendarEvent) -> str:
+    day = event.display_date or event.date
+    clock = event.display_time or event.time
+    tz_label = event.display_timezone or "ET"
+    if clock:
+        return f"{day.isoformat()} {clock} {tz_label}"
+    return f"{day.isoformat()} {tz_label}"
+
+
+def render_calendar_markdown(snapshot: CalendarSnapshot, lang: str = DEFAULT_LANG) -> str:
+    resolved = normalize_lang(lang)
+    lines = [
+        f"## {t(resolved, 'md.calendar')}",
+        "",
+        f"- {snapshot.start.isoformat()} → {snapshot.end.isoformat()} ({snapshot.timezone})",
+        "",
+    ]
+    if not snapshot.events:
+        lines.append(t(resolved, "calendar.empty"))
+        lines.append("")
+        lines.append(f"_{t(resolved, 'md.calendar_note')}_")
+        return "\n".join(lines) + "\n" + _warnings_markdown(snapshot.warnings, resolved)
+
+    lines.extend(
+        [
+            (
+                f"| {t(resolved, 'md.th.when')} | {t(resolved, 'md.th.event')} | "
+                f"{t(resolved, 'md.th.previous')} | {t(resolved, 'md.th.consensus')} | "
+                f"{t(resolved, 'md.th.actual')} | {t(resolved, 'md.th.source')} |"
+            ),
+            "| --- | --- | ---: | ---: | ---: | --- |",
+        ]
+    )
+    for event in snapshot.events:
+        title = calendar_event_label(resolved, event.kind, event.title, event.period)
+        source = event.source
+        if event.source_url:
+            source = f"[{event.source}]({event.source_url})"
+        lines.append(
+            "| {when} | {title} | {prev} | {cons} | {act} | {source} |".format(
+                when=_calendar_when(event),
+                title=title,
+                prev=event.previous or "—",
+                cons=event.consensus or "—",
+                act=event.actual or "—",
+                source=source,
+            )
+        )
+    lines.append("")
+    lines.append(f"_{t(resolved, 'md.calendar_note')}_")
+    if snapshot.schedule_as_of:
+        lines.append(f"_Schedule as of {snapshot.schedule_as_of}._")
+    return "\n".join(lines) + "\n" + _warnings_markdown(snapshot.warnings, resolved)
+
+
 def render_brief_markdown(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
     resolved = normalize_lang(lang)
     stamp = brief.generated_at.strftime("%Y-%m-%d %H:%M %Z")
@@ -241,6 +299,8 @@ def render_brief_markdown(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
         "",
         render_tech_markdown(brief.tech, resolved).rstrip(),
     ]
+    if brief.calendar is not None:
+        parts.extend(["", render_calendar_markdown(brief.calendar, resolved).rstrip()])
     extra = [w for w in brief.warnings]
     if extra:
         parts.append(_warnings_markdown(extra, resolved).rstrip())
@@ -403,6 +463,33 @@ def render_tech_table(snapshot: TechSnapshot, console: Console) -> None:
     _print_warnings(console, snapshot.warnings)
 
 
+def render_calendar_table(snapshot: CalendarSnapshot, console: Console) -> None:
+    table = Table(title="Upcoming Macro & Earnings Calendar")
+    table.add_column("When")
+    table.add_column("Event")
+    table.add_column("Previous", justify="right")
+    table.add_column("Consensus", justify="right")
+    table.add_column("Actual", justify="right")
+    table.add_column("Source")
+    if not snapshot.events:
+        console.print("No scheduled macro releases or confirmed earnings in this window.")
+    for event in snapshot.events:
+        table.add_row(
+            _calendar_when(event),
+            calendar_event_label("en", event.kind, event.title, event.period),
+            event.previous or "—",
+            event.consensus or "—",
+            event.actual or "—",
+            event.source,
+        )
+    console.print(table)
+    console.print(
+        f"Window {snapshot.start.isoformat()} → {snapshot.end.isoformat()} "
+        f"({snapshot.timezone}). Consensus is — when no free official figure exists."
+    )
+    _print_warnings(console, snapshot.warnings)
+
+
 def render_brief_table(brief: MorningBrief, console: Console) -> None:
     stamp = brief.generated_at.strftime("%Y-%m-%d %H:%M %Z")
     console.print(
@@ -416,6 +503,8 @@ def render_brief_table(brief: MorningBrief, console: Console) -> None:
     render_liquidity_table(brief.liquidity, console)
     render_markets_table(brief.markets, console)
     render_tech_table(brief.tech, console)
+    if brief.calendar is not None:
+        render_calendar_table(brief.calendar, console)
     _print_warnings(console, brief.warnings)
 
 

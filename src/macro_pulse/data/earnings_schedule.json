@@ -1,0 +1,64 @@
+{
+  "as_of": "2026-12-20",
+  "notes": [
+    "Only company-confirmed dates from official investor-relations pages or press releases are included.",
+    "Estimated or vendor-projected earnings dates are omitted.",
+    "As of 2026-12-20, most tracked AI/tech names had not yet confirmed Q4/FY dates on IR calendars.",
+    "Use --earnings-csv to supply additional verified dates."
+  ],
+  "unconfirmed_as_of": [
+    "NVDA",
+    "AAPL",
+    "MSFT",
+    "AMZN",
+    "GOOGL",
+    "META",
+    "TSLA",
+    "AVGO",
+    "TSM",
+    "AMD",
+    "PLTR",
+    "ORCL",
+    "LLY",
+    "UNH",
+    "PANW",
+    "CRWD",
+    "FTNT",
+    "9984.T",
+    "000660.KS"
+  ],
+  "events": [
+    {
+      "id": "earn-JNJ-2027-01-26",
+      "kind": "EARNINGS",
+      "symbol": "JNJ",
+      "title": "Johnson & Johnson Q4 2026 earnings call",
+      "name": "Johnson & Johnson",
+      "date": "2027-01-26",
+      "time": "08:30",
+      "timezone": "America/New_York",
+      "local_time": "08:30",
+      "local_timezone": "America/New_York",
+      "source": "Johnson & Johnson IR",
+      "source_url": "https://investor.jnj.com/events-and-presentations/events/event-details/2027/Johnson--Johnson-Fourth-Quarter-2026-Earnings-Call/default.aspx",
+      "category": "earnings",
+      "notes": "Press release ~6:45 a.m. ET; conference call 8:30 a.m. ET. Confirmed 2026-12-16."
+    },
+    {
+      "id": "earn-JNJ-2027-04-20",
+      "kind": "EARNINGS",
+      "symbol": "JNJ",
+      "title": "Johnson & Johnson Q1 2027 earnings",
+      "name": "Johnson & Johnson",
+      "date": "2027-04-20",
+      "time": null,
+      "timezone": "America/New_York",
+      "local_time": null,
+      "local_timezone": "America/New_York",
+      "source": "Johnson & Johnson",
+      "source_url": "https://www.jnj.com/media-center/press-releases/johnson-johnson-to-host-investor-conference-call-on-fourth-quarter-results-2027",
+      "category": "earnings",
+      "notes": "Company listed Tuesday, April 20, 2027 as the first-quarter date; call time was not stated."
+    }
+  ]
+}
