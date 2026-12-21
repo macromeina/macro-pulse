@@ -12,9 +12,10 @@ from macro_pulse.constants import (
     HEALTHCARE_TICKER_LABELS,
     HEALTHCARE_TICKERS,
     REL_VOLUME_WINDOW,
+    SECTOR_CUSTOM,
     SECTOR_CYBER,
+    SECTOR_DISPLAY_ORDER,
     SECTOR_HEALTHCARE,
-    SECTOR_ORDER,
     SECTOR_TECH,
     TECH_TICKER_LABELS,
     TECH_TICKERS,
@@ -22,6 +23,12 @@ from macro_pulse.constants import (
 from macro_pulse.http import FetchError
 from macro_pulse.markets import resolve_watchlist
 from macro_pulse.models import TechRow, TechSnapshot, WarningItem
+from macro_pulse.watchlist import (
+    label_for_symbol,
+    normalize_preset,
+    parse_custom_tickers,
+    sectors_for_preset,
+)
 from macro_pulse.yahoo import compute_returns, compute_volume_stats, fetch_yahoo_chart
 
 SECTOR_DEFAULTS: dict[str, tuple[list[tuple[str, str]], dict[str, str]]] = {
@@ -42,7 +49,7 @@ def resolve_sector_tickers(sector: str, tickers: str | None) -> list[tuple[str, 
 
 
 def group_rows_by_sector(rows: list[TechRow]) -> dict[str, list[TechRow]]:
-    grouped: dict[str, list[TechRow]] = {sector: [] for sector in SECTOR_ORDER}
+    grouped: dict[str, list[TechRow]] = {sector: [] for sector in SECTOR_DISPLAY_ORDER}
     for row in rows:
         grouped.setdefault(row.sector, []).append(row)
     return grouped
@@ -53,16 +60,32 @@ async def load_tech(
     tickers: str | None = None,
     healthcare_tickers: str | None = None,
     cyber_tickers: str | None = None,
+    preset: str | None = None,
+    custom_tickers: str | None = None,
 ) -> TechSnapshot:
+    resolved_preset = normalize_preset(preset)
     watchlist: list[tuple[str, str, str]] = []
+    seen: set[str] = set()
     overrides = {
         SECTOR_TECH: tickers,
         SECTOR_HEALTHCARE: healthcare_tickers,
         SECTOR_CYBER: cyber_tickers,
     }
-    for sector in SECTOR_ORDER:
+    for sector in sectors_for_preset(resolved_preset):
         for symbol, label in resolve_sector_tickers(sector, overrides[sector]):
             watchlist.append((sector, symbol, label))
+            seen.add(symbol)
+
+    custom_symbols, invalid_custom = parse_custom_tickers(custom_tickers)
+    custom_warnings = [
+        WarningItem(source=f"ticker:{token}", message="Invalid ticker symbol")
+        for token in invalid_custom
+    ]
+    for symbol in custom_symbols:
+        if symbol in seen:
+            continue
+        watchlist.append((SECTOR_CUSTOM, symbol, label_for_symbol(symbol)))
+        seen.add(symbol)
 
     async def _one(
         sector: str, symbol: str, label: str
@@ -105,5 +128,10 @@ async def load_tech(
     return TechSnapshot(
         rows=rows,
         sectors=group_rows_by_sector(rows),
-        warnings=[warning for _, warning in results if warning is not None],
+        preset=resolved_preset,
+        custom_tickers=custom_symbols,
+        warnings=[
+            *custom_warnings,
+            *[warning for _, warning in results if warning is not None],
+        ],
     )

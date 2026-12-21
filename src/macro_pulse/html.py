@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from html import escape
+from pathlib import Path
 
 from macro_pulse.calc import (
     format_date,
@@ -13,7 +14,15 @@ from macro_pulse.calc import (
     format_signed,
     format_volume,
 )
-from macro_pulse.constants import REL_VOLUME_HOT, SECTOR_ORDER
+from macro_pulse.constants import (
+    MAX_CUSTOM_TICKERS,
+    PRESET_STORAGE_KEY,
+    REL_VOLUME_HOT,
+    SECTOR_ORDER,
+    TICKERS_STORAGE_KEY,
+    YAHOO_CHART_URL,
+)
+from macro_pulse.highlights import highlights_for
 from macro_pulse.i18n import (
     CHANNEL_KEYS,
     DEFAULT_LANG,
@@ -42,6 +51,7 @@ from macro_pulse.models import (
     WarningItem,
     YieldRow,
 )
+from macro_pulse.render import format_highlight_item
 from macro_pulse.tech import group_rows_by_sector
 
 GITHUB_URL = "https://github.com/macromeina/macro-pulse"
@@ -555,8 +565,13 @@ def _tech_table(rows: list, lang: Lang) -> str:
         label = translate_tech(lang, row.label)
         hot = row.rel_volume is not None and row.rel_volume >= REL_VOLUME_HOT
         rel_class = "num rel-hot" if hot else "num"
+        change_attr = "" if row.change_1d_pct is None else f"{row.change_1d_pct:.4f}"
+        rel_attr = "" if row.rel_volume is None else f"{row.rel_volume:.4f}"
         body.append(
-            "<tr>"
+            "<tr"
+            f' data-watch-row="1" data-sector="{_e(row.sector)}"'
+            f' data-symbol="{_e(row.symbol)}" data-label="{_e(row.label)}"'
+            f' data-change-1d="{_e(change_attr)}" data-rel-volume="{_e(rel_attr)}">'
             f"<td{_i18n_attr(key)}>{_e(label)}</td>"
             f"<td><code>{_e(row.symbol)}</code></td>"
             f'<td class="num">{_e(format_listing_price(row.price, row.currency, row.symbol))}</td>'
@@ -650,6 +665,60 @@ def _calendar_section(brief: MorningBrief, lang: Lang) -> str:
     )
 
 
+def _highlights_section(brief: MorningBrief, lang: Lang) -> str:
+    snapshot = highlights_for(brief)
+    if not snapshot.items:
+        return (
+            '<section class="card" id="highlights" hidden>'
+            f'<h2{_i18n_attr("section.highlights")}>{_e(t(lang, "section.highlights"))}</h2>'
+            '<ul class="highlight-list" data-highlight-list></ul>'
+            f'<p class="note"{_i18n_attr("highlights.note")}>{_e(t(lang, "highlights.note"))}</p>'
+            "</section>"
+        )
+    items = "".join(
+        f'<li data-highlight-kind="{_e(item.kind)}">{_e(format_highlight_item(item, lang))}</li>'
+        for item in snapshot.items
+    )
+    return (
+        '<section class="card" id="highlights">'
+        f'<h2{_i18n_attr("section.highlights")}>{_e(t(lang, "section.highlights"))}</h2>'
+        f'<ul class="highlight-list" data-highlight-list>{items}</ul>'
+        f'<p class="note"{_i18n_attr("highlights.note")}>{_e(t(lang, "highlights.note"))}</p>'
+        "</section>"
+    )
+
+
+def _watchlist_controls(lang: Lang) -> str:
+    options = []
+    for value, key in (
+        ("all", "preset.all"),
+        ("tech-ai", "preset.tech-ai"),
+        ("healthcare", "preset.healthcare"),
+        ("cybersecurity", "preset.cybersecurity"),
+    ):
+        options.append(
+            f'<option value="{_e(value)}"{_i18n_attr(key)}>{_e(t(lang, key))}</option>'
+        )
+    return (
+        '<div class="watchlist-controls">'
+        f'<label class="watchlist-field"><span{_i18n_attr("watchlist.preset")}>'
+        f'{_e(t(lang, "watchlist.preset"))}</span>'
+        f'<select data-preset-select aria-label="{_e(t(lang, "watchlist.preset"))}">'
+        f"{''.join(options)}</select></label>"
+        '<form class="watchlist-field custom-form" data-custom-form>'
+        f'<span{_i18n_attr("watchlist.custom")}>{_e(t(lang, "watchlist.custom"))}</span>'
+        '<div class="custom-row">'
+        f'<input type="text" data-custom-input data-i18n-placeholder="watchlist.placeholder" '
+        f'placeholder="{_e(t(lang, "watchlist.placeholder"))}" autocomplete="off" />'
+        f'<button type="submit"{_i18n_attr("watchlist.add")}>'
+        f'{_e(t(lang, "watchlist.add"))}</button>'
+        "</div></form>"
+        f'<p class="note" data-custom-status{_i18n_attr("watchlist.note")}>'
+        f'{_e(t(lang, "watchlist.note"))}</p>'
+        "</div>"
+    )
+
+
 def _tech_section(brief: MorningBrief, lang: Lang) -> str:
     grouped = brief.tech.sectors or group_rows_by_sector(brief.tech.rows)
     tabs = [
@@ -670,9 +739,18 @@ def _tech_section(brief: MorningBrief, lang: Lang) -> str:
             f"{_tech_table(rows, lang)}"
             "</div>"
         )
+    custom_rows = grouped.get("custom") or []
+    custom_hidden = "" if custom_rows else ' hidden="hidden"'
+    panels.append(
+        f'<div class="sector-panel" data-sector-panel="custom"{custom_hidden}>'
+        f'<h3{_i18n_attr("sector.custom")}>{_e(t(lang, "sector.custom"))}</h3>'
+        f'<div data-custom-table>{_tech_table(custom_rows, lang)}</div>'
+        "</div>"
+    )
     return (
         '<section class="card" id="tech">'
         f'<h2{_i18n_attr("section.tech")}>{_e(t(lang, "section.tech"))}</h2>'
+        f"{_watchlist_controls(lang)}"
         f'<div class="sector-tabs" role="tablist">{"".join(tabs)}</div>'
         f"{''.join(panels)}"
         f'<p class="note"{_i18n_attr("tech.note")}>{_e(t(lang, "tech.note"))}</p>'
@@ -836,6 +914,28 @@ td.num, th:nth-child(n+3) { text-align: right; }
 .down { color: var(--down); font-weight: 650; }
 .flat { color: var(--flat); }
 .rel-hot { color: var(--accent); font-weight: 700; }
+.watchlist-controls {
+  display: grid; grid-template-columns: minmax(180px, 240px) 1fr; gap: 12px;
+  margin: 0 0 14px; align-items: end;
+}
+.watchlist-field {
+  display: flex; flex-direction: column; gap: 6px;
+  color: var(--muted); font-size: 0.82rem;
+}
+.watchlist-field select, .watchlist-field input {
+  font: inherit; color: var(--text); background: var(--bg-elev);
+  border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px;
+}
+.custom-row { display: flex; gap: 8px; }
+.custom-row input { flex: 1 1 auto; min-width: 0; }
+.custom-row button {
+  appearance: none; border: 1px solid var(--accent); background: var(--card);
+  color: var(--text); font: inherit; font-weight: 650; border-radius: 10px;
+  padding: 7px 12px; cursor: pointer;
+}
+.watchlist-controls .note { grid-column: 1 / -1; margin: 0; }
+.highlight-list { margin: 0; padding-left: 18px; }
+.highlight-list li { margin: 0 0 6px; }
 .sector-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
 .sector-tab {
   appearance: none; border: 1px solid var(--line); background: var(--bg-elev);
@@ -890,6 +990,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
   .card { padding: 14px; }
   .header-aside { align-items: stretch; width: 100%; }
   .lang-switch { align-self: flex-end; }
+  .watchlist-controls { grid-template-columns: 1fr; }
 }
 """.strip()
 
@@ -944,6 +1045,13 @@ def _i18n_script(default_lang: Lang) -> str:
     for (var j = 0; j < ariaNodes.length; j++) {{
       var ariaKey = ariaNodes[j].getAttribute("data-i18n-aria");
       if (ariaKey && dict[ariaKey] != null) ariaNodes[j].setAttribute("aria-label", dict[ariaKey]);
+    }}
+    var placeholderNodes = document.querySelectorAll("[data-i18n-placeholder]");
+    for (var ph = 0; ph < placeholderNodes.length; ph++) {{
+      var phKey = placeholderNodes[ph].getAttribute("data-i18n-placeholder");
+      if (phKey && dict[phKey] != null) {{
+        placeholderNodes[ph].setAttribute("placeholder", dict[phKey]);
+      }}
     }}
     var buttons = document.querySelectorAll(".lang-switch [data-lang]");
     for (var k = 0; k < buttons.length; k++) {{
@@ -1024,6 +1132,36 @@ def _i18n_script(default_lang: Lang) -> str:
 """.strip()
 
 
+def _watchlist_script(brief: MorningBrief) -> str:
+    baked_rows = [
+        {
+            "symbol": row.symbol,
+            "label": row.label,
+            "sector": row.sector,
+            "change_1d_pct": row.change_1d_pct,
+            "rel_volume": row.rel_volume,
+            "price": row.price,
+        }
+        for row in brief.tech.rows
+    ]
+    payload = {
+        "yahooChartUrl": YAHOO_CHART_URL,
+        "presetKey": PRESET_STORAGE_KEY,
+        "tickersKey": TICKERS_STORAGE_KEY,
+        "maxCustom": MAX_CUSTOM_TICKERS,
+        "relHot": REL_VOLUME_HOT,
+        "bakedRows": baked_rows,
+        "macroHighlights": [
+            item.model_dump(mode="json")
+            for item in highlights_for(brief).items
+            if item.kind in {"yield", "liquidity", "dxy"}
+        ],
+    }
+    encoded = json.dumps(payload, ensure_ascii=False).replace("<", "\\u003c")
+    script = Path(__file__).with_name("dashboard_watchlist.js").read_text(encoding="utf-8")
+    return script.replace("__MACRO_PULSE_WATCHLIST_CFG__", encoded).strip()
+
+
 def render_brief_html(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
     resolved = normalize_lang(lang)
     stamp = brief.generated_at.strftime("%Y-%m-%d %H:%M %Z")
@@ -1061,6 +1199,7 @@ def render_brief_html(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
     </header>
     {_warnings_html(warnings, resolved)}
     {_kpi_strip(brief, resolved)}
+    {_highlights_section(brief, resolved)}
     {_yields_section(brief, resolved)}
     {_liquidity_section(brief, resolved)}
     {_markets_section(brief, resolved)}
@@ -1072,6 +1211,7 @@ def render_brief_html(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
     </footer>
   </div>
   <script>{_i18n_script(resolved)}</script>
+  <script>{_watchlist_script(brief)}</script>
 </body>
 </html>
 """

@@ -1,0 +1,29 @@
+# Changelog
+
+All notable changes to macro-pulse are documented here.
+
+## [0.2.0] - 2026-12-21
+
+### Added
+
+- Watchlist presets `all`, `tech-ai`, `healthcare`, and `cybersecurity` on `macro-pulse tech`, `brief`, and `dashboard`.
+- Custom Yahoo tickers: `macro-pulse tech --preset healthcare --tickers AMD,SMCI`, plus `--watchlist-tickers` on `brief` and `dashboard`.
+- GitHub Pages dashboard preset selector and custom ticker input, remembered in `localStorage` and shareable with `?preset=` and `?tickers=`.
+- Comparison highlights in `macro-pulse brief` and the dashboard morning brief: 1-day watchlist gainers/losers, unusual relative volume, and notable yield / net liquidity / DXY moves versus the prior reading. Missing inputs are omitted.
+- Phase B macro and earnings calendar (`macro-pulse calendar`) with CPI, PPI, NFP, FOMC, PCE, GDP, retail sales, jobless claims, and company-confirmed earnings.
+- Calendar section on the morning brief and bilingual dashboard, plus `calendar.json` on GitHub Pages.
+
+### Changed
+
+- Package version is `0.2.0`.
+- Default Tech & AI, Healthcare, and Cybersecurity watchlists are unchanged.
+
+## [0.1.0] - 2026-12-19
+
+### Added
+
+- Phase A CLI: `yields`, `liquidity`, `markets`, and combined `brief` with table, Markdown, and JSON output.
+- Zero-config FRED public CSV (ALFRED fallback, optional `FRED_API_KEY`) and Yahoo Finance chart quotes.
+- GitHub Pages dashboard with MacroMeina branding, KPI cards, and an inline SVG yield curve.
+- Instant EN / 中文 dashboard toggle with `?lang=zh` / `?lang=en` and `localStorage`.
+- Sector watchlists for Tech & AI, Healthcare Leaders, and Cybersecurity Leaders, including volume and 20-day relative volume.

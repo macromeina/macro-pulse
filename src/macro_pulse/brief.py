@@ -11,6 +11,7 @@ import httpx
 
 from macro_pulse.calendar import load_calendar
 from macro_pulse.constants import DEFAULT_CALENDAR_DAYS, DEFAULT_TZ
+from macro_pulse.highlights import compute_highlights
 from macro_pulse.http import build_async_client
 from macro_pulse.liquidity import load_liquidity
 from macro_pulse.markets import load_markets
@@ -24,6 +25,7 @@ from macro_pulse.models import (
     YieldCurveSnapshot,
 )
 from macro_pulse.tech import load_tech
+from macro_pulse.watchlist import normalize_preset
 from macro_pulse.yields import load_yields
 
 
@@ -41,10 +43,13 @@ async def load_brief(
     tech_tickers: str | None = None,
     healthcare_tickers: str | None = None,
     cyber_tickers: str | None = None,
+    preset: str | None = None,
+    custom_tickers: str | None = None,
     calendar_days: int = DEFAULT_CALENDAR_DAYS,
     earnings_csv: Path | None = None,
     client: httpx.AsyncClient | None = None,
 ) -> MorningBrief:
+    resolved_preset = normalize_preset(preset)
     tz = resolve_timezone(tz_name)
     owns_client = client is None
     http = client or build_async_client()
@@ -65,6 +70,8 @@ async def load_brief(
                 tickers=tech_tickers,
                 healthcare_tickers=healthcare_tickers,
                 cyber_tickers=cyber_tickers,
+                preset=resolved_preset,
+                custom_tickers=custom_tickers,
             ),
             load_calendar(
                 http,
@@ -117,7 +124,7 @@ async def load_brief(
     else:
         calendar_snap = calendar_result
 
-    return MorningBrief(
+    brief = MorningBrief(
         generated_at=generated,
         timezone=tz_name,
         yields=yields_snap,
@@ -127,6 +134,8 @@ async def load_brief(
         calendar=calendar_snap,
         warnings=warnings,
     )
+    brief.highlights = compute_highlights(brief)
+    return brief
 
 
 def load_brief_sync(**kwargs) -> MorningBrief:

@@ -70,22 +70,35 @@ async def load_liquidity(client: httpx.AsyncClient) -> LiquiditySnapshot:
     ]
     as_of = max(as_of_candidates) if as_of_candidates else None
 
+    prior_as_of = None
+    prior_net = None
+    prior_change = None
+    prior_pct = None
+    if as_of is not None:
+        prior_as_of, prior_net = _prior_aligned_reading(
+            series_map.get("WALCL", []),
+            series_map.get("WTREGEN", []),
+            series_map.get("RRPONTSYD", []),
+            as_of,
+        )
+        prior_change, prior_pct = liquidity_delta(net, prior_net)
+
     deltas: list[LiquidityDelta] = []
     if as_of is not None:
         for window, days in (("1w", 7), ("4w", 28)):
-            prior_as_of = lookback_date(as_of, days)
-            prior_net = aligned_net_liquidity(
+            window_as_of = lookback_date(as_of, days)
+            window_net = aligned_net_liquidity(
                 series_map.get("WALCL", []),
                 series_map.get("WTREGEN", []),
                 series_map.get("RRPONTSYD", []),
-                prior_as_of,
+                window_as_of,
             )
-            change, pct = liquidity_delta(net, prior_net)
+            change, pct = liquidity_delta(net, window_net)
             deltas.append(
                 LiquidityDelta(
                     window=window,
-                    as_of=prior_as_of,
-                    net_liquidity_billions=prior_net,
+                    as_of=window_as_of,
+                    net_liquidity_billions=window_net,
                     change_billions=change,
                     change_percent=pct,
                 )
@@ -101,5 +114,32 @@ async def load_liquidity(client: httpx.AsyncClient) -> LiquiditySnapshot:
         net_liquidity_billions=net,
         net_liquidity_trillions=(net / 1_000.0) if net is not None else None,
         deltas=deltas,
+        prior_as_of=prior_as_of,
+        prior_net_liquidity_billions=prior_net,
+        prior_change_billions=prior_change,
+        prior_change_percent=prior_pct,
         warnings=warnings,
     )
+
+
+def _prior_aligned_reading(
+    walcl: list,
+    tga: list,
+    rrp: list,
+    as_of,
+) -> tuple:
+    """Return the previous aligned net-liquidity reading before as_of."""
+    candidate_dates = sorted(
+        {
+            obs.date
+            for series in (walcl, tga, rrp)
+            for obs in series
+            if obs.date < as_of
+        },
+        reverse=True,
+    )
+    for prior_date in candidate_dates:
+        value = aligned_net_liquidity(walcl, tga, rrp, prior_date)
+        if value is not None:
+            return prior_date, value
+    return None, None

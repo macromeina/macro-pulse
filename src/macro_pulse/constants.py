@@ -10,7 +10,7 @@ USER_AGENT = (
 )
 # FRED's public CSV edge often challenges full browser fingerprints and then stalls.
 # A simple compatible UA keeps the zero-config path reliable.
-FRED_USER_AGENT = "Mozilla/5.0 (compatible; macro-pulse/0.1)"
+FRED_USER_AGENT = "Mozilla/5.0 (compatible; macro-pulse/0.2)"
 HTTP_TIMEOUT_SECONDS = 25.0
 HTTP_RETRIES = 2
 
@@ -154,7 +154,28 @@ CYBER_TICKER_LABELS: dict[str, str] = {symbol: label for symbol, label in CYBER_
 SECTOR_TECH = "tech"
 SECTOR_HEALTHCARE = "healthcare"
 SECTOR_CYBER = "cybersecurity"
+SECTOR_CUSTOM = "custom"
 SECTOR_ORDER: tuple[str, ...] = (SECTOR_TECH, SECTOR_HEALTHCARE, SECTOR_CYBER)
+SECTOR_DISPLAY_ORDER: tuple[str, ...] = (*SECTOR_ORDER, SECTOR_CUSTOM)
+
+PRESET_ALL = "all"
+PRESET_TECH = "tech-ai"
+PRESET_HEALTHCARE = "healthcare"
+PRESET_CYBER = "cybersecurity"
+WATCHLIST_PRESETS: tuple[str, ...] = (
+    PRESET_ALL,
+    PRESET_TECH,
+    PRESET_HEALTHCARE,
+    PRESET_CYBER,
+)
 
 REL_VOLUME_WINDOW = 20
 REL_VOLUME_HOT = 1.3
+HIGHLIGHT_MOVER_LIMIT = 3
+HIGHLIGHT_REL_VOLUME_LIMIT = 5
+YIELD_NOTABLE_BPS = 5.0
+DXY_NOTABLE_PCT = 0.30
+LIQUIDITY_NOTABLE_BILLIONS = 20.0
+MAX_CUSTOM_TICKERS = 12
+PRESET_STORAGE_KEY = "macro_pulse_preset"
+TICKERS_STORAGE_KEY = "macro_pulse_tickers"
