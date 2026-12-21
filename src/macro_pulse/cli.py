@@ -12,7 +12,7 @@ from macro_pulse import __version__
 from macro_pulse.brief import load_brief, resolve_timezone
 from macro_pulse.calendar import load_calendar
 from macro_pulse.constants import DEFAULT_CALENDAR_DAYS, DEFAULT_TZ
-from macro_pulse.html import render_brief_html
+from macro_pulse.html import publish_dashboard_avatar, render_brief_html
 from macro_pulse.http import build_async_client
 from macro_pulse.i18n import DEFAULT_LANG, normalize_lang, t
 from macro_pulse.liquidity import load_liquidity
@@ -301,6 +301,8 @@ def brief(
         output=output,
         html_text=render_brief_html(snapshot, resolved_lang) if resolved == "html" else None,
     )
+    if resolved == "html" and output is not None:
+        publish_dashboard_avatar(output.parent)
 
 
 @app.command()
@@ -354,6 +356,7 @@ def dashboard(
     calendar_payload = snapshot.calendar if snapshot.calendar is not None else {}
     (output / "calendar.json").write_text(render_json(calendar_payload), encoding="utf-8")
     (output / ".nojekyll").write_text("", encoding="utf-8")
+    publish_dashboard_avatar(output)
     typer.echo(f"Wrote dashboard to {output}")
 
 

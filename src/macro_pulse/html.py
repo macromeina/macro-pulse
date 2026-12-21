@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 from html import escape
 from pathlib import Path
 
@@ -64,6 +65,8 @@ from macro_pulse.render import format_highlight_item
 from macro_pulse.tech import group_rows_by_sector
 
 GITHUB_URL = "https://github.com/macromeina/macro-pulse"
+GITHUB_PROFILE_URL = "https://github.com/macromeina"
+AVATAR_FILENAME = "macromeina-avatar.webp"
 YOUTUBE_EN_URL = "https://www.youtube.com/@MacroMeina"
 YOUTUBE_CN_URL = "https://www.youtube.com/@MacroMeinaCN"
 X_URL = "https://x.com/MacroMeina"
@@ -86,6 +89,21 @@ YOUTUBE_ICON = (
     '<path fill="#fff" d="M9.75 15.5v-7l6.5 3.5-6.5 3.5z"/>'
     "</svg>"
 )
+
+
+def avatar_asset_path() -> Path:
+    return Path(__file__).resolve().parent / "assets" / AVATAR_FILENAME
+
+
+def publish_dashboard_avatar(directory: Path) -> Path:
+    """Copy the web avatar next to a generated dashboard so relative URLs resolve."""
+    source = avatar_asset_path()
+    if not source.is_file():
+        raise FileNotFoundError(f"Dashboard avatar is missing: {source}")
+    directory.mkdir(parents=True, exist_ok=True)
+    destination = directory / AVATAR_FILENAME
+    shutil.copyfile(source, destination)
+    return destination
 
 
 def _e(value: object) -> str:
@@ -222,6 +240,38 @@ def _channel_pills(lang: Lang) -> str:
         f'<nav class="channels" data-channel-nav{_i18n_aria("channels")} '
         f'aria-label="{_e(t(lang, "channels"))}">{joined}</nav>'
         "</div>"
+    )
+
+
+def _avatar_link(lang: Lang) -> str:
+    label = t(lang, "avatar_link")
+    return (
+        f'<a class="avatar-link" href="{_e(GITHUB_PROFILE_URL)}" rel="noopener noreferrer"'
+        f'{_i18n_aria("avatar_link")} aria-label="{_e(label)}">'
+        f'<img class="avatar" src="{AVATAR_FILENAME}" width="84" height="84" alt="MacroMeina" />'
+        "</a>"
+    )
+
+
+def _about_section(lang: Lang) -> str:
+    links = (
+        ("about.link.youtube", YOUTUBE_EN_URL),
+        ("about.link.youtube_cn", YOUTUBE_CN_URL),
+        ("about.link.x", X_URL),
+        ("about.link.github", GITHUB_PROFILE_URL),
+    )
+    anchors = "".join(
+        f'<a href="{_e(url)}" rel="noopener noreferrer"{_i18n_attr(key)}>{_e(t(lang, key))}</a>'
+        for key, url in links
+    )
+    return (
+        f'<section class="card about" id="about"{_i18n_aria("about.title")} '
+        f'aria-label="{_e(t(lang, "about.title"))}">'
+        f'<h2{_i18n_attr("about.title")}>{_e(t(lang, "about.title"))}</h2>'
+        f'<p{_i18n_attr("about.body")}>{_e(t(lang, "about.body"))}</p>'
+        f'<nav class="about-links"{_i18n_aria("about.links")} '
+        f'aria-label="{_e(t(lang, "about.links"))}">{anchors}</nav>'
+        "</section>"
     )
 
 
@@ -853,9 +903,21 @@ header.hero {
   color: var(--accent); font-size: 0.68rem; font-weight: 700;
   letter-spacing: 0.16em;
 }
+.brand-lockup { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.brand-copy { min-width: 0; }
+.avatar-link {
+  flex: 0 0 auto; display: block; border-radius: 18px; line-height: 0;
+}
+.avatar-link:hover { text-decoration: none; }
+.avatar {
+  width: 84px; height: 84px; border-radius: 18px; object-fit: cover; display: block;
+  background: #0b1220;
+  box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.9), 0 8px 22px rgba(0, 0, 0, 0.28);
+}
 .brand h1 { margin: 0; font-size: 2rem; letter-spacing: -0.03em; }
-.byline { margin: 4px 0 8px; color: var(--muted); font-size: 0.92rem; }
+.byline { margin: 4px 0 0; color: var(--text); font-size: 0.95rem; font-weight: 650; }
 .lede { margin: 0 0 12px; color: var(--muted); max-width: 40rem; }
+.brand-lockup + .lede { margin-top: 12px; }
 .creator-strip { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .yt-icon { flex: 0 0 auto; display: block; }
 .channels { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -913,6 +975,13 @@ header.hero {
 .kpi-detail { color: var(--muted); font-size: 0.88rem; }
 .card { padding: 18px; margin-bottom: 16px; min-width: 0; max-width: 100%; }
 .card h2 { margin: 0 0 12px; font-size: 1.15rem; }
+.about p { margin: 0; max-width: 46rem; }
+.about-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.about-links a {
+  border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px;
+  background: var(--bg-elev); color: var(--text); font-size: 0.84rem; font-weight: 650;
+}
+.about-links a:hover { color: var(--text); border-color: var(--accent); text-decoration: none; }
 .split { display: grid; grid-template-columns: 1.05fr 1fr; gap: 16px; align-items: start; }
 .split > * { min-width: 0; max-width: 100%; }
 .chart-panel {
@@ -1018,6 +1087,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
   .wrap { padding: 20px 12px 36px; }
   .kpi-grid, .delta-grid { grid-template-columns: 1fr; }
   .brand h1 { font-size: 1.6rem; }
+  .avatar { width: 64px; height: 64px; }
   .card { padding: 14px; }
   .header-aside { align-items: stretch; width: 100%; }
   .lang-switch { align-self: flex-end; }
@@ -1216,9 +1286,14 @@ def render_brief_html(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
   <div class="wrap">
     <header class="hero">
       <div class="brand">
-        <p class="eyebrow">MACROMEINA</p>
-        <h1>Macro Pulse</h1>
-        <p class="byline"{_i18n_attr("byline")}>{_e(t(resolved, "byline"))}</p>
+        <div class="brand-lockup">
+          {_avatar_link(resolved)}
+          <div class="brand-copy">
+            <p class="eyebrow">MACROMEINA</p>
+            <h1>Macro Pulse</h1>
+            <p class="byline"{_i18n_attr("byline")}>{_e(t(resolved, "byline"))}</p>
+          </div>
+        </div>
         <p class="lede"{_i18n_attr("lede")}>{_e(t(resolved, "lede"))}</p>
         {_channel_pills(resolved)}
       </div>
@@ -1233,6 +1308,7 @@ def render_brief_html(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
         </div>
       </div>
     </header>
+    {_about_section(resolved)}
     {_warnings_html(warnings, resolved)}
     {_kpi_strip(brief, resolved)}
     {_highlights_section(brief, resolved)}

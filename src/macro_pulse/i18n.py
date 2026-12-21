@@ -83,7 +83,18 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "description": (
             "Daily macro and AI stocks dashboard from the MacroMeina YouTube livestream."
         ),
-        "byline": "by MacroMeina",
+        "byline": "Built by MacroMeina · Developer",
+        "avatar_link": "MacroMeina on GitHub",
+        "about.title": "About MacroMeina",
+        "about.body": (
+            "MacroMeina hosts livestreams about AI, stocks, crypto, and the global macro economy. "
+            "She is the developer, author, and maintainer of macro-pulse."
+        ),
+        "about.links": "MacroMeina links",
+        "about.link.youtube": "YouTube @MacroMeina",
+        "about.link.youtube_cn": "YouTube @MacroMeinaCN",
+        "about.link.x": "X @MacroMeina",
+        "about.link.github": "GitHub @macromeina",
         "lede": "Daily macro & AI stocks dashboard from the MacroMeina YouTube livestream",
         "last_updated": "Last Updated",
         "et_suffix": "(ET)",
@@ -345,7 +356,18 @@ STRINGS: dict[Lang, dict[str, str]] = {
     "zh": {
         "title": "Macro Pulse — MacroMeina 每日宏观仪表盘",
         "description": "MacroMeina YouTube 每日直播同款宏观与 AI 科技股看板。",
-        "byline": "MacroMeina 出品",
+        "byline": "开发者：MacroMeina",
+        "avatar_link": "MacroMeina 的 GitHub",
+        "about.title": "关于 MacroMeina",
+        "about.body": (
+            "MacroMeina 直播人工智能、股票、加密货币与全球宏观经济。"
+            "她是 macro-pulse 的开发者、作者与维护者。"
+        ),
+        "about.links": "MacroMeina 链接",
+        "about.link.youtube": "YouTube @MacroMeina",
+        "about.link.youtube_cn": "中文频道 @MacroMeinaCN",
+        "about.link.x": "X @MacroMeina",
+        "about.link.github": "GitHub @macromeina",
         "lede": "MacroMeina YouTube 每日直播同款宏观与 AI 科技股看板",
         "last_updated": "最近更新",
         "et_suffix": "（美东）",

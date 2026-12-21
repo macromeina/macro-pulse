@@ -7,6 +7,7 @@ All notable changes to macro-pulse are documented here.
 ### Added
 
 - GitHub issue templates, a pull request template, `CODE_OF_CONDUCT.md`, and `SECURITY.md`.
+- Dashboard header credit and avatar for MacroMeina, plus an About MacroMeina section in English and 中文. The README leads with the same avatar and names her as author and developer.
 - China Tech Leaders (中国科技) watchlist for Hong Kong listings, priced in HKD: `0700.HK`, `9988.HK`, `3690.HK`, `1810.HK`, `1211.HK`, `9888.HK`, `9618.HK`, `9999.HK`, `0981.HK`, `1024.HK`. Preset `china-tech` (aliases `china`, `hk`).
 - Country ETFs (国家 ETF), the five best 3-year performers as of 2026-12-21, US-listed and priced in USD: `EPU`, `EWY`, `COLO`, `EWT`, `GREK`. Preset `country-etfs` (aliases `etf`, `etfs`).
 - Both presets on `macro-pulse tech`, `brief`, and `dashboard`, and on the GitHub Pages selector. Share them with `?preset=china-tech` and `?preset=country-etfs`.
