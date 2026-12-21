@@ -126,7 +126,8 @@ STRINGS: dict[Lang, dict[str, str]] = {
         ),
         "tech.note": (
             "Rel Vol is latest volume divided by the 20-day average. "
-            "1.30x or higher is highlighted."
+            "1.30x or higher is highlighted. "
+            "Hover, focus, or tap a name for a short profile."
         ),
         "th.volume": "Volume",
         "th.rel_vol": "Rel Vol",
@@ -176,6 +177,11 @@ STRINGS: dict[Lang, dict[str, str]] = {
             "The live {source} calendar was unavailable; bundled schedule dates were used."
         ),
         "warning.unreadable": "{source} data could not be loaded.",
+        "warning.profiles": (
+            "Company fundamentals could not be loaded from Yahoo Finance. "
+            "Profiles still include the written description; figures are omitted."
+        ),
+        "profile.close": "Close",
         "chart_unavailable": "Yield curve chart unavailable until at least two tenors print.",
         "chart_unavailable_aria": "Yield curve unavailable",
         "chart_aria": "US Treasury yield curve",
@@ -402,7 +408,10 @@ STRINGS: dict[Lang, dict[str, str]] = {
             "在美国上市的国家 ETF，以美元计价。"
             "这是截至 2026-12-21 的五只 3 年表现最好的国家 ETF。"
         ),
-        "tech.note": "量比 = 最新成交量 / 20 日均量。达到或超过 1.30x 时高亮显示。",
+        "tech.note": (
+            "量比 = 最新成交量 / 20 日均量。达到或超过 1.30x 时高亮显示。"
+            "将指针悬停、聚焦或点按名称可查看简短简介。"
+        ),
         "th.volume": "成交量",
         "th.rel_vol": "量比",
         "curve_status": "曲线状态",
@@ -442,6 +451,10 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "warning.earnings_csv": "无法读取财报 CSV。",
         "warning.calendar.recovered": "实时 {source} 日历不可用；已使用内置官方日程。",
         "warning.unreadable": "无法加载 {source} 数据。",
+        "warning.profiles": (
+            "未能从 Yahoo Finance 加载公司基本面。简介文字仍会显示，相关数字已省略。"
+        ),
+        "profile.close": "关闭",
         "chart_unavailable": "至少两个期限有数据后才能绘制收益率曲线。",
         "chart_unavailable_aria": "收益率曲线暂不可用",
         "chart_aria": "美国国债收益率曲线",

@@ -29,6 +29,7 @@ from macro_pulse.constants import (
 from macro_pulse.http import FetchError
 from macro_pulse.markets import resolve_watchlist
 from macro_pulse.models import TechRow, TechSnapshot, WarningItem
+from macro_pulse.profiles import load_company_profiles
 from macro_pulse.watchlist import (
     label_for_symbol,
     normalize_preset,
@@ -137,13 +138,22 @@ async def load_tech(
         *[_one(sector, symbol, label) for sector, symbol, label in watchlist]
     )
     rows = [row for row, _ in results]
+    profiles, profile_warning = await load_company_profiles(
+        client,
+        [symbol for _, symbol, _ in watchlist],
+        rows,
+    )
+    warnings = [
+        *custom_warnings,
+        *[warning for _, warning in results if warning is not None],
+    ]
+    if profile_warning is not None:
+        warnings.append(profile_warning)
     return TechSnapshot(
         rows=rows,
         sectors=group_rows_by_sector(rows),
         preset=resolved_preset,
         custom_tickers=custom_symbols,
-        warnings=[
-            *custom_warnings,
-            *[warning for _, warning in results if warning is not None],
-        ],
+        profiles=profiles,
+        warnings=warnings,
     )

@@ -18,6 +18,11 @@ FRED_CSV_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv"
 FRED_CSV_FALLBACK_URL = "https://alfred.stlouisfed.org/graph/alfredgraph.csv"
 FRED_API_URL = "https://api.stlouisfed.org/fred/series/observations"
 YAHOO_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
+# quoteSummary is fetched only while the page is built. The chart endpoint does not
+# include market cap, revenue, earnings, or fund size, and it is not called from the browser.
+YAHOO_QUOTE_SUMMARY_URL = "https://query1.finance.yahoo.com/v10/finance/quoteSummary/{symbol}"
+YAHOO_CRUMB_URL = "https://query1.finance.yahoo.com/v1/test/getcrumb"
+YAHOO_FC_URL = "https://fc.yahoo.com"
 
 BLS_SCHEDULE_URL = "https://www.bls.gov/schedule/"
 BLS_SCHEDULE_YEAR_URL = "https://www.bls.gov/schedule/{year}/"
