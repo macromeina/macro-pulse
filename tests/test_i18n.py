@@ -60,6 +60,16 @@ def test_translate_dashboard_labels() -> None:
     assert t("zh", "tech.0700HK") == "腾讯"
     assert "HKD" in t("en", "sector.china-tech.note")
     assert "港元" in t("zh", "sector.china-tech.note")
+    assert t("en", "watchlist.saved_local") == "Saved only in your own browser."
+    assert t("zh", "watchlist.saved_local") == "只保存在你自己的浏览器里。"
+    assert t("en", "watchlist.remove") == "Remove"
+    assert t("zh", "watchlist.remove") == "移除"
+    assert t("en", "watchlist.clear") == "Clear all"
+    assert t("zh", "watchlist.clear") == "全部清除"
+    assert t("en", "watchlist.remove_aria", symbol="AMD") == "Remove AMD"
+    assert t("zh", "watchlist.remove_aria", symbol="AMD") == "移除 AMD"
+    assert t("en", "watchlist.clear_aria") == "Clear all custom tickers"
+    assert t("zh", "watchlist.clear_aria") == "清除全部自定义代码"
     assert t("en", "warning.calendar.missing", source="BLS") == "BLS release dates are missing."
     assert t("zh", "warning.calendar.missing", source="BLS") == "BLS 发布日期缺失。"
 

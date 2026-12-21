@@ -12,6 +12,7 @@ All notable changes to macro-pulse are documented here.
 - Country ETFs (国家 ETF), the five best 3-year performers as of 2026-12-21, US-listed and priced in USD: `EPU`, `EWY`, `COLO`, `EWT`, `GREK`. Preset `country-etfs` (aliases `etf`, `etfs`).
 - Both presets on `macro-pulse tech`, `brief`, and `dashboard`, and on the GitHub Pages selector. Share them with `?preset=china-tech` and `?preset=country-etfs`.
 - HKD prices render as `HK$349.40 HKD`. A missing Yahoo currency falls back to HKD for `.HK`, next to the existing JPY (`.T`) and KRW (`.KS`) fallbacks. Other non-USD currencies are labeled instead of shown as a bare number.
+- Dashboard custom tickers note that a visitor's additions stay in their own browser, with per-row Remove and Clear all controls. Those controls update only that browser's `localStorage` and `tickers` URL parameter.
 
 ### Changed
 

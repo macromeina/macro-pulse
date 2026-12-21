@@ -776,12 +776,24 @@ def _watchlist_controls(lang: Lang) -> str:
         f'<select data-preset-select aria-label="{_e(t(lang, "watchlist.preset"))}">'
         f"{''.join(options)}</select></label>"
         '<form class="watchlist-field custom-form" data-custom-form>'
-        f'<span{_i18n_attr("watchlist.custom")}>{_e(t(lang, "watchlist.custom"))}</span>'
+        f'<span id="custom-tickers-label"{_i18n_attr("watchlist.custom")}>'
+        f'{_e(t(lang, "watchlist.custom"))}</span>'
+        '<div class="custom-entry">'
         '<div class="custom-row">'
-        f'<input type="text" data-custom-input data-i18n-placeholder="watchlist.placeholder" '
+        '<input type="text" id="custom-tickers-input" data-custom-input '
+        'aria-labelledby="custom-tickers-label" aria-describedby="custom-tickers-privacy" '
+        'data-i18n-placeholder="watchlist.placeholder" '
         f'placeholder="{_e(t(lang, "watchlist.placeholder"))}" autocomplete="off" />'
         f'<button type="submit"{_i18n_attr("watchlist.add")}>'
         f'{_e(t(lang, "watchlist.add"))}</button>'
+        '<button type="button" class="custom-clear" data-custom-clear disabled'
+        f'{_i18n_attr("watchlist.clear")}{_i18n_aria("watchlist.clear_aria")}'
+        f' aria-label="{_e(t(lang, "watchlist.clear_aria"))}">'
+        f'{_e(t(lang, "watchlist.clear"))}</button>'
+        "</div>"
+        '<p id="custom-tickers-privacy" class="custom-privacy"'
+        f'{_i18n_attr("watchlist.saved_local")}>'
+        f'{_e(t(lang, "watchlist.saved_local"))}</p>'
         "</div></form>"
         f'<p class="note" data-custom-status{_i18n_attr("watchlist.note")}>'
         f'{_e(t(lang, "watchlist.note"))}</p>'
@@ -1020,19 +1032,49 @@ td.num, th:nth-child(n+3) { text-align: right; }
 }
 .watchlist-field {
   display: flex; flex-direction: column; gap: 6px;
-  color: var(--muted); font-size: 0.82rem;
+  color: var(--muted); font-size: 0.82rem; min-width: 0;
 }
 .watchlist-field select, .watchlist-field input {
   font: inherit; color: var(--text); background: var(--bg-elev);
   border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px;
 }
-.custom-row { display: flex; gap: 8px; }
-.custom-row input { flex: 1 1 auto; min-width: 0; }
+.custom-entry {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0;
+}
+.custom-row {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  flex: 1 1 16rem; min-width: 0;
+}
+.custom-row input { flex: 1 1 8rem; min-width: 0; width: auto; }
 .custom-row button {
   appearance: none; border: 1px solid var(--accent); background: var(--card);
   color: var(--text); font: inherit; font-weight: 650; border-radius: 10px;
-  padding: 7px 12px; cursor: pointer;
+  padding: 7px 12px; cursor: pointer; white-space: nowrap;
 }
+.custom-row button.custom-clear {
+  border-color: var(--line); background: transparent; color: var(--muted); font-weight: 600;
+}
+.custom-row button.custom-clear:hover:not(:disabled) {
+  color: var(--text); border-color: var(--down);
+}
+.custom-row button.custom-clear:disabled { opacity: 0.45; cursor: not-allowed; }
+.custom-privacy {
+  flex: 1 1 14rem; min-width: 0; margin: 0;
+  color: var(--muted); font-size: 0.75rem; line-height: 1.35;
+}
+.custom-row button:focus-visible,
+.row-remove:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+.row-remove {
+  appearance: none; border: 1px solid var(--line); background: transparent;
+  color: var(--muted); font: inherit; font-size: 0.72rem; font-weight: 650;
+  line-height: 1.2; border-radius: 999px; padding: 3px 8px; cursor: pointer;
+  white-space: nowrap;
+}
+.row-remove:hover { color: var(--down); border-color: var(--down); }
+td.custom-asset { white-space: normal; }
+td.custom-asset .row-remove { margin-left: 8px; vertical-align: middle; }
 .watchlist-controls .note { grid-column: 1 / -1; margin: 0; }
 .highlight-list { margin: 0; padding-left: 18px; }
 .highlight-list li { margin: 0 0 6px; }
@@ -1092,6 +1134,10 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
   .header-aside { align-items: stretch; width: 100%; }
   .lang-switch { align-self: flex-end; }
   .watchlist-controls { grid-template-columns: 1fr; }
+  .custom-row, .custom-privacy { flex-basis: 100%; }
+  .custom-row input { flex-basis: 100%; }
+  td.custom-asset { max-width: 8.5rem; }
+  td.custom-asset .row-remove { display: block; margin: 4px 0 0; }
 }
 """.strip()
 

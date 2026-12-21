@@ -18,6 +18,8 @@
     "country-etfs": "country-etfs"
   };
   var customRows = [];
+  var desiredTickers = [];
+  var loadGeneration = 0;
 
   function dict() {
     var lang = document.documentElement.lang === "zh-CN" ? "zh" : "en";
@@ -35,6 +37,10 @@
         fetch_error: "Could not load {symbol} from Yahoo Finance.",
         limit: "Custom ticker limit reached.",
         note: "Custom tickers load from the public Yahoo Finance chart endpoint. Invalid symbols are skipped. Non-USD listings keep their own currency.",
+        remove: "Remove",
+        removeAria: "Remove {symbol}",
+        clear: "Clear all",
+        clearAria: "Clear all custom tickers",
         asset: "Asset",
         symbol: "Symbol",
         last: "Last",
@@ -57,6 +63,10 @@
         fetch_error: "无法从 Yahoo Finance 加载 {symbol}。",
         limit: "已达到自定义代码数量上限。",
         note: "自定义代码从公开的 Yahoo Finance 图表接口加载。无效代码会被跳过。非美元上市代码保留其交易货币。",
+        remove: "移除",
+        removeAria: "移除 {symbol}",
+        clear: "全部清除",
+        clearAria: "清除全部自定义代码",
         asset: "资产",
         symbol: "代码",
         last: "最新",
@@ -178,7 +188,44 @@
     refreshHighlights();
   }
   function currentTickers() {
-    return customRows.map(function (row) { return row.symbol; });
+    return desiredTickers.slice();
+  }
+  function syncInput() {
+    var input = document.querySelector("[data-custom-input]");
+    if (input) input.value = desiredTickers.join(", ");
+  }
+  function syncClearButton() {
+    var clearBtn = document.querySelector("[data-custom-clear]");
+    if (!clearBtn) return;
+    var copy = dict();
+    clearBtn.textContent = copy.clear;
+    clearBtn.setAttribute("aria-label", copy.clearAria);
+    var empty = desiredTickers.length === 0;
+    clearBtn.disabled = empty;
+    if (empty) clearBtn.setAttribute("disabled", "disabled");
+    else clearBtn.removeAttribute("disabled");
+  }
+  function commitTickers(tickers) {
+    desiredTickers = tickers.slice();
+    syncInput();
+    syncClearButton();
+    persistWatchlist(detectPreset(), desiredTickers);
+  }
+  function removeCustom(symbol) {
+    var next = desiredTickers.filter(function (item) { return item !== symbol; });
+    customRows = customRows.filter(function (row) { return row.symbol !== symbol; });
+    commitTickers(next);
+    renderCustomTable();
+    refreshHighlights();
+    if (!next.length) setStatus(dict().note);
+  }
+  function clearCustom() {
+    loadGeneration += 1;
+    customRows = [];
+    commitTickers([]);
+    renderCustomTable();
+    refreshHighlights();
+    setStatus(dict().note);
   }
   function formatSigned(value, digits, suffix) {
     if (value == null || isNaN(value)) return "N/A";
@@ -313,6 +360,7 @@
       return;
     }
     if (panel) panel.removeAttribute("hidden");
+    var copy = dict();
     var rows = customRows.map(function (row) {
       var hot = row.rel_volume != null && row.rel_volume >= cfg.relHot;
       var relClass = hot ? "num rel-hot" : "num";
@@ -320,10 +368,13 @@
       var rel = row.rel_volume == null ? "" : String(row.rel_volume);
       var safeSymbol = escapeHtml(row.symbol);
       var safeLabel = escapeHtml(row.label);
+      var removeLabel = escapeHtml(fill(copy.removeAria, { symbol: row.symbol }));
       return '<tr data-watch-row="1" data-sector="custom" data-symbol="' + safeSymbol +
         '" data-label="' + safeLabel + '" data-change-1d="' + change +
         '" data-rel-volume="' + rel + '">' +
-        "<td>" + safeLabel + "</td>" +
+        '<td class="custom-asset">' + safeLabel +
+        '<button type="button" class="row-remove" data-remove-ticker="' + safeSymbol +
+        '" aria-label="' + removeLabel + '">' + escapeHtml(copy.remove) + "</button></td>" +
         "<td><code>" + safeSymbol + "</code></td>" +
         '<td class="num">' + formatPrice(row.price, row.currency, row.symbol) + "</td>" +
         '<td class="num ' + deltaClass(row.change_1d_pct) + '">' + formatSigned(row.change_1d_pct, 2, "%") + "</td>" +
@@ -334,11 +385,11 @@
         '<td class="' + relClass + '">' + (row.rel_volume == null ? "N/A" : row.rel_volume.toFixed(2) + "x") + "</td>" +
         "</tr>";
     }).join("");
-    var copy = dict();
     host.innerHTML = '<div class="table-wrap"><table><thead><tr>' +
-      "<th>" + copy.asset + "</th><th>" + copy.symbol + "</th><th>" + copy.last +
-      "</th><th>" + copy.d1 + "</th><th>" + copy.d5 + "</th><th>" + copy.m1 +
-      "</th><th>" + copy.ytd + "</th><th>" + copy.volume + "</th><th>" + copy.relvol +
+      "<th>" + escapeHtml(copy.asset) + "</th><th>" + escapeHtml(copy.symbol) + "</th><th>" +
+      escapeHtml(copy.last) + "</th><th>" + escapeHtml(copy.d1) + "</th><th>" + escapeHtml(copy.d5) +
+      "</th><th>" + escapeHtml(copy.m1) + "</th><th>" + escapeHtml(copy.ytd) + "</th><th>" +
+      escapeHtml(copy.volume) + "</th><th>" + escapeHtml(copy.relvol) +
       "</th></tr></thead><tbody>" + rows + "</tbody></table></div>";
   }
   function visibleRows() {
@@ -415,40 +466,57 @@
     // Yahoo URL through a public CORS bridge. Prices still come from Yahoo Finance.
     return await fetchChart("https://proxy.cors.dev/" + yahoo, symbol);
   }
+  function emptyCustomRow(symbol) {
+    return {
+      symbol: symbol,
+      label: symbol,
+      sector: "custom",
+      price: null,
+      currency: null,
+      change_1d_pct: null,
+      change_5d_pct: null,
+      change_1m_pct: null,
+      change_ytd_pct: null,
+      volume: null,
+      rel_volume: null
+    };
+  }
   async function loadCustom(tickers) {
+    var generation = ++loadGeneration;
+    var requested = tickers.slice();
     var copy = dict();
     customRows = [];
-    if (!tickers.length) {
+    if (!requested.length) {
       renderCustomTable();
       setStatus(copy.note);
       refreshHighlights();
+      syncClearButton();
       return;
     }
     setStatus(copy.loading);
-    for (var i = 0; i < tickers.length; i++) {
-      var symbol = tickers[i];
+    syncClearButton();
+    for (var i = 0; i < requested.length; i++) {
+      if (generation !== loadGeneration) return;
+      var symbol = requested[i];
+      if (desiredTickers.indexOf(symbol) === -1) continue;
+      var row;
       try {
-        customRows.push(await fetchTicker(symbol));
+        row = await fetchTicker(symbol);
       } catch (err) {
-        customRows.push({
-          symbol: symbol,
-          label: symbol,
-          sector: "custom",
-          price: null,
-          currency: null,
-          change_1d_pct: null,
-          change_5d_pct: null,
-          change_1m_pct: null,
-          change_ytd_pct: null,
-          volume: null,
-          rel_volume: null
-        });
+        if (generation !== loadGeneration) return;
+        row = emptyCustomRow(symbol);
         setStatus(fill(copy.fetch_error, { symbol: symbol }));
       }
+      if (generation !== loadGeneration) return;
+      if (desiredTickers.indexOf(symbol) === -1) continue;
+      customRows.push(row);
+      renderCustomTable();
+      refreshHighlights();
     }
-    renderCustomTable();
+    if (generation !== loadGeneration) return;
     if (customRows.some(function (row) { return row.price != null; })) setStatus(copy.note);
-    refreshHighlights();
+    else if (!customRows.length) setStatus(copy.note);
+    syncClearButton();
   }
   function detectPreset() {
     return normalizePreset(queryValue("preset")) || normalizePreset(storedValue(cfg.presetKey)) || "all";
@@ -481,8 +549,7 @@
       if (parsed.invalid.length) {
         setStatus(fill(copy.invalid, { symbol: parsed.invalid[0] }));
       }
-      persistWatchlist(detectPreset(), parsed.valid);
-      if (input) input.value = parsed.valid.join(", ");
+      commitTickers(parsed.valid);
       if (!parsed.valid.length) {
         loadCustom([]).then(function () {
           if (parsed.invalid.length) {
@@ -504,12 +571,32 @@
   for (var lb = 0; lb < langButtons.length; lb++) {
     langButtons[lb].addEventListener("click", function () {
       renderCustomTable();
+      syncClearButton();
       refreshHighlights();
     });
   }
+  var customHost = document.querySelector("[data-custom-table]");
+  if (customHost) {
+    customHost.addEventListener("click", function (event) {
+      var node = event.target;
+      if (node && node.nodeType === 3) node = node.parentNode;
+      var button = node && node.closest ? node.closest("[data-remove-ticker]") : null;
+      if (!button || !customHost.contains(button)) return;
+      var symbol = button.getAttribute("data-remove-ticker");
+      if (symbol) removeCustom(symbol);
+    });
+  }
+  var clearBtn = document.querySelector("[data-custom-clear]");
+  if (clearBtn) {
+    clearBtn.addEventListener("click", function () {
+      if (clearBtn.disabled) return;
+      clearCustom();
+    });
+  }
   var initial = detectTickers();
-  var input = document.querySelector("[data-custom-input]");
-  if (input && initial.valid.length) input.value = initial.valid.join(", ");
+  desiredTickers = initial.valid.slice();
+  syncInput();
+  syncClearButton();
   applyPreset(detectPreset(), false);
   if (initial.invalid.length) {
     setStatus(fill(dict().invalid, { symbol: initial.invalid[0] }));
