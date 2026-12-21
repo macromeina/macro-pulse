@@ -1,0 +1,47 @@
+name: Feature request
+description: Suggest a change to the CLI, the dashboard, or a data source
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the user-facing change and any data-source assumptions. The default path must stay zero-config: FRED public CSV and Yahoo Finance chart endpoints should keep working without an API key.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is missing or awkward today?
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: User-facing change
+      description: What should someone using the CLI or the dashboard notice?
+    validations:
+      required: true
+  - type: textarea
+    id: data-sources
+    attributes:
+      label: Data-source assumptions
+      description: FRED series and units, Yahoo symbols, calendar pages, or "none". If an optional key is involved, name the environment variable and the keyless fallback.
+      placeholder: none
+    validations:
+      required: true
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Surface
+      options:
+        - CLI
+        - HTML dashboard / GitHub Pages
+        - Data source
+        - Docs
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else

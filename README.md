@@ -316,6 +316,8 @@ pytest
 
 CI runs `ruff check` and `pytest` on Python 3.10, 3.11, and 3.12.
 
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and pull requests, [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community standards, and [SECURITY.md](SECURITY.md) to report a vulnerability.
+
 ## Roadmap
 
 - **Phase A:** yields, Fed net liquidity, cross-asset snapshot, combined morning brief
@@ -326,4 +328,4 @@ CI runs `ruff check` and `pytest` on Python 3.10, 3.11, and 3.12.
 
 ## License
 
-MIT © 2026 Meina Zhou
+MIT © 2026 Meina Zhou. See [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), and [SECURITY.md](SECURITY.md).
