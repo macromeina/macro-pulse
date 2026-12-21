@@ -6,7 +6,7 @@ Security fixes are made on the default branch (`main`). The current package line
 
 ## Reporting a vulnerability
 
-Email the maintainer, Meina Zhou, at cryptomeina26@gmail.com.
+Email the maintainer, Meina Zhou, at macromeina@gmail.com.
 
 Include a short description, the macro-pulse version (`macro-pulse --version`) or commit, and steps to reproduce if you have them. Say whether the default path is affected. That path uses public FRED CSV and Yahoo Finance chart endpoints and does not need an API key.
 
