@@ -32,6 +32,7 @@ from macro_pulse.i18n import (
     calendar_event_label,
     component_i18n_key,
     event_i18n_key,
+    format_warning,
     html_lang_attr,
     market_i18n_key,
     normalize_lang,
@@ -236,9 +237,18 @@ def _lang_switch(lang: Lang) -> str:
 def _warnings_html(warnings: list[WarningItem], lang: Lang) -> str:
     if not warnings:
         return ""
-    items = "".join(
-        f"<li><strong>{_e(item.source)}</strong>: {_e(item.message)}</li>" for item in warnings
-    )
+    rendered = []
+    for item in warnings:
+        message = format_warning(lang, item)
+        if item.i18n_key:
+            message_html = (
+                f'<span{_i18n_attr(item.i18n_key)} data-i18n-source="{_e(item.source)}">'
+                f"{_e(message)}</span>"
+            )
+        else:
+            message_html = _e(message)
+        rendered.append(f"<li><strong>{_e(item.source)}</strong>: {message_html}</li>")
+    items = "".join(rendered)
     return (
         '<section class="warnings" role="status">'
         f'<h2{_i18n_attr("warnings")}>{_e(t(lang, "warnings"))}</h2>'
@@ -1039,7 +1049,12 @@ def _i18n_script(default_lang: Lang) -> str:
     var nodes = document.querySelectorAll("[data-i18n]");
     for (var i = 0; i < nodes.length; i++) {{
       var key = nodes[i].getAttribute("data-i18n");
-      if (key && dict[key] != null) nodes[i].textContent = dict[key];
+      if (key && dict[key] != null) {{
+        var text = dict[key];
+        var src = nodes[i].getAttribute("data-i18n-source");
+        if (src) text = text.split("{{source}}").join(src);
+        nodes[i].textContent = text;
+      }}
     }}
     var ariaNodes = document.querySelectorAll("[data-i18n-aria]");
     for (var j = 0; j < ariaNodes.length; j++) {{

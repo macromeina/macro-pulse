@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 import httpx
 from typer.testing import CliRunner
 
+from macro_pulse.brief import load_brief
 from macro_pulse.calendar import (
     filter_events,
     load_bundled_earnings_events,
@@ -28,8 +29,10 @@ from macro_pulse.calendar_parse import (
     parse_fomc_html,
 )
 from macro_pulse.cli import app
+from macro_pulse.html import render_brief_html
 from macro_pulse.http import build_async_client
 from macro_pulse.models import CalendarEvent
+from macro_pulse.render import render_brief_markdown, render_calendar_markdown
 
 runner = CliRunner()
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -138,7 +141,10 @@ def test_load_calendar_falls_back_when_live_sources_fail(mocked_upstreams) -> No
     assert snapshot.events
     assert any(item.kind == "GDP" for item in snapshot.events)
     assert all(item.consensus == "—" for item in snapshot.events)
-    assert any(warning.source == "calendar" for warning in snapshot.warnings)
+    assert "BLS" in snapshot.recovered_sources
+    assert not any(warning.source.startswith("BLS") for warning in snapshot.warnings)
+    assert all("HTTPStatusError" not in warning.message for warning in snapshot.warnings)
+    assert all("developer.mozilla.org" not in warning.message for warning in snapshot.warnings)
     gdp = next(item for item in snapshot.events if item.kind == "GDP")
     assert gdp.previous not in {None, ""}
     assert gdp.source_url.startswith("https://www.bea.gov/")
@@ -232,3 +238,128 @@ def test_cli_brief_includes_upcoming_calendar(mocked_upstreams) -> None:
 def test_invalid_calendar_dates() -> None:
     result = runner.invoke(app, ["calendar", "--from", "12/20/2026"])
     assert result.exit_code != 0
+
+
+def _mock_non_bls_calendars(router) -> None:
+    router.get("https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm").mock(
+        return_value=httpx.Response(200, text=_read("fomc_sample.html"))
+    )
+    router.get("https://www.bea.gov/news/schedule/full").mock(
+        return_value=httpx.Response(200, text=_read("bea_sample.html"))
+    )
+    router.get("https://www.bea.gov/news/schedule/next-year").mock(
+        return_value=httpx.Response(200, text=_read("bea_sample.html"))
+    )
+    router.get("https://www.census.gov/retail/release_schedule.html").mock(
+        return_value=httpx.Response(200, text=_read("census_sample.html"))
+    )
+
+
+def test_bls_403_with_bundled_schedule_hides_partial_data_warning(mocked_upstreams) -> None:
+    _mock_non_bls_calendars(mocked_upstreams)
+
+    async def _load():
+        async with build_async_client() as client:
+            return await load_calendar(
+                client,
+                tz_name="America/New_York",
+                start=date(2026, 12, 8),
+                end=date(2026, 12, 12),
+                now=datetime(2026, 12, 8, 9, 0, tzinfo=ZoneInfo("America/New_York")),
+                include_prints=False,
+            )
+
+    snapshot = asyncio.run(_load())
+    assert any(item.source == "BLS" and item.kind == "CPI" for item in snapshot.events)
+    assert snapshot.fallback_used is True
+    assert snapshot.recovered_sources == ["BLS"]
+    assert snapshot.warnings == []
+
+    brief = asyncio.run(load_brief(tz_name="America/New_York"))
+    html = render_brief_html(brief)
+    assert '<section class="warnings"' not in html
+    assert "HTTPStatusError" not in html
+    assert "403 Forbidden" not in html
+    assert "developer.mozilla.org" not in html
+    assert 'class="lang-switch"' in html
+    zh_html = render_brief_html(brief, lang="zh")
+    assert '<section class="warnings"' not in zh_html
+    assert 'data-lang="zh"' in zh_html
+
+    markdown = runner.invoke(
+        app,
+        ["calendar", "--format", "markdown", "--from", "2026-12-08", "--to", "2026-12-12"],
+    )
+    assert markdown.exit_code == 0, markdown.output
+    assert "HTTPStatusError" not in markdown.output
+    assert "developer.mozilla.org" not in markdown.output
+    assert "## Warnings" not in markdown.output
+
+    brief_md = runner.invoke(app, ["brief", "--format", "markdown"])
+    assert brief_md.exit_code == 0, brief_md.output
+    assert "HTTPStatusError" not in brief_md.output
+    assert "## Warnings" not in brief_md.output
+
+    verbose = runner.invoke(
+        app,
+        [
+            "calendar",
+            "--format",
+            "markdown",
+            "--from",
+            "2026-12-08",
+            "--to",
+            "2026-12-12",
+            "--verbose",
+        ],
+    )
+    assert verbose.exit_code == 0, verbose.output
+    assert "bundled schedule dates were used" in verbose.output
+
+
+def test_missing_bls_dates_show_readable_warning(mocked_upstreams, monkeypatch) -> None:
+    _mock_non_bls_calendars(mocked_upstreams)
+
+    def _bundled_without_bls():
+        events, as_of = load_bundled_macro_events()
+        return [item for item in events if item.source != "BLS"], as_of
+
+    monkeypatch.setattr("macro_pulse.calendar.load_bundled_macro_events", _bundled_without_bls)
+
+    async def _load():
+        async with build_async_client() as client:
+            return await load_calendar(
+                client,
+                tz_name="America/New_York",
+                start=date(2026, 12, 8),
+                end=date(2026, 12, 12),
+                now=datetime(2026, 12, 8, 9, 0, tzinfo=ZoneInfo("America/New_York")),
+                include_prints=False,
+            )
+
+    snapshot = asyncio.run(_load())
+    assert not any(item.source == "BLS" for item in snapshot.events)
+    warning = next(item for item in snapshot.warnings if item.source == "BLS")
+    assert warning.message == "BLS release dates are missing."
+    assert "HTTPStatusError" not in warning.message
+    assert "developer.mozilla.org" not in warning.message
+    assert warning.i18n_key == "warning.calendar.missing"
+
+    brief = asyncio.run(load_brief(tz_name="America/New_York"))
+    html = render_brief_html(brief)
+    assert '<section class="warnings"' in html
+    assert "Partial data warnings" in html
+    assert "BLS release dates are missing." in html
+    assert "HTTPStatusError" not in html
+    assert "developer.mozilla.org" not in html
+    assert 'data-i18n="warning.calendar.missing"' in html
+    zh_html = render_brief_html(brief, lang="zh")
+    assert '<section class="warnings"' in zh_html
+    assert "部分数据警告" in zh_html
+    assert "BLS 发布日期缺失。" in zh_html
+    assert 'class="lang-switch"' in zh_html
+
+    markdown = render_calendar_markdown(snapshot, "zh")
+    assert "BLS 发布日期缺失。" in markdown
+    brief_zh = render_brief_markdown(brief, "zh")
+    assert "BLS 发布日期缺失。" in brief_zh

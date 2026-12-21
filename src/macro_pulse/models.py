@@ -14,6 +14,7 @@ OutputFormat = Literal["table", "markdown", "json", "html"]
 class WarningItem(BaseModel):
     source: str
     message: str
+    i18n_key: str | None = None
 
 
 class YieldRow(BaseModel):
@@ -152,6 +153,7 @@ class CalendarSnapshot(BaseModel):
     events: list[CalendarEvent] = Field(default_factory=list)
     sources: list[str] = Field(default_factory=list)
     fallback_used: bool = False
+    recovered_sources: list[str] = Field(default_factory=list)
     earnings_as_of: str | None = None
     schedule_as_of: str | None = None
     warnings: list[WarningItem] = Field(default_factory=list)
