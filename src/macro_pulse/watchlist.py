@@ -5,13 +5,19 @@ from __future__ import annotations
 import re
 
 from macro_pulse.constants import (
+    CHINA_TECH_TICKER_LABELS,
+    COUNTRY_ETF_TICKER_LABELS,
     CYBER_TICKER_LABELS,
     HEALTHCARE_TICKER_LABELS,
     MAX_CUSTOM_TICKERS,
     PRESET_ALL,
+    PRESET_CHINA_TECH,
+    PRESET_COUNTRY_ETFS,
     PRESET_CYBER,
     PRESET_HEALTHCARE,
     PRESET_TECH,
+    SECTOR_CHINA_TECH,
+    SECTOR_COUNTRY_ETFS,
     SECTOR_CYBER,
     SECTOR_HEALTHCARE,
     SECTOR_ORDER,
@@ -30,6 +36,19 @@ PRESET_ALIASES: dict[str, str] = {
     "health": PRESET_HEALTHCARE,
     "cyber": PRESET_CYBER,
     "cybersecurity": PRESET_CYBER,
+    "china": PRESET_CHINA_TECH,
+    "china-tech": PRESET_CHINA_TECH,
+    "china_tech": PRESET_CHINA_TECH,
+    "hk": PRESET_CHINA_TECH,
+    "hk-tech": PRESET_CHINA_TECH,
+    "hk_tech": PRESET_CHINA_TECH,
+    "country-etfs": PRESET_COUNTRY_ETFS,
+    "country_etfs": PRESET_COUNTRY_ETFS,
+    "country-etf": PRESET_COUNTRY_ETFS,
+    "country_etf": PRESET_COUNTRY_ETFS,
+    "etf": PRESET_COUNTRY_ETFS,
+    "etfs": PRESET_COUNTRY_ETFS,
+    "countries": PRESET_COUNTRY_ETFS,
 }
 
 PRESET_SECTORS: dict[str, tuple[str, ...]] = {
@@ -37,12 +56,16 @@ PRESET_SECTORS: dict[str, tuple[str, ...]] = {
     PRESET_TECH: (SECTOR_TECH,),
     PRESET_HEALTHCARE: (SECTOR_HEALTHCARE,),
     PRESET_CYBER: (SECTOR_CYBER,),
+    PRESET_CHINA_TECH: (SECTOR_CHINA_TECH,),
+    PRESET_COUNTRY_ETFS: (SECTOR_COUNTRY_ETFS,),
 }
 
 KNOWN_TICKER_LABELS: dict[str, str] = {
     **TECH_TICKER_LABELS,
     **HEALTHCARE_TICKER_LABELS,
     **CYBER_TICKER_LABELS,
+    **CHINA_TECH_TICKER_LABELS,
+    **COUNTRY_ETF_TICKER_LABELS,
 }
 
 TICKER_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.^=-]{0,19}$")

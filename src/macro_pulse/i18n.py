@@ -60,6 +60,21 @@ TECH_KEYS: dict[str, str] = {
     "Palo Alto Networks": "tech.PANW",
     "CrowdStrike": "tech.CRWD",
     "Fortinet": "tech.FTNT",
+    "Tencent": "tech.0700HK",
+    "Alibaba": "tech.9988HK",
+    "Meituan": "tech.3690HK",
+    "Xiaomi": "tech.1810HK",
+    "BYD": "tech.1211HK",
+    "Baidu": "tech.9888HK",
+    "JD.com": "tech.9618HK",
+    "NetEase": "tech.9999HK",
+    "SMIC": "tech.0981HK",
+    "Kuaishou": "tech.1024HK",
+    "iShares MSCI Peru": "tech.EPU",
+    "iShares MSCI South Korea": "tech.EWY",
+    "Global X MSCI Colombia": "tech.COLO",
+    "iShares MSCI Taiwan": "tech.EWT",
+    "Global X MSCI Greece": "tech.GREK",
 }
 
 STRINGS: dict[Lang, dict[str, str]] = {
@@ -68,7 +83,18 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "description": (
             "Daily macro and AI stocks dashboard from the MacroMeina YouTube livestream."
         ),
-        "byline": "by MacroMeina",
+        "byline": "Built by MacroMeina · Developer",
+        "avatar_link": "MacroMeina on GitHub",
+        "about.title": "About MacroMeina",
+        "about.body": (
+            "MacroMeina hosts livestreams about AI, stocks, crypto, and the global macro economy. "
+            "She is the developer, author, and maintainer of macro-pulse."
+        ),
+        "about.links": "MacroMeina links",
+        "about.link.youtube": "YouTube @MacroMeina",
+        "about.link.youtube_cn": "YouTube @MacroMeinaCN",
+        "about.link.x": "X @MacroMeina",
+        "about.link.github": "GitHub @macromeina",
         "lede": "Daily macro & AI stocks dashboard from the MacroMeina YouTube livestream",
         "last_updated": "Last Updated",
         "et_suffix": "(ET)",
@@ -87,6 +113,17 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "sector.tech": "Tech & AI",
         "sector.healthcare": "Healthcare Leaders",
         "sector.cybersecurity": "Cybersecurity Leaders",
+        "sector.china-tech": "China Tech Leaders",
+        "sector.country-etfs": "Country ETFs",
+        "sector.china-tech.note": (
+            "Prices are in HKD. Hong Kong closes at 16:00 HKT (03:00 ET); "
+            "1D, 5D, 1M, and YTD use that session's daily bars. "
+            "Volume is shares, and Rel Vol is versus the name's own 20-day average."
+        ),
+        "sector.country-etfs.note": (
+            "US-listed country ETFs priced in USD. "
+            "The five best 3-year performers as of 2026-12-21."
+        ),
         "tech.note": (
             "Rel Vol is latest volume divided by the 20-day average. "
             "1.30x or higher is highlighted."
@@ -182,6 +219,21 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "tech.PANW": "Palo Alto Networks",
         "tech.CRWD": "CrowdStrike",
         "tech.FTNT": "Fortinet",
+        "tech.0700HK": "Tencent",
+        "tech.9988HK": "Alibaba",
+        "tech.3690HK": "Meituan",
+        "tech.1810HK": "Xiaomi",
+        "tech.1211HK": "BYD",
+        "tech.9888HK": "Baidu",
+        "tech.9618HK": "JD.com",
+        "tech.9999HK": "NetEase",
+        "tech.0981HK": "SMIC",
+        "tech.1024HK": "Kuaishou",
+        "tech.EPU": "iShares MSCI Peru",
+        "tech.EWY": "iShares MSCI South Korea",
+        "tech.COLO": "Global X MSCI Colombia",
+        "tech.EWT": "iShares MSCI Taiwan",
+        "tech.GREK": "Global X MSCI Greece",
         "channel.x": "X",
         "channel.instagram": "Instagram",
         "channel.more": "More",
@@ -220,6 +272,8 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "md.sector.tech": "Tech & AI Watchlist",
         "md.sector.healthcare": "Healthcare Leaders (Top 3)",
         "md.sector.cybersecurity": "Cybersecurity Leaders (Top 3)",
+        "md.sector.china-tech": "China Tech Leaders",
+        "md.sector.country-etfs": "Country ETFs",
         "md.th.asset": "Asset",
         "md.th.symbol": "Symbol",
         "md.th.last": "Last",
@@ -269,7 +323,8 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "md.highlights": "Comparison highlights",
         "highlights.note": (
             "Highlights use only fetched prints versus the prior reading. "
-            "Missing data is omitted."
+            "Gainers and losers are ranked by percent change, so a price in HKD "
+            "is not compared with a price in USD. Missing data is omitted."
         ),
         "highlight.gainer": "1-day gainer: {label} ({symbol}) {change}",
         "highlight.loser": "1-day loser: {label} ({symbol}) {change}",
@@ -279,27 +334,45 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "highlight.dxy": "DXY {change} vs prior reading",
         "watchlist.preset": "Watchlist preset",
         "watchlist.custom": "Custom tickers",
-        "watchlist.placeholder": "Add tickers, e.g. AMD, SMCI",
+        "watchlist.placeholder": "Add tickers, e.g. AMD, SMCI, 0700.HK",
         "watchlist.add": "Add",
         "watchlist.note": (
             "Custom tickers load from the public Yahoo Finance chart endpoint. "
-            "Invalid symbols are skipped."
+            "Invalid symbols are skipped. Non-USD listings keep their own currency."
         ),
         "watchlist.loading": "Loading custom tickers from Yahoo Finance…",
         "watchlist.invalid": "Invalid ticker: {symbol}",
         "watchlist.fetch_error": "Could not load {symbol} from Yahoo Finance.",
         "watchlist.limit": "Custom ticker limit reached.",
+        "watchlist.saved_local": "Saved only in your own browser.",
+        "watchlist.remove": "Remove",
+        "watchlist.remove_aria": "Remove {symbol}",
+        "watchlist.clear": "Clear all",
+        "watchlist.clear_aria": "Clear all custom tickers",
         "sector.custom": "Custom tickers",
         "preset.all": "All",
         "preset.tech-ai": "Tech & AI",
         "preset.healthcare": "Healthcare",
         "preset.cybersecurity": "Cybersecurity",
+        "preset.china-tech": "China Tech Leaders",
+        "preset.country-etfs": "Country ETFs",
         "md.sector.custom": "Custom tickers",
     },
     "zh": {
         "title": "Macro Pulse — MacroMeina 每日宏观仪表盘",
         "description": "MacroMeina YouTube 每日直播同款宏观与 AI 科技股看板。",
-        "byline": "MacroMeina 出品",
+        "byline": "开发者：MacroMeina",
+        "avatar_link": "MacroMeina 的 GitHub",
+        "about.title": "关于 MacroMeina",
+        "about.body": (
+            "MacroMeina 直播人工智能、股票、加密货币与全球宏观经济。"
+            "她是 macro-pulse 的开发者、作者与维护者。"
+        ),
+        "about.links": "MacroMeina 链接",
+        "about.link.youtube": "YouTube @MacroMeina",
+        "about.link.youtube_cn": "中文频道 @MacroMeinaCN",
+        "about.link.x": "X @MacroMeina",
+        "about.link.github": "GitHub @macromeina",
         "lede": "MacroMeina YouTube 每日直播同款宏观与 AI 科技股看板",
         "last_updated": "最近更新",
         "et_suffix": "（美东）",
@@ -318,6 +391,17 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "sector.tech": "热门 AI 与科技股",
         "sector.healthcare": "医疗健康头部股",
         "sector.cybersecurity": "网络安全头部股",
+        "sector.china-tech": "中国科技",
+        "sector.country-etfs": "国家 ETF",
+        "sector.china-tech.note": (
+            "价格为港元。港股 16:00（香港时间，美东 03:00）收盘；"
+            "1日、5日、1月和年初至今涨跌幅使用该交易日的日线。"
+            "成交量是股数，量比相对该股票自身的 20 日均量。"
+        ),
+        "sector.country-etfs.note": (
+            "在美国上市的国家 ETF，以美元计价。"
+            "这是截至 2026-12-21 的五只 3 年表现最好的国家 ETF。"
+        ),
         "tech.note": "量比 = 最新成交量 / 20 日均量。达到或超过 1.30x 时高亮显示。",
         "th.volume": "成交量",
         "th.rel_vol": "量比",
@@ -398,6 +482,21 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "tech.PANW": "帕洛阿尔托网络",
         "tech.CRWD": "众击",
         "tech.FTNT": "飞塔",
+        "tech.0700HK": "腾讯",
+        "tech.9988HK": "阿里巴巴",
+        "tech.3690HK": "美团",
+        "tech.1810HK": "小米",
+        "tech.1211HK": "比亚迪",
+        "tech.9888HK": "百度",
+        "tech.9618HK": "京东",
+        "tech.9999HK": "网易",
+        "tech.0981HK": "中芯国际",
+        "tech.1024HK": "快手",
+        "tech.EPU": "iShares MSCI 秘鲁",
+        "tech.EWY": "iShares MSCI 韩国",
+        "tech.COLO": "Global X MSCI 哥伦比亚",
+        "tech.EWT": "iShares MSCI 台湾",
+        "tech.GREK": "Global X MSCI 希腊",
         "channel.x": "X",
         "channel.instagram": "Instagram",
         "channel.more": "更多",
@@ -434,6 +533,8 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "md.sector.tech": "热门 AI 与科技股追踪",
         "md.sector.healthcare": "医疗健康头部股（前三）",
         "md.sector.cybersecurity": "网络安全头部股（前三）",
+        "md.sector.china-tech": "中国科技",
+        "md.sector.country-etfs": "国家 ETF",
         "md.th.asset": "资产",
         "md.th.symbol": "代码",
         "md.th.last": "最新",
@@ -476,7 +577,10 @@ STRINGS: dict[Lang, dict[str, str]] = {
         ),
         "section.highlights": "对比要点",
         "md.highlights": "对比要点",
-        "highlights.note": "要点仅使用已拉取数据，并与上一笔读数对比。缺失数据会省略。",
+        "highlights.note": (
+            "要点仅使用已拉取数据，并与上一笔读数对比。"
+            "涨跌幅按百分比排序，港元价格不会和美元价格直接比较。缺失数据会省略。"
+        ),
         "highlight.gainer": "1日涨幅居前：{label}（{symbol}）{change}",
         "highlight.loser": "1日跌幅居前：{label}（{symbol}）{change}",
         "highlight.rel_volume": "量比异常：{label}（{symbol}）{rel}",
@@ -485,18 +589,28 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "highlight.dxy": "DXY {change}，对比上一笔读数",
         "watchlist.preset": "观察名单预设",
         "watchlist.custom": "自定义代码",
-        "watchlist.placeholder": "添加代码，例如 AMD, SMCI",
+        "watchlist.placeholder": "添加代码，例如 AMD, SMCI, 0700.HK",
         "watchlist.add": "添加",
-        "watchlist.note": "自定义代码从公开的 Yahoo Finance 图表接口加载。无效代码会被跳过。",
+        "watchlist.note": (
+            "自定义代码从公开的 Yahoo Finance 图表接口加载。无效代码会被跳过。"
+            "非美元上市代码保留其交易货币。"
+        ),
         "watchlist.loading": "正在从 Yahoo Finance 加载自定义代码…",
         "watchlist.invalid": "无效代码：{symbol}",
         "watchlist.fetch_error": "无法从 Yahoo Finance 加载 {symbol}。",
         "watchlist.limit": "已达到自定义代码数量上限。",
+        "watchlist.saved_local": "只保存在你自己的浏览器里。",
+        "watchlist.remove": "移除",
+        "watchlist.remove_aria": "移除 {symbol}",
+        "watchlist.clear": "全部清除",
+        "watchlist.clear_aria": "清除全部自定义代码",
         "sector.custom": "自定义代码",
         "preset.all": "全部",
         "preset.tech-ai": "热门 AI 与科技股",
         "preset.healthcare": "医疗健康",
         "preset.cybersecurity": "网络安全",
+        "preset.china-tech": "中国科技",
+        "preset.country-etfs": "国家 ETF",
         "md.sector.custom": "自定义代码",
     },
 }

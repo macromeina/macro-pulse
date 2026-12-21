@@ -12,7 +12,7 @@ from macro_pulse import __version__
 from macro_pulse.brief import load_brief, resolve_timezone
 from macro_pulse.calendar import load_calendar
 from macro_pulse.constants import DEFAULT_CALENDAR_DAYS, DEFAULT_TZ
-from macro_pulse.html import render_brief_html
+from macro_pulse.html import publish_dashboard_avatar, render_brief_html
 from macro_pulse.http import build_async_client
 from macro_pulse.i18n import DEFAULT_LANG, normalize_lang, t
 from macro_pulse.liquidity import load_liquidity
@@ -78,10 +78,23 @@ CyberTickersOption = typer.Option(
     "--cyber-tickers",
     help="Comma-separated cybersecurity Yahoo symbols. Replaces defaults, or + to add.",
 )
+ChinaTickersOption = typer.Option(
+    None,
+    "--china-tickers",
+    help="Hong Kong China-tech Yahoo symbols. Replaces defaults, or prefix each with + to add.",
+)
+CountryEtfTickersOption = typer.Option(
+    None,
+    "--country-etf-tickers",
+    help="Country ETF Yahoo symbols. Replaces defaults, or prefix each with + to add.",
+)
 PresetOption = typer.Option(
     "all",
     "--preset",
-    help="Watchlist preset: all, tech-ai, healthcare, or cybersecurity.",
+    help=(
+        "Watchlist preset: all, tech-ai, healthcare, cybersecurity, "
+        "china-tech, or country-etfs."
+    ),
     case_sensitive=False,
 )
 WatchlistTickersOption = typer.Option(
@@ -248,6 +261,8 @@ def brief(
     tech_tickers: str | None = TechTickersOption,
     healthcare_tickers: str | None = HealthcareTickersOption,
     cyber_tickers: str | None = CyberTickersOption,
+    china_tickers: str | None = ChinaTickersOption,
+    country_etf_tickers: str | None = CountryEtfTickersOption,
     preset: str = PresetOption,
     watchlist_tickers: str | None = WatchlistTickersOption,
     lang: str = LangOption,
@@ -269,6 +284,8 @@ def brief(
             tech_tickers=tech_tickers,
             healthcare_tickers=healthcare_tickers,
             cyber_tickers=cyber_tickers,
+            china_tickers=china_tickers,
+            country_etf_tickers=country_etf_tickers,
             preset=resolved_preset,
             custom_tickers=watchlist_tickers,
             earnings_csv=earnings_csv,
@@ -284,6 +301,8 @@ def brief(
         output=output,
         html_text=render_brief_html(snapshot, resolved_lang) if resolved == "html" else None,
     )
+    if resolved == "html" and output is not None:
+        publish_dashboard_avatar(output.parent)
 
 
 @app.command()
@@ -294,6 +313,8 @@ def dashboard(
     tech_tickers: str | None = TechTickersOption,
     healthcare_tickers: str | None = HealthcareTickersOption,
     cyber_tickers: str | None = CyberTickersOption,
+    china_tickers: str | None = ChinaTickersOption,
+    country_etf_tickers: str | None = CountryEtfTickersOption,
     preset: str = PresetOption,
     watchlist_tickers: str | None = WatchlistTickersOption,
     lang: str = LangOption,
@@ -314,6 +335,8 @@ def dashboard(
             tech_tickers=tech_tickers,
             healthcare_tickers=healthcare_tickers,
             cyber_tickers=cyber_tickers,
+            china_tickers=china_tickers,
+            country_etf_tickers=country_etf_tickers,
             preset=resolved_preset,
             custom_tickers=watchlist_tickers,
             earnings_csv=earnings_csv,
@@ -333,6 +356,7 @@ def dashboard(
     calendar_payload = snapshot.calendar if snapshot.calendar is not None else {}
     (output / "calendar.json").write_text(render_json(calendar_payload), encoding="utf-8")
     (output / ".nojekyll").write_text("", encoding="utf-8")
+    publish_dashboard_avatar(output)
     typer.echo(f"Wrote dashboard to {output}")
 
 
@@ -341,6 +365,8 @@ def tech(
     tech_tickers: str | None = TechTickersOption,
     healthcare_tickers: str | None = HealthcareTickersOption,
     cyber_tickers: str | None = CyberTickersOption,
+    china_tickers: str | None = ChinaTickersOption,
+    country_etf_tickers: str | None = CountryEtfTickersOption,
     preset: str = PresetOption,
     tickers: str | None = TechCustomTickersOption,
     fmt: str = FormatOption,
@@ -357,6 +383,8 @@ def tech(
                 tickers=tech_tickers,
                 healthcare_tickers=healthcare_tickers,
                 cyber_tickers=cyber_tickers,
+                china_tickers=china_tickers,
+                country_etf_tickers=country_etf_tickers,
                 preset=resolved_preset,
                 custom_tickers=tickers,
             )
