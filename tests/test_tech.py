@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from datetime import date
 
@@ -14,9 +15,10 @@ from macro_pulse.calc import (
     resolve_currency,
 )
 from macro_pulse.cli import app
-from macro_pulse.tech import resolve_tech_tickers
+from macro_pulse.http import build_async_client
+from macro_pulse.tech import load_tech, resolve_tech_tickers
 from macro_pulse.yahoo import ChartSeries, PriceBar, compute_volume_stats, parse_yahoo_chart
-from tests.conftest import yahoo_chart_payload
+from tests.conftest import mock_all_upstreams, yahoo_chart_payload
 
 runner = CliRunner()
 
@@ -184,3 +186,18 @@ def test_cli_tech_formats(mocked_upstreams) -> None:
     assert [row["symbol"] for row in data["sectors"]["tech"]] == ["NVDA"]
     assert data["rows"][0]["rel_volume"] > 1.3
     assert [row["symbol"] for row in data["sectors"]["healthcare"]] == ["LLY", "UNH", "JNJ"]
+
+
+def test_load_tech_keeps_other_rows_when_one_symbol_fails(mocked_upstreams) -> None:
+    mocked_upstreams.reset()
+    mock_all_upstreams(mocked_upstreams, fail_ticker="AMD")
+
+    async def _run():
+        async with build_async_client() as client:
+            return await load_tech(client, tickers="NVDA,AMD")
+
+    snapshot = asyncio.run(_run())
+    by_symbol = {row.symbol: row for row in snapshot.rows}
+    assert by_symbol["NVDA"].price is not None
+    assert by_symbol["AMD"].price is None
+    assert any(item.source == "Yahoo:AMD" for item in snapshot.warnings)

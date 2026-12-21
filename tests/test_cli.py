@@ -145,3 +145,9 @@ def test_brief_partial_failure_does_not_crash(mocked_upstreams) -> None:
 def test_invalid_timezone() -> None:
     result = runner.invoke(app, ["brief", "--tz", "Not/AZone"])
     assert result.exit_code != 0
+
+
+def test_invalid_format_is_rejected(mocked_upstreams) -> None:
+    result = runner.invoke(app, ["markets", "--format", "xml"])
+    assert result.exit_code != 0
+    assert "format must be" in result.output

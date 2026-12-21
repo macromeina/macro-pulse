@@ -6,6 +6,8 @@ All notable changes to macro-pulse are documented here.
 
 ### Added
 
+- Post-deploy smoke check of the live Pages index, `brief.json`, `brief.md`, and `calendar.json`, with retries for transient network errors and propagation delay.
+- Execution-level tests for the dashboard EN / 中文 toggle, watchlist presets, and custom tickers loaded through `https://proxy.cors.dev/`.
 - GitHub issue templates, a pull request template, `CODE_OF_CONDUCT.md`, and `SECURITY.md`.
 - Dashboard header credit and avatar for MacroMeina, plus an About MacroMeina section in English and 中文. The README leads with the same avatar and names her as author and developer.
 - China Tech Leaders (中国科技) watchlist for Hong Kong listings, priced in HKD: `0700.HK`, `9988.HK`, `3690.HK`, `1810.HK`, `1211.HK`, `9888.HK`, `9618.HK`, `9999.HK`, `0981.HK`, `1024.HK`. Preset `china-tech` (aliases `china`, `hk`).
@@ -17,6 +19,10 @@ All notable changes to macro-pulse are documented here.
 ### Changed
 
 - Preset `all` now includes China Tech Leaders and Country ETFs after the original three groups. Tech & AI, Healthcare Leaders, and Cybersecurity Leaders, and their members, are unchanged. `all` is what `macro-pulse brief` and the GitHub Pages build fetch, so the new groups are baked into the static dashboard and the in-page preset control filters those rows. Each group stays in its own table or panel. Comparison highlights still rank by percent change and relative volume, capped at the same limits, so HKD prices are not compared with USD prices.
+
+### Changed
+
+- The Pages workflow builds the dashboard with one `macro-pulse dashboard` run, so the published files come from a single fetch. The weekday and Saturday schedule is unchanged.
 
 ### Fixed
 
