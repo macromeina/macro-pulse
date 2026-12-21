@@ -21,7 +21,7 @@
   var desiredTickers = [];
   var loadGeneration = 0;
 
-  function dict() {
+  function currentLang() {
     var lang = document.documentElement.lang === "zh-CN" ? "zh" : "en";
     try {
       var stored = window.localStorage.getItem("macro_pulse_lang");
@@ -30,6 +30,10 @@
     var params = new URLSearchParams(window.location.search);
     var q = params.get("lang");
     if (q === "zh" || q === "en") lang = q;
+    return lang;
+  }
+  function dict() {
+    var lang = currentLang();
     var strings = {
       en: {
         loading: "Loading custom tickers from Yahoo Finance…",
@@ -55,7 +59,30 @@
         rel: "Unusual relative volume: {label} ({symbol}) {rel}",
         yield: "{label} yield {change} vs prior reading",
         liquidity: "Fed net liquidity {change} vs prior reading",
-        dxy: "DXY {change} vs prior reading"
+        dxy: "DXY {change} vs prior reading",
+        popClose: "Close",
+        popSector: "Sector",
+        popIndustry: "Industry",
+        popMarketCap: "Market cap",
+        popRevenue: "Revenue",
+        popNetIncome: "Net income",
+        popMargin: "Profit margin",
+        popPe: "P/E",
+        popFundFamily: "Fund family",
+        popFundSize: "Fund size",
+        popExpense: "Expense ratio",
+        popUnavailable: "Unavailable",
+        popNoDescription: "No short description is included for this symbol.",
+        popNoFigures: "Fundamentals were not included for this symbol in this snapshot.",
+        popQuoteAsOf: "Market cap and P/E as of {time}.",
+        popQuoteMissing: "Yahoo did not provide an as-of time for the quote.",
+        popFundamentalsAsOf: "Revenue, net income, and profit margin are through the quarter ended {date}.",
+        popFundamentalsMissing: "Yahoo did not provide an as-of date for the reported fundamentals.",
+        popEtfAsOf: "Fund size is Yahoo's latest reported total assets. Yahoo did not provide a separate as-of date.",
+        popCurrencySplit: "Market cap is in {listing}. Revenue and net income are in {reporting}.",
+        popListingCurrencyMissing: "Yahoo did not provide the listing currency for market cap.",
+        popReportingCurrencyMissing: "Yahoo did not provide the reporting currency for revenue and net income.",
+        popSource: "Description is maintained in macro-pulse. Figures come from Yahoo Finance quoteSummary and are saved when the page is built."
       },
       zh: {
         loading: "正在从 Yahoo Finance 加载自定义代码…",
@@ -81,7 +108,30 @@
         rel: "量比异常：{label}（{symbol}）{rel}",
         yield: "{label} 收益率 {change}，对比上一笔读数",
         liquidity: "美联储净流动性 {change}，对比上一笔读数",
-        dxy: "DXY {change}，对比上一笔读数"
+        dxy: "DXY {change}，对比上一笔读数",
+        popClose: "关闭",
+        popSector: "行业板块",
+        popIndustry: "细分行业",
+        popMarketCap: "市值",
+        popRevenue: "营收",
+        popNetIncome: "净利润",
+        popMargin: "利润率",
+        popPe: "市盈率",
+        popFundFamily: "基金公司",
+        popFundSize: "基金规模",
+        popExpense: "费用率",
+        popUnavailable: "暂无",
+        popNoDescription: "这份快照没有收录该代码的简介。",
+        popNoFigures: "这份快照没有收录该代码的基本面数字。",
+        popQuoteAsOf: "市值和市盈率截至 {time}。",
+        popQuoteMissing: "Yahoo 没有提供行情的截止时间。",
+        popFundamentalsAsOf: "营收、净利润和利润率截至最近报告季度 {date}。",
+        popFundamentalsMissing: "Yahoo 没有提供财报数字的截止日期。",
+        popEtfAsOf: "基金规模是 Yahoo 最近报告的总资产。Yahoo 没有另行提供截止日期。",
+        popCurrencySplit: "市值以 {listing} 计价。营收和净利润以 {reporting} 计价。",
+        popListingCurrencyMissing: "Yahoo 没有提供市值使用的交易货币。",
+        popReportingCurrencyMissing: "Yahoo 没有提供营收和净利润使用的报告货币。",
+        popSource: "简介由 macro-pulse 维护。数字来自 Yahoo Finance quoteSummary，在生成页面时写入。"
       }
     };
     return strings[lang] || strings.en;
@@ -347,7 +397,8 @@
       change_1m_pct: pctChange(price, prior1m),
       change_ytd_pct: pctChange(price, priorYtd),
       volume: latestVol,
-      rel_volume: rel
+      rel_volume: rel,
+      quote_as_of: marketTime ? marketTime.toISOString() : null
     };
   }
   function renderCustomTable() {
@@ -357,6 +408,7 @@
     if (!customRows.length) {
       host.innerHTML = "";
       if (panel) panel.setAttribute("hidden", "hidden");
+      refreshCompanyPopover();
       return;
     }
     if (panel) panel.removeAttribute("hidden");
@@ -368,11 +420,15 @@
       var rel = row.rel_volume == null ? "" : String(row.rel_volume);
       var safeSymbol = escapeHtml(row.symbol);
       var safeLabel = escapeHtml(row.label);
+      var safeQuote = escapeHtml(row.quote_as_of || "");
       var removeLabel = escapeHtml(fill(copy.removeAria, { symbol: row.symbol }));
       return '<tr data-watch-row="1" data-sector="custom" data-symbol="' + safeSymbol +
         '" data-label="' + safeLabel + '" data-change-1d="' + change +
         '" data-rel-volume="' + rel + '">' +
-        '<td class="custom-asset">' + safeLabel +
+        '<td class="custom-asset"><button type="button" class="name-tip" data-symbol="' + safeSymbol +
+        '" data-quote-as-of="' + safeQuote +
+        '" aria-haspopup="dialog" aria-expanded="false" aria-controls="company-popover">' +
+        safeLabel + "</button>" +
         '<button type="button" class="row-remove" data-remove-ticker="' + safeSymbol +
         '" aria-label="' + removeLabel + '">' + escapeHtml(copy.remove) + "</button></td>" +
         "<td><code>" + safeSymbol + "</code></td>" +
@@ -391,6 +447,7 @@
       "</th><th>" + escapeHtml(copy.m1) + "</th><th>" + escapeHtml(copy.ytd) + "</th><th>" +
       escapeHtml(copy.volume) + "</th><th>" + escapeHtml(copy.relvol) +
       "</th></tr></thead><tbody>" + rows + "</tbody></table></div>";
+    refreshCompanyPopover();
   }
   function visibleRows() {
     var preset = normalizePreset((document.querySelector("[data-preset-select]") || {}).value) || "all";
@@ -478,7 +535,8 @@
       change_1m_pct: null,
       change_ytd_pct: null,
       volume: null,
-      rel_volume: null
+      rel_volume: null,
+      quote_as_of: null
     };
   }
   async function loadCustom(tickers) {
@@ -573,6 +631,7 @@
       renderCustomTable();
       syncClearButton();
       refreshHighlights();
+      refreshCompanyPopover();
     });
   }
   var customHost = document.querySelector("[data-custom-table]");
@@ -607,4 +666,281 @@
   } else {
     persistWatchlist(detectPreset(), []);
   }
+  var companyPop = null;
+  var companyBtn = null;
+  var companySymbol = "";
+  var companyPinned = false;
+  var companyHovering = false;
+  var companyHideTimer = null;
+
+  function formatCompact(value, currency) {
+    if (value == null || value === "" || isNaN(Number(value))) return null;
+    var n = Number(value);
+    var sign = n < 0 ? "-" : "";
+    var abs = Math.abs(n);
+    var scaled = abs;
+    var suffix = "";
+    if (abs >= 1e12) { scaled = abs / 1e12; suffix = "T"; }
+    else if (abs >= 1e9) { scaled = abs / 1e9; suffix = "B"; }
+    else if (abs >= 1e6) { scaled = abs / 1e6; suffix = "M"; }
+    var digits = suffix ? 2 : 2;
+    var text = sign + scaled.toLocaleString("en-US", {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits
+    });
+    return currency ? text + suffix + " " + currency : text + suffix;
+  }
+  function formatRatioPercent(value) {
+    if (value == null || value === "" || isNaN(Number(value))) return null;
+    return (Number(value) * 100).toFixed(2) + "%";
+  }
+  function formatMultiple(value) {
+    if (value == null || value === "" || isNaN(Number(value))) return null;
+    return Number(value).toFixed(2);
+  }
+  function formatQuoteTime(value) {
+    if (!value) return "";
+    var dt = new Date(value);
+    if (isNaN(dt.getTime())) return String(value);
+    return dt.toISOString().slice(0, 16).replace("T", " ") + " UTC";
+  }
+  function formatQuarterDay(value) {
+    if (!value) return "";
+    var text = String(value);
+    if (/^\d{4}-\d{2}-\d{2}/.test(text)) return text.slice(0, 10);
+    return formatQuoteTime(value).slice(0, 10);
+  }
+  function factValue(copy, formatted) {
+    return formatted == null || formatted === "" ? copy.popUnavailable : formatted;
+  }
+  function addFact(list, label, value) {
+    var dt = document.createElement("dt");
+    dt.textContent = label;
+    var dd = document.createElement("dd");
+    dd.textContent = value;
+    list.appendChild(dt);
+    list.appendChild(dd);
+  }
+  function profileFor(symbol) {
+    var profiles = cfg.profiles || {};
+    return profiles[symbol] || null;
+  }
+  function findNameButton(symbol) {
+    var buttons = document.querySelectorAll(".name-tip");
+    for (var i = 0; i < buttons.length; i++) {
+      if (buttons[i].getAttribute("data-symbol") === symbol) return buttons[i];
+    }
+    return null;
+  }
+  function renderCompanyPopover(button) {
+    if (!companyPop || !button) return;
+    var symbol = button.getAttribute("data-symbol") || "";
+    var profile = profileFor(symbol);
+    var copy = dict();
+    var lang = currentLang();
+    var title = document.getElementById("company-popover-title");
+    var name = (button.textContent || "").replace(/\s+/g, " ").trim();
+    if (title) {
+      title.textContent = name && name !== symbol ? name + " (" + symbol + ")" : symbol;
+    }
+    var closeBtn = companyPop.querySelector("[data-pop-close]");
+    if (closeBtn) closeBtn.setAttribute("aria-label", copy.popClose);
+    var desc = companyPop.querySelector("[data-pop-desc]");
+    var description = "";
+    if (profile) {
+      description = lang === "zh"
+        ? (profile.descriptionZh || profile.descriptionEn || "")
+        : (profile.descriptionEn || profile.descriptionZh || "");
+    }
+    if (desc) desc.textContent = description || copy.popNoDescription;
+    var facts = companyPop.querySelector("[data-pop-facts]");
+    if (facts) {
+      while (facts.firstChild) facts.removeChild(facts.firstChild);
+      var kind = profile && profile.kind ? profile.kind : "unknown";
+      if (kind === "equity") {
+        var sector = lang === "zh" && profile.sectorZh ? profile.sectorZh : profile.sector;
+        var industry = lang === "zh" && profile.industryZh ? profile.industryZh : profile.industry;
+        addFact(facts, copy.popSector, factValue(copy, sector));
+        addFact(facts, copy.popIndustry, factValue(copy, industry));
+        addFact(facts, copy.popMarketCap, factValue(copy, formatCompact(profile.marketCap, profile.priceCurrency)));
+        addFact(facts, copy.popRevenue, factValue(copy, formatCompact(profile.revenue, profile.financialCurrency)));
+        addFact(facts, copy.popNetIncome, factValue(copy, formatCompact(profile.netIncome, profile.financialCurrency)));
+        addFact(facts, copy.popMargin, factValue(copy, formatRatioPercent(profile.profitMargin)));
+        addFact(facts, copy.popPe, factValue(copy, formatMultiple(profile.trailingPe)));
+      } else if (kind === "etf") {
+        var assetsCurrency = profile.fundAssetsCurrency || profile.priceCurrency;
+        addFact(facts, copy.popFundFamily, factValue(copy, profile.fundFamily));
+        addFact(facts, copy.popFundSize, factValue(copy, formatCompact(profile.fundAssets, assetsCurrency)));
+        addFact(facts, copy.popExpense, factValue(copy, formatRatioPercent(profile.expenseRatio)));
+      }
+    }
+    var notes = [];
+    var kindName = profile && profile.kind ? profile.kind : "unknown";
+    if (!profile || kindName === "unknown") notes.push(copy.popNoFigures);
+    var quoteAsOf = button.getAttribute("data-quote-as-of") || (profile && profile.quoteAsOf) || "";
+    if (kindName === "equity" && profile) {
+      var hasQuoteFig = profile.marketCap != null || profile.trailingPe != null;
+      var hasReported = profile.revenue != null || profile.netIncome != null || profile.profitMargin != null;
+      if (hasQuoteFig && quoteAsOf) notes.push(fill(copy.popQuoteAsOf, { time: formatQuoteTime(quoteAsOf) }));
+      else if (hasQuoteFig) notes.push(copy.popQuoteMissing);
+      if (hasReported && profile.fundamentalsAsOf) {
+        notes.push(fill(copy.popFundamentalsAsOf, { date: formatQuarterDay(profile.fundamentalsAsOf) }));
+      } else if (hasReported) notes.push(copy.popFundamentalsMissing);
+      if (hasQuoteFig && !profile.priceCurrency) notes.push(copy.popListingCurrencyMissing);
+      if ((profile.revenue != null || profile.netIncome != null) && !profile.financialCurrency) {
+        notes.push(copy.popReportingCurrencyMissing);
+      }
+      if (profile.priceCurrency && profile.financialCurrency && profile.priceCurrency !== profile.financialCurrency &&
+          (profile.marketCap != null || profile.revenue != null || profile.netIncome != null)) {
+        notes.push(fill(copy.popCurrencySplit, {
+          listing: profile.priceCurrency,
+          reporting: profile.financialCurrency
+        }));
+      }
+    } else if (kindName === "etf" && profile && (profile.fundAssets != null || profile.expenseRatio != null)) {
+      notes.push(copy.popEtfAsOf);
+    }
+    notes.push(copy.popSource);
+    var note = companyPop.querySelector("[data-pop-note]");
+    if (note) note.textContent = notes.join(" ");
+  }
+  function placeCompanyPopover(button) {
+    if (!companyPop || !button) return;
+    var rect = button.getBoundingClientRect();
+    var margin = 8;
+    var gap = 8;
+    companyPop.style.maxHeight = "460px";
+    var width = companyPop.offsetWidth;
+    var left = rect.left;
+    if (left + width > window.innerWidth - margin) left = window.innerWidth - width - margin;
+    if (left < margin) left = margin;
+    var spaceBelow = Math.max(0, window.innerHeight - rect.bottom - gap);
+    var spaceAbove = Math.max(0, rect.top - gap);
+    var openBelow = spaceBelow >= spaceAbove;
+    var available = Math.min(460, openBelow ? spaceBelow : spaceAbove);
+    companyPop.style.maxHeight = Math.max(80, available) + "px";
+    var height = companyPop.offsetHeight;
+    var top = openBelow ? rect.bottom + gap : rect.top - height - gap;
+    companyPop.style.left = left + "px";
+    companyPop.style.top = top + "px";
+  }
+  function hideCompanyPopover() {
+    if (!companyPop) return;
+    companyPop.hidden = true;
+    if (companyBtn) companyBtn.setAttribute("aria-expanded", "false");
+    companyBtn = null;
+    companySymbol = "";
+    companyPinned = false;
+    companyHovering = false;
+  }
+  function showCompanyPopover(button, pin) {
+    if (!companyPop || !button) return;
+    var switched = companyBtn && companyBtn !== button;
+    if (switched) companyBtn.setAttribute("aria-expanded", "false");
+    if (pin) companyPinned = true;
+    else if (switched) companyPinned = false;
+    companyBtn = button;
+    companySymbol = button.getAttribute("data-symbol") || "";
+    var pre = button.getBoundingClientRect();
+    if (pre.top < 72 || window.innerHeight - pre.bottom < 240) {
+      try { button.scrollIntoView({ block: "center", inline: "nearest" }); }
+      catch (err) {}
+    }
+    renderCompanyPopover(button);
+    companyPop.hidden = false;
+    button.setAttribute("aria-expanded", "true");
+    placeCompanyPopover(button);
+  }
+  function scheduleHideCompanyPopover() {
+    clearTimeout(companyHideTimer);
+    companyHideTimer = setTimeout(function () {
+      if (companyPinned || companyHovering) return;
+      var active = document.activeElement;
+      if (active && active.closest && companyPop &&
+          (active.closest(".name-tip") === companyBtn || companyPop.contains(active))) return;
+      hideCompanyPopover();
+    }, 160);
+  }
+  function refreshCompanyPopover() {
+    if (!companyPop || companyPop.hidden || !companySymbol) return;
+    var button = findNameButton(companySymbol);
+    if (!button) {
+      hideCompanyPopover();
+      return;
+    }
+    companyBtn = button;
+    renderCompanyPopover(button);
+    placeCompanyPopover(button);
+  }
+  function initCompanyPopover() {
+    companyPop = document.getElementById("company-popover");
+    if (!companyPop || typeof document.addEventListener !== "function") return;
+    document.addEventListener("mouseover", function (event) {
+      var target = event.target;
+      if (!target || !target.closest) return;
+      if (target.closest("#company-popover")) {
+        companyHovering = true;
+        clearTimeout(companyHideTimer);
+        return;
+      }
+      var btn = target.closest(".name-tip");
+      if (!btn) return;
+      companyHovering = true;
+      clearTimeout(companyHideTimer);
+      if (companyBtn !== btn || companyPop.hidden) showCompanyPopover(btn, false);
+    });
+    document.addEventListener("mouseout", function (event) {
+      var target = event.target;
+      if (!target || !target.closest) return;
+      var fromBtn = target.closest(".name-tip");
+      var fromPop = target.closest("#company-popover");
+      if (!fromBtn && !fromPop) return;
+      var next = event.relatedTarget;
+      if (next && next.closest &&
+          (next.closest("#company-popover") || next.closest(".name-tip") === (fromBtn || companyBtn))) {
+        return;
+      }
+      companyHovering = false;
+      scheduleHideCompanyPopover();
+    });
+    document.addEventListener("focusin", function (event) {
+      var btn = event.target && event.target.closest && event.target.closest(".name-tip");
+      if (!btn) return;
+      showCompanyPopover(btn, false);
+    });
+    document.addEventListener("focusout", function (event) {
+      var next = event.relatedTarget;
+      if (next && next.closest && (next.closest(".name-tip") || next.closest("#company-popover"))) return;
+      scheduleHideCompanyPopover();
+    });
+    document.addEventListener("click", function (event) {
+      var target = event.target;
+      if (!target || !target.closest) return;
+      if (target.closest("[data-pop-close]")) {
+        event.preventDefault();
+        hideCompanyPopover();
+        return;
+      }
+      var btn = target.closest(".name-tip");
+      if (btn) {
+        event.preventDefault();
+        if (companyPinned && companyBtn === btn) hideCompanyPopover();
+        else showCompanyPopover(btn, true);
+        return;
+      }
+      if (target.closest("#company-popover")) return;
+      if (companyPinned) hideCompanyPopover();
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key !== "Escape" || !companyPop || companyPop.hidden) return;
+      hideCompanyPopover();
+    });
+    window.addEventListener("resize", function () {
+      if (companyPop && !companyPop.hidden && companyBtn) placeCompanyPopover(companyBtn);
+    });
+    window.addEventListener("scroll", function () {
+      if (companyPop && !companyPop.hidden && companyBtn) placeCompanyPopover(companyBtn);
+    }, true);
+  }
+  initCompanyPopover();
 })();
