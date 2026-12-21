@@ -16,8 +16,16 @@ from macro_pulse.calc import (
 )
 from macro_pulse.constants import (
     MAX_CUSTOM_TICKERS,
+    PRESET_ALL,
+    PRESET_CHINA_TECH,
+    PRESET_COUNTRY_ETFS,
+    PRESET_CYBER,
+    PRESET_HEALTHCARE,
     PRESET_STORAGE_KEY,
+    PRESET_TECH,
     REL_VOLUME_HOT,
+    SECTOR_CHINA_TECH,
+    SECTOR_COUNTRY_ETFS,
     SECTOR_ORDER,
     TICKERS_STORAGE_KEY,
     YAHOO_CHART_URL,
@@ -701,10 +709,12 @@ def _highlights_section(brief: MorningBrief, lang: Lang) -> str:
 def _watchlist_controls(lang: Lang) -> str:
     options = []
     for value, key in (
-        ("all", "preset.all"),
-        ("tech-ai", "preset.tech-ai"),
-        ("healthcare", "preset.healthcare"),
-        ("cybersecurity", "preset.cybersecurity"),
+        (PRESET_ALL, "preset.all"),
+        (PRESET_TECH, "preset.tech-ai"),
+        (PRESET_HEALTHCARE, "preset.healthcare"),
+        (PRESET_CYBER, "preset.cybersecurity"),
+        (PRESET_CHINA_TECH, "preset.china-tech"),
+        (PRESET_COUNTRY_ETFS, "preset.country-etfs"),
     ):
         options.append(
             f'<option value="{_e(value)}"{_i18n_attr(key)}>{_e(t(lang, key))}</option>'
@@ -729,6 +739,12 @@ def _watchlist_controls(lang: Lang) -> str:
     )
 
 
+_SECTOR_NOTE_KEYS = {
+    SECTOR_CHINA_TECH: "sector.china-tech.note",
+    SECTOR_COUNTRY_ETFS: "sector.country-etfs.note",
+}
+
+
 def _tech_section(brief: MorningBrief, lang: Lang) -> str:
     grouped = brief.tech.sectors or group_rows_by_sector(brief.tech.rows)
     tabs = [
@@ -743,9 +759,14 @@ def _tech_section(brief: MorningBrief, lang: Lang) -> str:
             f'<button type="button" class="sector-tab" data-sector-tab="{_e(sector)}"'
             f'{_i18n_attr(key)}>{_e(t(lang, key))}</button>'
         )
+        note_key = _SECTOR_NOTE_KEYS.get(sector)
+        note = ""
+        if note_key:
+            note = f'<p class="note"{_i18n_attr(note_key)}>{_e(t(lang, note_key))}</p>'
         panels.append(
             f'<div class="sector-panel" data-sector-panel="{_e(sector)}">'
             f'<h3{_i18n_attr(key)}>{_e(t(lang, key))}</h3>'
+            f"{note}"
             f"{_tech_table(rows, lang)}"
             "</div>"
         )

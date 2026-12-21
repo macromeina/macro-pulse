@@ -78,10 +78,23 @@ CyberTickersOption = typer.Option(
     "--cyber-tickers",
     help="Comma-separated cybersecurity Yahoo symbols. Replaces defaults, or + to add.",
 )
+ChinaTickersOption = typer.Option(
+    None,
+    "--china-tickers",
+    help="Hong Kong China-tech Yahoo symbols. Replaces defaults, or prefix each with + to add.",
+)
+CountryEtfTickersOption = typer.Option(
+    None,
+    "--country-etf-tickers",
+    help="Country ETF Yahoo symbols. Replaces defaults, or prefix each with + to add.",
+)
 PresetOption = typer.Option(
     "all",
     "--preset",
-    help="Watchlist preset: all, tech-ai, healthcare, or cybersecurity.",
+    help=(
+        "Watchlist preset: all, tech-ai, healthcare, cybersecurity, "
+        "china-tech, or country-etfs."
+    ),
     case_sensitive=False,
 )
 WatchlistTickersOption = typer.Option(
@@ -248,6 +261,8 @@ def brief(
     tech_tickers: str | None = TechTickersOption,
     healthcare_tickers: str | None = HealthcareTickersOption,
     cyber_tickers: str | None = CyberTickersOption,
+    china_tickers: str | None = ChinaTickersOption,
+    country_etf_tickers: str | None = CountryEtfTickersOption,
     preset: str = PresetOption,
     watchlist_tickers: str | None = WatchlistTickersOption,
     lang: str = LangOption,
@@ -269,6 +284,8 @@ def brief(
             tech_tickers=tech_tickers,
             healthcare_tickers=healthcare_tickers,
             cyber_tickers=cyber_tickers,
+            china_tickers=china_tickers,
+            country_etf_tickers=country_etf_tickers,
             preset=resolved_preset,
             custom_tickers=watchlist_tickers,
             earnings_csv=earnings_csv,
@@ -294,6 +311,8 @@ def dashboard(
     tech_tickers: str | None = TechTickersOption,
     healthcare_tickers: str | None = HealthcareTickersOption,
     cyber_tickers: str | None = CyberTickersOption,
+    china_tickers: str | None = ChinaTickersOption,
+    country_etf_tickers: str | None = CountryEtfTickersOption,
     preset: str = PresetOption,
     watchlist_tickers: str | None = WatchlistTickersOption,
     lang: str = LangOption,
@@ -314,6 +333,8 @@ def dashboard(
             tech_tickers=tech_tickers,
             healthcare_tickers=healthcare_tickers,
             cyber_tickers=cyber_tickers,
+            china_tickers=china_tickers,
+            country_etf_tickers=country_etf_tickers,
             preset=resolved_preset,
             custom_tickers=watchlist_tickers,
             earnings_csv=earnings_csv,
@@ -341,6 +362,8 @@ def tech(
     tech_tickers: str | None = TechTickersOption,
     healthcare_tickers: str | None = HealthcareTickersOption,
     cyber_tickers: str | None = CyberTickersOption,
+    china_tickers: str | None = ChinaTickersOption,
+    country_etf_tickers: str | None = CountryEtfTickersOption,
     preset: str = PresetOption,
     tickers: str | None = TechCustomTickersOption,
     fmt: str = FormatOption,
@@ -357,6 +380,8 @@ def tech(
                 tickers=tech_tickers,
                 healthcare_tickers=healthcare_tickers,
                 cyber_tickers=cyber_tickers,
+                china_tickers=china_tickers,
+                country_etf_tickers=country_etf_tickers,
                 preset=resolved_preset,
                 custom_tickers=tickers,
             )

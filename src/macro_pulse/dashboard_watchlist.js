@@ -5,13 +5,17 @@
     "all": "all",
     "tech-ai": "tech",
     "healthcare": "healthcare",
-    "cybersecurity": "cybersecurity"
+    "cybersecurity": "cybersecurity",
+    "china-tech": "china-tech",
+    "country-etfs": "country-etfs"
   };
   var SECTOR_TO_PRESET = {
     "all": "all",
     "tech": "tech-ai",
     "healthcare": "healthcare",
-    "cybersecurity": "cybersecurity"
+    "cybersecurity": "cybersecurity",
+    "china-tech": "china-tech",
+    "country-etfs": "country-etfs"
   };
   var customRows = [];
 
@@ -30,7 +34,7 @@
         invalid: "Invalid ticker: {symbol}",
         fetch_error: "Could not load {symbol} from Yahoo Finance.",
         limit: "Custom ticker limit reached.",
-        note: "Custom tickers load from the public Yahoo Finance chart endpoint. Invalid symbols are skipped.",
+        note: "Custom tickers load from the public Yahoo Finance chart endpoint. Invalid symbols are skipped. Non-USD listings keep their own currency.",
         asset: "Asset",
         symbol: "Symbol",
         last: "Last",
@@ -52,7 +56,7 @@
         invalid: "无效代码：{symbol}",
         fetch_error: "无法从 Yahoo Finance 加载 {symbol}。",
         limit: "已达到自定义代码数量上限。",
-        note: "自定义代码从公开的 Yahoo Finance 图表接口加载。无效代码会被跳过。",
+        note: "自定义代码从公开的 Yahoo Finance 图表接口加载。无效代码会被跳过。非美元上市代码保留其交易货币。",
         asset: "资产",
         symbol: "代码",
         last: "最新",
@@ -83,6 +87,15 @@
     if (token === "tech" || token === "tech-ai" || token === "ai") return "tech-ai";
     if (token === "healthcare" || token === "health") return "healthcare";
     if (token === "cyber" || token === "cybersecurity") return "cybersecurity";
+    if (token === "china" || token === "china-tech" || token === "hk" || token === "hk-tech") {
+      return "china-tech";
+    }
+    if (
+      token === "country-etfs" || token === "country-etf" || token === "etf" ||
+      token === "etfs" || token === "countries"
+    ) {
+      return "country-etfs";
+    }
     if (token === "all") return "all";
     return null;
   }
@@ -181,17 +194,29 @@
     if (mag >= 1e3) return (n / 1e3).toFixed(1) + "K";
     return n.toFixed(0);
   }
+  function listingCurrency(currency, symbol) {
+    var cur = (currency || "").toUpperCase();
+    if (cur) return cur;
+    var sym = String(symbol || "").toUpperCase();
+    if (sym.slice(-2) === ".T") return "JPY";
+    if (sym.slice(-3) === ".KS") return "KRW";
+    if (sym.slice(-3) === ".HK") return "HKD";
+    return "USD";
+  }
+  function formatPlain(price) {
+    return Number(price).toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+  }
   function formatPrice(price, currency, symbol) {
     if (price == null || isNaN(price)) return "N/A";
-    var cur = (currency || "").toUpperCase();
-    if (!cur) {
-      if (String(symbol).slice(-2) === ".T") cur = "JPY";
-      else if (String(symbol).slice(-3) === ".KS") cur = "KRW";
-      else cur = "USD";
-    }
+    var cur = listingCurrency(currency, symbol);
     if (cur === "JPY") return "¥" + Math.round(price).toLocaleString("en-US") + " JPY";
     if (cur === "KRW") return "₩" + Math.round(price).toLocaleString("en-US") + " KRW";
-    return Number(price).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    if (cur === "HKD") return "HK$" + formatPlain(price) + " HKD";
+    if (cur !== "USD") return formatPlain(price) + " " + cur;
+    return formatPlain(price);
   }
   function deltaClass(value) {
     if (value == null || value === 0) return "flat";
@@ -263,7 +288,7 @@
       avg = sample.reduce(function (a, b) { return a + b; }, 0) / 20;
       if (latestVol != null && avg) rel = Math.round((latestVol / avg) * 10000) / 10000;
     }
-    var currency = meta.currency ? String(meta.currency).toUpperCase() : null;
+    var currency = listingCurrency(meta.currency, symbol);
     return {
       symbol: symbol,
       label: meta.shortName || meta.longName || symbol,

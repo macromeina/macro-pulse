@@ -151,22 +151,65 @@ CYBER_TICKERS: list[tuple[str, str]] = [
 ]
 CYBER_TICKER_LABELS: dict[str, str] = {symbol: label for symbol, label in CYBER_TICKERS}
 
+# Hong Kong listings. Yahoo rejects the unpadded form (700.HK); keep the leading zero.
+# Prices are HKD. The cash session closes 16:00 Asia/Hong_Kong (03:00 ET).
+CHINA_TECH_TICKERS: list[tuple[str, str]] = [
+    ("0700.HK", "Tencent"),
+    ("9988.HK", "Alibaba"),
+    ("3690.HK", "Meituan"),
+    ("1810.HK", "Xiaomi"),
+    ("1211.HK", "BYD"),
+    ("9888.HK", "Baidu"),
+    ("9618.HK", "JD.com"),
+    ("9999.HK", "NetEase"),
+    ("0981.HK", "SMIC"),
+    ("1024.HK", "Kuaishou"),
+]
+CHINA_TECH_TICKER_LABELS: dict[str, str] = {
+    symbol: label for symbol, label in CHINA_TECH_TICKERS
+}
+
+# US-listed single-country ETFs, priced in USD. The five best 3-year performers
+# as of 2026-12-21, in the approved order.
+COUNTRY_ETF_TICKERS: list[tuple[str, str]] = [
+    ("EPU", "iShares MSCI Peru"),
+    ("EWY", "iShares MSCI South Korea"),
+    ("COLO", "Global X MSCI Colombia"),
+    ("EWT", "iShares MSCI Taiwan"),
+    ("GREK", "Global X MSCI Greece"),
+]
+COUNTRY_ETF_TICKER_LABELS: dict[str, str] = {
+    symbol: label for symbol, label in COUNTRY_ETF_TICKERS
+}
+
 SECTOR_TECH = "tech"
 SECTOR_HEALTHCARE = "healthcare"
 SECTOR_CYBER = "cybersecurity"
+SECTOR_CHINA_TECH = "china-tech"
+SECTOR_COUNTRY_ETFS = "country-etfs"
 SECTOR_CUSTOM = "custom"
-SECTOR_ORDER: tuple[str, ...] = (SECTOR_TECH, SECTOR_HEALTHCARE, SECTOR_CYBER)
+SECTOR_ORDER: tuple[str, ...] = (
+    SECTOR_TECH,
+    SECTOR_HEALTHCARE,
+    SECTOR_CYBER,
+    SECTOR_CHINA_TECH,
+    SECTOR_COUNTRY_ETFS,
+)
 SECTOR_DISPLAY_ORDER: tuple[str, ...] = (*SECTOR_ORDER, SECTOR_CUSTOM)
 
 PRESET_ALL = "all"
 PRESET_TECH = "tech-ai"
 PRESET_HEALTHCARE = "healthcare"
 PRESET_CYBER = "cybersecurity"
+PRESET_CHINA_TECH = "china-tech"
+PRESET_COUNTRY_ETFS = "country-etfs"
 WATCHLIST_PRESETS: tuple[str, ...] = (
     PRESET_ALL,
     PRESET_TECH,
     PRESET_HEALTHCARE,
     PRESET_CYBER,
+    PRESET_CHINA_TECH,
+    PRESET_COUNTRY_ETFS,
 )
 
 REL_VOLUME_WINDOW = 20

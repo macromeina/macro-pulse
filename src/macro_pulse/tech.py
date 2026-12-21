@@ -7,11 +7,17 @@ import asyncio
 import httpx
 
 from macro_pulse.constants import (
+    CHINA_TECH_TICKER_LABELS,
+    CHINA_TECH_TICKERS,
+    COUNTRY_ETF_TICKER_LABELS,
+    COUNTRY_ETF_TICKERS,
     CYBER_TICKER_LABELS,
     CYBER_TICKERS,
     HEALTHCARE_TICKER_LABELS,
     HEALTHCARE_TICKERS,
     REL_VOLUME_WINDOW,
+    SECTOR_CHINA_TECH,
+    SECTOR_COUNTRY_ETFS,
     SECTOR_CUSTOM,
     SECTOR_CYBER,
     SECTOR_DISPLAY_ORDER,
@@ -35,6 +41,8 @@ SECTOR_DEFAULTS: dict[str, tuple[list[tuple[str, str]], dict[str, str]]] = {
     SECTOR_TECH: (TECH_TICKERS, TECH_TICKER_LABELS),
     SECTOR_HEALTHCARE: (HEALTHCARE_TICKERS, HEALTHCARE_TICKER_LABELS),
     SECTOR_CYBER: (CYBER_TICKERS, CYBER_TICKER_LABELS),
+    SECTOR_CHINA_TECH: (CHINA_TECH_TICKERS, CHINA_TECH_TICKER_LABELS),
+    SECTOR_COUNTRY_ETFS: (COUNTRY_ETF_TICKERS, COUNTRY_ETF_TICKER_LABELS),
 }
 
 
@@ -62,6 +70,8 @@ async def load_tech(
     cyber_tickers: str | None = None,
     preset: str | None = None,
     custom_tickers: str | None = None,
+    china_tickers: str | None = None,
+    country_etf_tickers: str | None = None,
 ) -> TechSnapshot:
     resolved_preset = normalize_preset(preset)
     watchlist: list[tuple[str, str, str]] = []
@@ -70,6 +80,8 @@ async def load_tech(
         SECTOR_TECH: tickers,
         SECTOR_HEALTHCARE: healthcare_tickers,
         SECTOR_CYBER: cyber_tickers,
+        SECTOR_CHINA_TECH: china_tickers,
+        SECTOR_COUNTRY_ETFS: country_etf_tickers,
     }
     for sector in sectors_for_preset(resolved_preset):
         for symbol, label in resolve_sector_tickers(sector, overrides[sector]):

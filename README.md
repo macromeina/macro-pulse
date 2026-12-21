@@ -18,7 +18,7 @@ Open the auto-updating brief in any browser:
 
 The page is a self-contained HTML dashboard (inline CSS + SVG yield curve, no CDN). A built-in **EN / 中文** switcher in the header updates every label instantly, with no reload. Share [`?lang=zh`](https://macromeina.github.io/macro-pulse/?lang=zh) with the Chinese livestream audience and [`?lang=en`](https://macromeina.github.io/macro-pulse/?lang=en) (or the base URL) with the English audience. The choice is also remembered in the browser.
 
-The header includes a compact YouTube creator strip for [YouTube @MacroMeina](https://www.youtube.com/@MacroMeina) and [中文频道 @MacroMeinaCN](https://www.youtube.com/@MacroMeinaCN). English leads with `@MacroMeina`; 中文 leads with `@MacroMeinaCN`. The dashboard also tracks sector watchlists — **Tech & AI**, **Healthcare Leaders**, and **Cybersecurity Leaders** — with last price, returns, volume, and relative volume. A preset selector switches All / Tech & AI / Healthcare / Cybersecurity, and a custom ticker box adds extra Yahoo symbols. Those choices are remembered in the browser and can be shared with [`?preset=healthcare&tickers=AMD,SMCI`](https://macromeina.github.io/macro-pulse/?preset=healthcare&tickers=AMD,SMCI). Custom tickers fetch the same public Yahoo Finance chart endpoint used by the CLI; invalid symbols are skipped. Yahoo’s chart endpoint does not send browser CORS headers, so the dashboard retries that same Yahoo URL through a public CORS bridge when a direct browser read is blocked. A **Comparison highlights** section lists watchlist 1-day gainers and losers, unusual relative volume, and notable yield, net liquidity, and DXY moves versus the prior reading when those prints exist. A bilingual **Upcoming Macro & Earnings Calendar / 本周宏观与财报日历** lists the next seven days of official macro releases and company-confirmed earnings in ET.
+The header includes a compact YouTube creator strip for [YouTube @MacroMeina](https://www.youtube.com/@MacroMeina) and [中文频道 @MacroMeinaCN](https://www.youtube.com/@MacroMeinaCN). English leads with `@MacroMeina`; 中文 leads with `@MacroMeinaCN`. The dashboard also tracks sector watchlists — **Tech & AI**, **Healthcare Leaders**, **Cybersecurity Leaders**, **China Tech Leaders** (Hong Kong, HKD), and **Country ETFs** (US-listed, USD) — with last price, returns, volume, and relative volume. A preset selector switches All / Tech & AI / Healthcare / Cybersecurity / China Tech Leaders / Country ETFs. **All** includes every group, each in its own panel; that is also what the GitHub Pages build bakes in, so the in-page selector can filter those rows without another fetch. Narrower views are shareable, for example [`?preset=china-tech`](https://macromeina.github.io/macro-pulse/?preset=china-tech) and [`?preset=country-etfs`](https://macromeina.github.io/macro-pulse/?preset=country-etfs). A custom ticker box adds extra Yahoo symbols. Those choices are remembered in the browser and can be shared with [`?preset=healthcare&tickers=AMD,SMCI`](https://macromeina.github.io/macro-pulse/?preset=healthcare&tickers=AMD,SMCI). Custom tickers fetch the same public Yahoo Finance chart endpoint used by the CLI; invalid symbols are skipped. Yahoo’s chart endpoint does not send browser CORS headers, so the dashboard reads that same Yahoo URL through the public CORS bridge at `https://proxy.cors.dev/` when a direct browser read is blocked. A **Comparison highlights** section lists watchlist 1-day gainers and losers (ranked by percent, so an HKD price is not compared with a USD price), unusual relative volume, and notable yield, net liquidity, and DXY moves versus the prior reading when those prints exist. A bilingual **Upcoming Macro & Earnings Calendar / 本周宏观与财报日历** lists the next seven days of official macro releases and company-confirmed earnings in ET.
 
 GitHub Actions rebuilds it on pushes to `main`, twice on weekdays, once on Saturday, and whenever you click **Run workflow**.
 
@@ -41,7 +41,7 @@ Raw files published next to the dashboard:
 
 ## 中文摘要
 
-`macro-pulse` 是 Meina Zhou 为 MacroMeina 每日直播准备的开源命令行工具。默认无需 API key，即可拉取美债收益率曲线、美联储净流动性（`WALCL - WTREGEN - RRPONTSYD`）以及美元、黄金、比特币、标普、纳指和 VIX 等跨资产行情，并生成适合直播提纲、Notion 或 Substack 的 Markdown 早报。直播观众也可以直接打开网页仪表盘查看最新早报。仪表盘右上角提供 **EN / 中文** 切换；中文频道可分享 [https://macromeina.github.io/macro-pulse/?lang=zh](https://macromeina.github.io/macro-pulse/?lang=zh)。页面同时提供 YouTube 频道入口、热门 AI 与科技股追踪、观察名单预设与自定义代码，以及对比要点和本周宏观与财报日历（默认美东时间）。可用 `?preset=healthcare&tickers=AMD,SMCI` 分享当前观察名单。
+`macro-pulse` 是 Meina Zhou 为 MacroMeina 每日直播准备的开源命令行工具。默认无需 API key，即可拉取美债收益率曲线、美联储净流动性（`WALCL - WTREGEN - RRPONTSYD`）以及美元、黄金、比特币、标普、纳指和 VIX 等跨资产行情，并生成适合直播提纲、Notion 或 Substack 的 Markdown 早报。直播观众也可以直接打开网页仪表盘查看最新早报。仪表盘右上角提供 **EN / 中文** 切换；中文频道可分享 [https://macromeina.github.io/macro-pulse/?lang=zh](https://macromeina.github.io/macro-pulse/?lang=zh)。页面同时提供 YouTube 频道入口、热门 AI 与科技股追踪、中国科技（港股，港元）、国家 ETF（美国上市，美元）、观察名单预设与自定义代码，以及对比要点和本周宏观与财报日历（默认美东时间）。预设 **全部** 包含以上每一组，各组单独成表。可用 [`?preset=china-tech`](https://macromeina.github.io/macro-pulse/?preset=china-tech)、[`?preset=country-etfs`](https://macromeina.github.io/macro-pulse/?preset=country-etfs) 或 `?preset=healthcare&tickers=AMD,SMCI` 分享当前观察名单。对比要点按百分比排序，不会把港元价格和美元价格直接比较。
 
 ## Quickstart
 
@@ -81,12 +81,14 @@ Useful flags:
 | `--tickers AAPL,MSFT` | `markets`, `brief`, `dashboard` | Replace the default cross-asset watchlist |
 | `--tickers +CL=F,+SI=F` | `markets`, `brief`, `dashboard` | Add tickers to the default cross-asset watchlist |
 | `--tickers AMD,SMCI` | `tech` | Add custom Yahoo symbols to the selected sector preset |
-| `--preset all\|tech-ai\|healthcare\|cybersecurity` | `tech`, `brief`, `dashboard` | Choose a sector watchlist preset (default `all`) |
+| `--preset all\|tech-ai\|healthcare\|cybersecurity\|china-tech\|country-etfs` | `tech`, `brief`, `dashboard` | Choose a watchlist preset (default `all`, every group) |
 | `--watchlist-tickers AMD,SMCI` | `brief`, `dashboard` | Add custom Yahoo symbols to the sector watchlist |
 | `--tech-tickers NVDA,AMD` | `tech`, `brief`, `dashboard` | Replace the default tech/AI watchlist |
 | `--tech-tickers +SNOW` | `tech`, `brief`, `dashboard` | Add tickers to the default tech/AI watchlist |
 | `--healthcare-tickers LLY,UNH` | `tech`, `brief`, `dashboard` | Replace the default healthcare leaders |
 | `--cyber-tickers PANW,CRWD` | `tech`, `brief`, `dashboard` | Replace the default cybersecurity leaders |
+| `--china-tickers 0700.HK,9988.HK` | `tech`, `brief`, `dashboard` | Replace the default China Tech Leaders (Hong Kong, HKD) |
+| `--country-etf-tickers EPU,EWY` | `tech`, `brief`, `dashboard` | Replace the default country ETFs |
 | `--lang en\|zh` | `brief`, `tech`, `calendar`, `dashboard` | Default language for HTML/Markdown (`en`). The HTML dashboard still includes the EN / 中文 toggle |
 
 Examples:
@@ -97,7 +99,10 @@ macro-pulse liquidity --format json
 macro-pulse markets --tickers +CL=F
 macro-pulse tech --format markdown
 macro-pulse tech --preset healthcare --tickers AMD,SMCI
+macro-pulse tech --preset china-tech
+macro-pulse tech --preset country-etfs
 macro-pulse brief --preset tech-ai --watchlist-tickers SMCI
+macro-pulse brief --china-tickers 0700.HK,9988.HK
 macro-pulse brief --tech-tickers +SNOW
 macro-pulse brief --format markdown --output notes/morning-brief.md
 macro-pulse brief --format html --output index.html
@@ -269,9 +274,36 @@ Cybersecurity Leaders (Top 3):
 | `CRWD` | CrowdStrike |
 | `FTNT` | Fortinet |
 
-Volume is formatted like `182.4M`. **Rel Vol / 量比** is latest volume divided by the 20-day average volume. Readings at or above `1.30x` are highlighted.
+China Tech Leaders (Hong Kong, HKD). Yahoo symbols keep the leading zero (`0700.HK`, not `700.HK`):
 
-Non-USD listings keep their Yahoo `meta.currency` (falling back to `JPY` for `.T` and `KRW` for `.KS`). Prices render as `¥9,420 JPY` or `₩185,000 KRW` with 0 decimal places, while USD prices keep 2 decimal places.
+| Symbol | Name |
+| --- | --- |
+| `0700.HK` | Tencent (腾讯) |
+| `9988.HK` | Alibaba (阿里巴巴) |
+| `3690.HK` | Meituan (美团) |
+| `1810.HK` | Xiaomi (小米) |
+| `1211.HK` | BYD (比亚迪) |
+| `9888.HK` | Baidu (百度) |
+| `9618.HK` | JD.com (京东) |
+| `9999.HK` | NetEase (网易) |
+| `0981.HK` | SMIC (中芯国际) |
+| `1024.HK` | Kuaishou (快手) |
+
+Country ETFs (US-listed, USD). The five best 3-year performers as of 2026-12-21:
+
+| Symbol | Name |
+| --- | --- |
+| `EPU` | iShares MSCI Peru |
+| `EWY` | iShares MSCI South Korea |
+| `COLO` | Global X MSCI Colombia |
+| `EWT` | iShares MSCI Taiwan |
+| `GREK` | Global X MSCI Greece |
+
+Volume is formatted like `182.4M` and is share volume on that listing, not a USD notional. **Rel Vol / 量比** is latest volume divided by the name's own 20-day average volume, so it stays comparable across HKD and USD names. Readings at or above `1.30x` are highlighted.
+
+Non-USD listings keep their Yahoo `meta.currency` (falling back to `JPY` for `.T`, `KRW` for `.KS`, and `HKD` for `.HK`). Prices render as `¥9,420 JPY` or `₩185,000 KRW` with 0 decimal places, and as `HK$349.40 HKD` with 2 decimal places. USD prices keep 2 decimal places and no currency suffix. Any other non-USD currency is shown as a code after the price, so a bare number is only used for USD.
+
+Hong Kong's cash session closes at 16:00 HKT (03:00 ET). Daily bars for `.HK` names are that session (Yahoo stamps the bar at 09:30 HKT), and 1D / 5D / 1M / YTD use those bars. The same date handling already used for `9984.T` and `000660.KS` applies: the UTC calendar date of the bar matches the local session, so returns are not shifted onto the US close.
 
 Returns:
 
@@ -282,11 +314,11 @@ Returns:
 
 If one series or ticker fails, the brief still prints. The missing field shows `N/A` and a warning names the source.
 
-The morning brief also prints **Comparison highlights** when the fetched data supports them: the largest 1-day watchlist gainers and losers, relative volume at or above `1.30x`, and notable changes in 2Y/10Y/30Y yields, Fed net liquidity, and DXY versus the prior reading. If a print is missing, that highlight is omitted.
+The morning brief also prints **Comparison highlights** when the fetched data supports them: the largest 1-day watchlist gainers and losers, relative volume at or above `1.30x`, and notable changes in 2Y/10Y/30Y yields, Fed net liquidity, and DXY versus the prior reading. Gainers and losers are ranked by percent change inside the selected preset, capped at three names each, so a higher HKD price does not outrank a larger USD percent move. If a print is missing, that highlight is omitted. Preset `all` is every group (Tech & AI, Healthcare Leaders, Cybersecurity Leaders, China Tech Leaders, Country ETFs), in that order. The original three lists and their members are unchanged.
 
 ## 中文说明：观察名单与对比要点
 
-`macro-pulse tech --preset healthcare --tickers AMD,SMCI` 可切换医疗健康预设并追加自定义代码。仪表盘上的预设选择和自定义代码会写入浏览器，并可通过 URL 参数分享。对比要点只使用已拉取的真实数据；缺数则省略，不会补造数字。
+`macro-pulse tech --preset healthcare --tickers AMD,SMCI` 可切换医疗健康预设并追加自定义代码。`macro-pulse tech --preset china-tech` 查看中国科技（港股，价格为港元，16:00 香港时间收盘），`macro-pulse tech --preset country-etfs` 查看国家 ETF（美国上市，美元）。仪表盘上的预设选择和自定义代码会写入浏览器，并可通过 URL 参数分享，例如 `?preset=china-tech` 与 `?preset=country-etfs`。预设「全部」包含每一组，各组单独成表；GitHub Pages 默认构建的就是这一份，页面上的预设只做筛选。对比要点只使用已拉取的真实数据，并按百分比排序；缺数则省略，不会补造数字。自定义代码仍走 `https://proxy.cors.dev/`，以便浏览器读取没有 CORS 头的 Yahoo 图表接口。
 
 ### Macro & earnings calendar
 
@@ -324,6 +356,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and pull requests, [CODE_OF_CON
 - **Live dashboard:** self-contained HTML brief on GitHub Pages, with EN / 中文 switching and a Tech & AI watchlist
 - **Phase B: Macro & Earnings Calendar** — CPI, NFP, FOMC, PCE, GDP, retail sales, jobless claims, and confirmed earnings in ET
 - **v0.2.0:** watchlist presets, custom tickers, and comparison highlights
+- **Watchlists:** China Tech Leaders (Hong Kong, HKD) and Country ETFs (US-listed, USD) on the CLI and the Pages dashboard
 - Later: richer curve analytics, liquidity impulse charts, and scheduled brief export
 
 ## License
