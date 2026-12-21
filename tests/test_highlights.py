@@ -75,6 +75,84 @@ def test_highlights_use_real_moves_and_skip_missing_prices() -> None:
     assert ten.symbol == "DGS10"
 
 
+def test_highlights_rank_percent_moves_across_hkd_and_usd() -> None:
+    snapshot = compute_highlights(
+        _brief(
+            tech=TechSnapshot(
+                rows=[
+                    TechRow(
+                        symbol="0700.HK",
+                        label="Tencent",
+                        sector="china-tech",
+                        price=349.4,
+                        currency="HKD",
+                        change_1d_pct=0.4,
+                        rel_volume=1.8,
+                    ),
+                    TechRow(
+                        symbol="NVDA",
+                        label="NVIDIA",
+                        sector="tech",
+                        price=120.5,
+                        currency="USD",
+                        change_1d_pct=2.5,
+                        rel_volume=0.9,
+                    ),
+                    TechRow(
+                        symbol="EPU",
+                        label="iShares MSCI Peru",
+                        sector="country-etfs",
+                        price=73.41,
+                        currency="USD",
+                        change_1d_pct=-1.2,
+                        rel_volume=1.4,
+                    ),
+                    TechRow(
+                        symbol="9988.HK",
+                        label="Alibaba",
+                        sector="china-tech",
+                        price=84.45,
+                        currency="HKD",
+                        change_1d_pct=-3.0,
+                        rel_volume=0.5,
+                    ),
+                ]
+            )
+        )
+    )
+    gainers = [item.symbol for item in snapshot.items if item.kind == "gainer"]
+    losers = [item.symbol for item in snapshot.items if item.kind == "loser"]
+    rels = [item.symbol for item in snapshot.items if item.kind == "rel_volume"]
+    assert gainers == ["NVDA", "0700.HK"]
+    assert losers == ["9988.HK", "EPU"]
+    assert rels == ["0700.HK", "EPU"]
+
+
+def test_highlights_follow_the_loaded_watchlist() -> None:
+    china_only = _brief(
+        tech=TechSnapshot(
+            preset="china-tech",
+            rows=[
+                TechRow(
+                    symbol="0700.HK",
+                    label="Tencent",
+                    sector="china-tech",
+                    price=349.4,
+                    currency="HKD",
+                    change_1d_pct=1.5,
+                    rel_volume=1.5,
+                )
+            ],
+        )
+    )
+    symbols = {
+        item.symbol
+        for item in compute_highlights(china_only).items
+        if item.kind in {"gainer", "loser", "rel_volume"}
+    }
+    assert symbols == {"0700.HK"}
+
+
 def test_highlights_omit_missing_or_quiet_macro_prints() -> None:
     quiet = _brief(
         yields=YieldCurveSnapshot(

@@ -47,6 +47,13 @@ def test_translate_dashboard_labels() -> None:
     assert t("en", "section.highlights") == "Comparison highlights"
     assert t("zh", "section.highlights") == "对比要点"
     assert t("zh", "watchlist.preset") == "观察名单预设"
+    assert t("en", "sector.china-tech") == "China Tech Leaders"
+    assert t("zh", "sector.china-tech") == "中国科技"
+    assert t("en", "preset.country-etfs") == "Country ETFs"
+    assert t("zh", "preset.country-etfs") == "国家 ETF"
+    assert t("zh", "tech.0700HK") == "腾讯"
+    assert "HKD" in t("en", "sector.china-tech.note")
+    assert "港元" in t("zh", "sector.china-tech.note")
     assert t("en", "warning.calendar.missing", source="BLS") == "BLS release dates are missing."
     assert t("zh", "warning.calendar.missing", source="BLS") == "BLS 发布日期缺失。"
 

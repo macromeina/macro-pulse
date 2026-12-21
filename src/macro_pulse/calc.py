@@ -104,10 +104,13 @@ def format_rel_volume(value: float | None) -> str:
 def resolve_currency(symbol: str, currency: str | None) -> str:
     if currency:
         return currency.upper()
-    if symbol.endswith(".T"):
+    upper = symbol.upper()
+    if upper.endswith(".T"):
         return "JPY"
-    if symbol.endswith(".KS"):
+    if upper.endswith(".KS"):
         return "KRW"
+    if upper.endswith(".HK"):
+        return "HKD"
     return "USD"
 
 
@@ -119,8 +122,12 @@ def format_listing_price(
     if price is None:
         return "N/A"
     resolved = resolve_currency(symbol, currency)
-    if resolved in {"JPY", "KRW"}:
-        symbol_prefix = "¥" if resolved == "JPY" else "₩"
-        return f"{symbol_prefix}{price:,.0f} {resolved}"
-    digits = 2
-    return f"{price:,.{digits}f}"
+    if resolved == "JPY":
+        return f"¥{price:,.0f} JPY"
+    if resolved == "KRW":
+        return f"₩{price:,.0f} KRW"
+    if resolved == "HKD":
+        return f"HK${price:,.2f} HKD"
+    if resolved != "USD":
+        return f"{price:,.2f} {resolved}"
+    return f"{price:,.2f}"
