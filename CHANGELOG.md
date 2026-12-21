@@ -6,7 +6,13 @@ All notable changes to macro-pulse are documented here.
 
 ### Added
 
+- Post-deploy smoke check of the live Pages index, `brief.json`, `brief.md`, and `calendar.json`, with retries for transient network errors and propagation delay.
+- Execution-level tests for the dashboard EN / 中文 toggle, watchlist presets, and custom tickers loaded through `https://proxy.cors.dev/`.
 - GitHub issue templates, a pull request template, `CODE_OF_CONDUCT.md`, and `SECURITY.md`.
+
+### Changed
+
+- The Pages workflow builds the dashboard with one `macro-pulse dashboard` run, so the published files come from a single fetch. The weekday and Saturday schedule is unchanged.
 
 ### Fixed
 

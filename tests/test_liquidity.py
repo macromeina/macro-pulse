@@ -6,6 +6,7 @@ from datetime import date
 
 from macro_pulse.calc import (
     aligned_net_liquidity,
+    bps_change,
     curve_status,
     liquidity_delta,
     net_liquidity_billions,
@@ -28,9 +29,20 @@ def test_net_liquidity_none_when_component_missing() -> None:
 
 def test_curve_status_thresholds() -> None:
     assert curve_status(-0.20) == "Inverted"
+    assert curve_status(0.0) == "Flat"
     assert curve_status(0.05) == "Flat"
+    assert curve_status(0.099) == "Flat"
+    # The flat band is strictly below 10bp, so 10.0bp is already Normal.
+    assert curve_status(0.10) == "Normal"
     assert curve_status(0.15) == "Normal"
     assert curve_status(None) is None
+
+
+def test_bps_change_skips_missing_and_scales_to_basis_points() -> None:
+    assert bps_change(None, 4.2) is None
+    assert bps_change(4.25, None) is None
+    assert bps_change(4.25, 4.20) == 5.0
+    assert bps_change(4.20, 4.25) == -5.0
 
 
 def test_aligned_history_and_deltas() -> None:

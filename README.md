@@ -20,7 +20,7 @@ The page is a self-contained HTML dashboard (inline CSS + SVG yield curve, no CD
 
 The header includes a compact YouTube creator strip for [YouTube @MacroMeina](https://www.youtube.com/@MacroMeina) and [中文频道 @MacroMeinaCN](https://www.youtube.com/@MacroMeinaCN). English leads with `@MacroMeina`; 中文 leads with `@MacroMeinaCN`. The dashboard also tracks sector watchlists — **Tech & AI**, **Healthcare Leaders**, and **Cybersecurity Leaders** — with last price, returns, volume, and relative volume. A preset selector switches All / Tech & AI / Healthcare / Cybersecurity, and a custom ticker box adds extra Yahoo symbols. Those choices are remembered in the browser and can be shared with [`?preset=healthcare&tickers=AMD,SMCI`](https://macromeina.github.io/macro-pulse/?preset=healthcare&tickers=AMD,SMCI). Custom tickers fetch the same public Yahoo Finance chart endpoint used by the CLI; invalid symbols are skipped. Yahoo’s chart endpoint does not send browser CORS headers, so the dashboard retries that same Yahoo URL through a public CORS bridge when a direct browser read is blocked. A **Comparison highlights** section lists watchlist 1-day gainers and losers, unusual relative volume, and notable yield, net liquidity, and DXY moves versus the prior reading when those prints exist. A bilingual **Upcoming Macro & Earnings Calendar / 本周宏观与财报日历** lists the next seven days of official macro releases and company-confirmed earnings in ET.
 
-GitHub Actions rebuilds it on pushes to `main`, twice on weekdays, once on Saturday, and whenever you click **Run workflow**.
+GitHub Actions rebuilds it on pushes to `main`, twice on weekdays, once on Saturday, and whenever you click **Run workflow**. Each run writes the site with one `macro-pulse dashboard` snapshot, then smoke-checks the live index, `brief.json`, `brief.md`, and `calendar.json`, retrying transient network errors and Pages propagation delays.
 
 Enable Pages once: **Settings → Pages → Source: GitHub Actions**.
 
@@ -314,7 +314,7 @@ ruff check
 pytest
 ```
 
-CI runs `ruff check` and `pytest` on Python 3.10, 3.11, and 3.12.
+CI runs `ruff check` and `pytest` on Python 3.10, 3.11, and 3.12. The dashboard behavior tests execute the generated page scripts with Node.js 20+.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and pull requests, [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community standards, and [SECURITY.md](SECURITY.md) to report a vulnerability.
 

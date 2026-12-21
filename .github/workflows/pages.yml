@@ -23,6 +23,8 @@ concurrency:
 
 jobs:
   deploy:
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -37,13 +39,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e .
       - name: Build static dashboard
-        run: |
-          mkdir -p site
-          macro-pulse brief --format html --output site/index.html
-          macro-pulse brief --format json --output site/brief.json
-          macro-pulse brief --format markdown --output site/brief.md
-          macro-pulse calendar --format json --output site/calendar.json
-          touch site/.nojekyll
+        run: macro-pulse dashboard --output site
+      - name: Check built dashboard files
+        run: python -m macro_pulse.pages_smoke --local site
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload Pages artifact
@@ -53,3 +51,16 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  smoke:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Smoke check live GitHub Pages site
+        env:
+          PYTHONPATH: src
+        run: python -m macro_pulse.pages_smoke "${{ needs.deploy.outputs.page_url }}"

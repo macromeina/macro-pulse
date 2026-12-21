@@ -1,0 +1,520 @@
+// Execute the dashboard's real inline scripts against a small DOM.
+// Python renders the page, extracts the scripts, and passes a JSON tree on stdin.
+import { readFileSync } from "node:fs";
+
+const input = JSON.parse(readFileSync(0, "utf8"));
+const scripts = input.scripts || [];
+const tree = input.tree;
+const rejections = [];
+process.on("unhandledRejection", (reason) => {
+  rejections.push(String(reason && reason.stack ? reason.stack : reason));
+});
+
+function parseSimple(part) {
+  const spec = { tag: "*", id: null, classes: [], attrs: [] };
+  let i = 0;
+  if (part[0] !== "." && part[0] !== "#" && part[0] !== "[") {
+    let tag = "";
+    while (i < part.length && part[i] !== "." && part[i] !== "#" && part[i] !== "[") {
+      tag += part[i++];
+    }
+    spec.tag = tag.toLowerCase();
+  }
+  while (i < part.length) {
+    if (part[i] === "#") {
+      i += 1;
+      let id = "";
+      while (i < part.length && part[i] !== "." && part[i] !== "[") id += part[i++];
+      spec.id = id;
+    } else if (part[i] === ".") {
+      i += 1;
+      let cls = "";
+      while (i < part.length && ".#[".indexOf(part[i]) === -1) cls += part[i++];
+      spec.classes.push(cls);
+    } else if (part[i] === "[") {
+      const end = part.indexOf("]", i);
+      const body = part.slice(i + 1, end);
+      i = end + 1;
+      const eq = body.indexOf("=");
+      if (eq === -1) spec.attrs.push([body, null]);
+      else {
+        spec.attrs.push([body.slice(0, eq), body.slice(eq + 1).replace(/^"|"$/g, "")]);
+      }
+    } else {
+      i += 1;
+    }
+  }
+  return spec;
+}
+
+function matches(el, spec) {
+  if (!el || el.nodeType !== 1) return false;
+  if (spec.tag !== "*" && el.tagName !== spec.tag) return false;
+  if (spec.id && el.getAttribute("id") !== spec.id) return false;
+  for (const cls of spec.classes) {
+    if (!el.classList.contains(cls)) return false;
+  }
+  for (const [name, value] of spec.attrs) {
+    const actual = el.getAttribute(name);
+    if (actual == null) return false;
+    if (value != null && actual !== value) return false;
+  }
+  return true;
+}
+
+function descendants(node) {
+  const found = [];
+  for (const child of node.nodes || []) {
+    if (child.nodeType !== 1) continue;
+    found.push(child);
+    found.push(...descendants(child));
+  }
+  return found;
+}
+
+function queryAll(start, selector) {
+  const specs = String(selector).trim().split(/\s+/).filter(Boolean).map(parseSimple);
+  let nodes = descendants(start).filter((el) => matches(el, specs[0]));
+  for (let i = 1; i < specs.length; i += 1) {
+    const next = [];
+    for (const node of nodes) {
+      for (const el of descendants(node)) {
+        if (matches(el, specs[i])) next.push(el);
+      }
+    }
+    nodes = next;
+  }
+  return nodes;
+}
+
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+class ClassList {
+  constructor(el) {
+    this.el = el;
+  }
+  _list() {
+    return (this.el.getAttribute("class") || "").split(/\s+/).filter(Boolean);
+  }
+  _set(list) {
+    if (list.length) this.el.setAttribute("class", list.join(" "));
+    else this.el.removeAttribute("class");
+  }
+  add(name) {
+    const list = this._list();
+    if (!list.includes(name)) list.push(name);
+    this._set(list);
+  }
+  remove(name) {
+    this._set(this._list().filter((item) => item !== name));
+  }
+  contains(name) {
+    return this._list().includes(name);
+  }
+}
+
+class Element {
+  constructor(tag, attrs, nodes) {
+    this.nodeType = 1;
+    this.tagName = String(tag || "div").toLowerCase();
+    this.attrs = { ...(attrs || {}) };
+    this.nodes = [];
+    this.parent = null;
+    this.classList = new ClassList(this);
+    this.listeners = {};
+    this.explicitText = false;
+    this.textValue = "";
+    this.htmlOverride = null;
+    this.valueOverride = null;
+    for (const node of nodes || []) this.appendChild(node);
+  }
+  getAttribute(name) {
+    return Object.prototype.hasOwnProperty.call(this.attrs, name) ? this.attrs[name] : null;
+  }
+  setAttribute(name, value) {
+    this.attrs[name] = String(value);
+  }
+  removeAttribute(name) {
+    delete this.attrs[name];
+  }
+  hasAttribute(name) {
+    return Object.prototype.hasOwnProperty.call(this.attrs, name);
+  }
+  get lang() {
+    return this.getAttribute("lang") || "";
+  }
+  set lang(value) {
+    this.setAttribute("lang", value);
+  }
+  get value() {
+    if (this.tagName === "select") {
+      if (this.valueOverride != null) return this.valueOverride;
+      const option = this.querySelector("option");
+      return option ? option.getAttribute("value") || "" : "";
+    }
+    if (this.valueOverride != null) return this.valueOverride;
+    return this.getAttribute("value") || "";
+  }
+  set value(next) {
+    const text = String(next);
+    if (this.tagName === "select") {
+      const options = this.querySelectorAll("option");
+      const match = options.some((option) => option.getAttribute("value") === text);
+      this.valueOverride = match ? text : "";
+      return;
+    }
+    this.valueOverride = text;
+  }
+  get textContent() {
+    if (this.explicitText) return this.textValue;
+    return this.nodes
+      .map((node) => (node.nodeType === 3 ? node.data : node.textContent))
+      .join("");
+  }
+  set textContent(value) {
+    this.explicitText = true;
+    this.textValue = String(value);
+    this.htmlOverride = null;
+    this.nodes = [];
+  }
+  get innerHTML() {
+    if (this.htmlOverride != null) return this.htmlOverride;
+    if (this.explicitText) return escapeHtml(this.textValue);
+    return this.nodes
+      .map((node) => (node.nodeType === 3 ? escapeHtml(node.data) : node.outerHTML))
+      .join("");
+  }
+  set innerHTML(value) {
+    this.htmlOverride = String(value);
+    this.explicitText = false;
+    this.nodes = [];
+  }
+  get outerHTML() {
+    const attrs = Object.entries(this.attrs)
+      .map(([key, value]) => (value === "" ? ` ${key}` : ` ${key}="${escapeHtml(value)}"`))
+      .join("");
+    return `<${this.tagName}${attrs}>${this.innerHTML}</${this.tagName}>`;
+  }
+  get firstChild() {
+    return this.nodes[0] || null;
+  }
+  appendChild(child) {
+    if (child.parent) child.parent.removeChild(child);
+    child.parent = this;
+    this.nodes.push(child);
+    this.explicitText = false;
+    this.htmlOverride = null;
+    return child;
+  }
+  removeChild(child) {
+    const index = this.nodes.indexOf(child);
+    if (index < 0) throw new Error("node is not a child");
+    this.nodes.splice(index, 1);
+    child.parent = null;
+    return child;
+  }
+  addEventListener(type, fn) {
+    (this.listeners[type] || (this.listeners[type] = [])).push(fn);
+  }
+  dispatch(type) {
+    const event = {
+      type,
+      currentTarget: this,
+      target: this,
+      defaultPrevented: false,
+      preventDefault() {
+        this.defaultPrevented = true;
+      },
+    };
+    for (const fn of this.listeners[type] || []) fn(event);
+    return event;
+  }
+  querySelector(selector) {
+    return queryAll(this, selector)[0] || null;
+  }
+  querySelectorAll(selector) {
+    return queryAll(this, selector);
+  }
+}
+
+class TextNode {
+  constructor(data) {
+    this.nodeType = 3;
+    this.data = String(data);
+    this.parent = null;
+  }
+}
+
+function buildNode(spec) {
+  if (typeof spec === "string") return new TextNode(spec);
+  const el = new Element(spec.tag, spec.attrs, []);
+  for (const child of spec.children || []) el.appendChild(buildNode(child));
+  return el;
+}
+
+class DocumentRoot {
+  constructor(html) {
+    this.nodeType = 9;
+    this.nodes = [html];
+    this.titleOverride = null;
+  }
+  get documentElement() {
+    return this.nodes[0];
+  }
+  get title() {
+    if (this.titleOverride != null) return this.titleOverride;
+    const title = this.querySelector("title");
+    return title ? title.textContent : "";
+  }
+  set title(value) {
+    this.titleOverride = String(value);
+  }
+  querySelector(selector) {
+    return queryAll(this, selector)[0] || null;
+  }
+  querySelectorAll(selector) {
+    return queryAll(this, selector);
+  }
+  getElementById(id) {
+    return descendants(this).find((el) => el.getAttribute("id") === id) || null;
+  }
+  createElement(tag) {
+    return new Element(tag, {}, []);
+  }
+}
+
+function makeStorage(seed, throwing) {
+  const map = new Map(Object.entries(seed || {}));
+  return {
+    getItem(key) {
+      if (throwing) throw new Error("storage blocked");
+      return map.has(key) ? map.get(key) : null;
+    },
+    setItem(key, value) {
+      if (throwing) throw new Error("storage blocked");
+      map.set(key, String(value));
+    },
+    peek(key) {
+      return map.has(key) ? map.get(key) : null;
+    },
+  };
+}
+
+function chartFor(symbol) {
+  const now = 1_767_225_600;
+  const timestamps = [];
+  const closes = [];
+  const volumes = [];
+  for (let i = 0; i < 30; i += 1) {
+    timestamps.push(now - (29 - i) * 86400);
+    closes.push(100 + i);
+    volumes.push(1000);
+  }
+  const price = symbol === "SMCI" ? 42.5 : 150;
+  return {
+    chart: {
+      result: [
+        {
+          meta: {
+            currency: "USD",
+            symbol,
+            shortName: symbol === "AMD" ? "<b>AMD</b>" : symbol,
+            regularMarketPrice: price,
+            regularMarketTime: timestamps[timestamps.length - 1],
+            regularMarketVolume: 5000,
+          },
+          timestamp: timestamps,
+          indicators: { quote: [{ close: closes, volume: volumes }] },
+        },
+      ],
+    },
+  };
+}
+
+const locationState = { href: "https://macromeina.github.io/macro-pulse/" };
+const historyState = {
+  replaceState(_state, _title, next) {
+    locationState.href = new URL(String(next), locationState.href).href;
+  },
+};
+Object.defineProperty(locationState, "search", {
+  get() {
+    return new URL(locationState.href).search;
+  },
+});
+Object.defineProperty(locationState, "pathname", {
+  get() {
+    return new URL(locationState.href).pathname;
+  },
+});
+Object.defineProperty(locationState, "hash", {
+  get() {
+    return new URL(locationState.href).hash;
+  },
+});
+
+let activeStorage = makeStorage();
+let fetches = [];
+let failFetch = false;
+
+globalThis.window = globalThis;
+globalThis.history = historyState;
+globalThis.location = locationState;
+globalThis.localStorage = activeStorage;
+globalThis.fetch = (url, options) => {
+  const record = {
+    url: String(url),
+    credentials: options && options.credentials,
+  };
+  fetches.push(record);
+  return Promise.resolve({
+    ok: !failFetch,
+    status: failFetch ? 502 : 200,
+    json: async () => {
+      if (failFetch) return null;
+      const raw = String(url).split("/chart/")[1] || "";
+      const symbol = decodeURIComponent(raw.split("?")[0]);
+      return chartFor(symbol);
+    },
+  });
+};
+
+function installDocument() {
+  const htmlSpec = (tree.children || []).find((child) => child && child.tag === "html");
+  if (!htmlSpec) throw new Error("parsed dashboard is missing the html element");
+  globalThis.document = new DocumentRoot(buildNode(htmlSpec));
+}
+
+function setLocation(search) {
+  const qs = search ? (search.startsWith("?") ? search : `?${search}`) : "";
+  locationState.href = `https://macromeina.github.io/macro-pulse/${qs}`;
+}
+
+async function settle() {
+  for (let i = 0; i < 20; i += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+}
+
+function runScripts() {
+  scripts.forEach((source, index) => {
+    const fn = new Function(`${source}\n//# sourceURL=dashboard-${index}.js`);
+    fn();
+  });
+}
+
+async function boot(options) {
+  fetches = [];
+  failFetch = Boolean(options.failFetch);
+  activeStorage = makeStorage(options.storage, options.throwStorage);
+  globalThis.localStorage = activeStorage;
+  setLocation(options.search || "");
+  installDocument();
+  const before = rejections.length;
+  runScripts();
+  await settle();
+  return rejections.slice(before);
+}
+
+function doc() {
+  return globalThis.document;
+}
+
+function hidden(selector) {
+  const el = doc().querySelector(selector);
+  return el ? el.hasAttribute("hidden") : null;
+}
+
+function observe() {
+  const page = doc();
+  const yields = page.querySelector('[data-i18n="section.yields"]');
+  const nav = page.querySelector("[data-channel-nav]");
+  const lead = nav ? nav.querySelector("a") : null;
+  const zh = page.querySelector('[data-lang="zh"]');
+  const en = page.querySelector('[data-lang="en"]');
+  const list = page.querySelector("[data-highlight-list]");
+  const status = page.querySelector("[data-custom-status]");
+  const table = page.querySelector("[data-custom-table]");
+  const select = page.querySelector("[data-preset-select]");
+  return {
+    lang: page.documentElement.lang,
+    title: page.title,
+    yields: yields ? yields.textContent : null,
+    preset: select ? select.value : null,
+    techHidden: hidden('[data-sector-panel="tech"]'),
+    healthcareHidden: hidden('[data-sector-panel="healthcare"]'),
+    cyberHidden: hidden('[data-sector-panel="cybersecurity"]'),
+    customHidden: hidden('[data-sector-panel="custom"]'),
+    highlights: list ? list.innerHTML : "",
+    status: status ? status.textContent : "",
+    table: table ? table.innerHTML : "",
+    search: locationState.search,
+    storedLang: activeStorage.peek("macro_pulse_lang"),
+    storedPreset: activeStorage.peek("macro_pulse_preset"),
+    storedTickers: activeStorage.peek("macro_pulse_tickers"),
+    zhPressed: zh ? zh.getAttribute("aria-pressed") : null,
+    enPressed: en ? en.getAttribute("aria-pressed") : null,
+    zhActive: zh ? zh.classList.contains("active") : false,
+    channelLead: lead ? lead.getAttribute("data-channel") : null,
+    fetches: fetches.map((item) => ({ url: item.url, credentials: item.credentials })),
+  };
+}
+
+function click(selector) {
+  const el = doc().querySelector(selector);
+  if (!el) throw new Error(`missing ${selector}`);
+  el.dispatch("click");
+}
+
+const report = { ok: true, scenarios: {}, errors: [] };
+
+try {
+  if (scripts.length < 2) throw new Error(`expected 2 dashboard scripts, found ${scripts.length}`);
+
+  let rejected = await boot({});
+  if (!doc().querySelector("[data-preset-select]")) {
+    throw new Error("parsed dashboard is missing the preset select");
+  }
+  const initial = observe();
+  click('[data-sector-tab="healthcare"]');
+  const healthcare = observe();
+  click('[data-lang="zh"]');
+  await settle();
+  const chinese = observe();
+  doc().querySelector("[data-custom-input]").value = "amd, bad!";
+  doc().querySelector("[data-custom-form]").dispatch("submit");
+  await settle();
+  const custom = observe();
+  report.scenarios.interactive = { initial, healthcare, chinese, custom, rejected };
+
+  rejected = await boot({ search: "?lang=zh&preset=cyber&tickers=SMCI" });
+  report.scenarios.query = { ...observe(), rejected };
+
+  rejected = await boot({
+    storage: { macro_pulse_preset: "healthcare", macro_pulse_tickers: "AMD" },
+  });
+  report.scenarios.storage = { ...observe(), rejected };
+
+  rejected = await boot({ search: "?tickers=AMD", failFetch: true });
+  report.scenarios.fetchError = { ...observe(), rejected };
+
+  rejected = await boot({ search: "?lang=zh", throwStorage: true });
+  report.scenarios.storageBlocked = { ...observe(), rejected };
+} catch (error) {
+  report.ok = false;
+  report.errors.push(String(error && error.stack ? error.stack : error));
+}
+
+if (rejections.length) {
+  report.ok = false;
+  report.errors.push(...rejections);
+}
+
+process.stdout.write(`${JSON.stringify(report)}\n`);
+process.exit(report.ok ? 0 : 1);

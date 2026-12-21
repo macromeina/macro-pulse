@@ -21,6 +21,8 @@ ruff check
 pytest
 ```
 
+Node.js 20+ is required for the dashboard behavior tests, which `pytest` runs by executing the generated page scripts. After `macro-pulse dashboard --output site`, `python -m macro_pulse.pages_smoke --local site` checks that directory the same way the Pages workflow checks the built files before upload.
+
 Please keep the default path zero-config: FRED public CSV and Yahoo Finance chart endpoints should keep working without API keys. If you add an optional key, document the environment variable and keep the keyless fallback.
 
 ## Pull requests
