@@ -282,6 +282,15 @@ def test_html_has_valid_structure_and_dashboard_sections() -> None:
     assert footer in html
     assert "Upcoming Macro &amp; Earnings Calendar" in html
     assert 'data-i18n="section.calendar"' in html
+    assert "Comparison highlights" in html
+    assert 'data-i18n="section.highlights"' in html
+    assert "data-preset-select" in html
+    assert "data-custom-input" in html
+    assert "macro_pulse_preset" in html
+    assert "macro_pulse_tickers" in html
+    assert "query1.finance.yahoo.com/v8/finance/chart/" in html
+    assert "proxy.cors.dev" in html
+    assert r"/\{(\w+)\}/g" in html
     expected_tags = {"html", "head", "body", "header", "section", "table", "svg", "footer"}
     assert expected_tags <= set(parser.tags)
     assert "$5.890T" in html
@@ -387,6 +396,8 @@ def test_html_includes_language_toggle_and_i18n_runtime() -> None:
     assert "网络安全头部股" in html
     assert "量比" in html
     assert "本周宏观与财报日历" in html
+    assert "对比要点" in html
+    assert "观察名单预设" in html
     assert "初请失业金" in html
     assert "data-channel-nav" in html
     assert '"status.Normal": "正常"' in html or '"status.Normal":"正常"' in html
@@ -407,6 +418,8 @@ def test_html_lang_zh_bakes_chinese_default_and_keeps_toggle() -> None:
     assert 'data-i18n="market.SPX">标普 500</td>' in html
     assert 'data-i18n="section.tech">板块头部股追踪</h2>' in html
     assert 'data-i18n="section.calendar">本周宏观与财报日历</h2>' in html
+    assert 'data-i18n="section.highlights">对比要点</h2>' in html
+    assert 'data-i18n="watchlist.preset">观察名单预设</span>' in html
     assert 'data-i18n="tech.NVDA">英伟达</td>' in html
     assert 'data-i18n="tech.LLY">礼来</td>' in html
     assert 'data-i18n="tech.PANW">帕洛阿尔托网络</td>' in html
@@ -470,6 +483,7 @@ def test_cli_brief_markdown_lang_zh(mocked_upstreams) -> None:
     assert "众击" in result.output
     assert "量比" in result.output
     assert "## 本周关注" in result.output
+    assert "## 对比要点" in result.output
 
 
 def test_cli_invalid_lang_rejected(mocked_upstreams) -> None:

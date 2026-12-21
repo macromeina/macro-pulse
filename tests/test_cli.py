@@ -85,6 +85,7 @@ def test_brief_formats_and_output_file(mocked_upstreams, tmp_path: Path) -> None
     assert "CRWD" in text
     assert "Rel Vol" in text
     assert "## Upcoming this week" in text
+    assert "## Comparison highlights" in text
 
     payload = runner.invoke(app, ["brief", "--format", "json"])
     data = json.loads(payload.output)
@@ -103,6 +104,8 @@ def test_brief_formats_and_output_file(mocked_upstreams, tmp_path: Path) -> None
     assert data["tech"]["rows"][0]["symbol"] == "NVDA"
     assert data["tech"]["rows"][0]["volume"] == 182_400_000
     assert data["tech"]["rows"][0]["rel_volume"] > 1.3
+    assert data["highlights"]["items"]
+    assert data["liquidity"]["prior_change_billions"] is not None
     assert [row["symbol"] for row in data["tech"]["sectors"]["healthcare"]] == [
         "LLY",
         "UNH",

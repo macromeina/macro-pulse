@@ -18,7 +18,7 @@ Open the auto-updating brief in any browser:
 
 The page is a self-contained HTML dashboard (inline CSS + SVG yield curve, no CDN). A built-in **EN / 中文** switcher in the header updates every label instantly, with no reload. Share [`?lang=zh`](https://macromeina.github.io/macro-pulse/?lang=zh) with the Chinese livestream audience and [`?lang=en`](https://macromeina.github.io/macro-pulse/?lang=en) (or the base URL) with the English audience. The choice is also remembered in the browser.
 
-The header includes a compact YouTube creator strip for [YouTube @MacroMeina](https://www.youtube.com/@MacroMeina) and [中文频道 @MacroMeinaCN](https://www.youtube.com/@MacroMeinaCN). English leads with `@MacroMeina`; 中文 leads with `@MacroMeinaCN`. The dashboard also tracks sector watchlists — **Tech & AI**, **Healthcare Leaders**, and **Cybersecurity Leaders** — with last price, returns, volume, and relative volume. HTML tabs filter All / Tech & AI / Healthcare / Cybersecurity. A bilingual **Upcoming Macro & Earnings Calendar / 本周宏观与财报日历** lists the next seven days of official macro releases and company-confirmed earnings in ET.
+The header includes a compact YouTube creator strip for [YouTube @MacroMeina](https://www.youtube.com/@MacroMeina) and [中文频道 @MacroMeinaCN](https://www.youtube.com/@MacroMeinaCN). English leads with `@MacroMeina`; 中文 leads with `@MacroMeinaCN`. The dashboard also tracks sector watchlists — **Tech & AI**, **Healthcare Leaders**, and **Cybersecurity Leaders** — with last price, returns, volume, and relative volume. A preset selector switches All / Tech & AI / Healthcare / Cybersecurity, and a custom ticker box adds extra Yahoo symbols. Those choices are remembered in the browser and can be shared with [`?preset=healthcare&tickers=AMD,SMCI`](https://macromeina.github.io/macro-pulse/?preset=healthcare&tickers=AMD,SMCI). Custom tickers fetch the same public Yahoo Finance chart endpoint used by the CLI; invalid symbols are skipped. Yahoo’s chart endpoint does not send browser CORS headers, so the dashboard retries that same Yahoo URL through a public CORS bridge when a direct browser read is blocked. A **Comparison highlights** section lists watchlist 1-day gainers and losers, unusual relative volume, and notable yield, net liquidity, and DXY moves versus the prior reading when those prints exist. A bilingual **Upcoming Macro & Earnings Calendar / 本周宏观与财报日历** lists the next seven days of official macro releases and company-confirmed earnings in ET.
 
 GitHub Actions rebuilds it on pushes to `main`, twice on weekdays, once on Saturday, and whenever you click **Run workflow**.
 
@@ -41,7 +41,7 @@ Raw files published next to the dashboard:
 
 ## 中文摘要
 
-`macro-pulse` 是 Meina Zhou 为 MacroMeina 每日直播准备的开源命令行工具。默认无需 API key，即可拉取美债收益率曲线、美联储净流动性（`WALCL - WTREGEN - RRPONTSYD`）以及美元、黄金、比特币、标普、纳指和 VIX 等跨资产行情，并生成适合直播提纲、Notion 或 Substack 的 Markdown 早报。直播观众也可以直接打开网页仪表盘查看最新早报。仪表盘右上角提供 **EN / 中文** 切换；中文频道可分享 [https://macromeina.github.io/macro-pulse/?lang=zh](https://macromeina.github.io/macro-pulse/?lang=zh)。页面同时提供 YouTube 频道入口、热门 AI 与科技股追踪，以及本周宏观与财报日历（默认美东时间）。
+`macro-pulse` 是 Meina Zhou 为 MacroMeina 每日直播准备的开源命令行工具。默认无需 API key，即可拉取美债收益率曲线、美联储净流动性（`WALCL - WTREGEN - RRPONTSYD`）以及美元、黄金、比特币、标普、纳指和 VIX 等跨资产行情，并生成适合直播提纲、Notion 或 Substack 的 Markdown 早报。直播观众也可以直接打开网页仪表盘查看最新早报。仪表盘右上角提供 **EN / 中文** 切换；中文频道可分享 [https://macromeina.github.io/macro-pulse/?lang=zh](https://macromeina.github.io/macro-pulse/?lang=zh)。页面同时提供 YouTube 频道入口、热门 AI 与科技股追踪、观察名单预设与自定义代码，以及对比要点和本周宏观与财报日历（默认美东时间）。可用 `?preset=healthcare&tickers=AMD,SMCI` 分享当前观察名单。
 
 ## Quickstart
 
@@ -78,8 +78,11 @@ Useful flags:
 | `--days N` | `calendar` | Window length when `--from`/`--to` are omitted (default 7) |
 | `--from` / `--to` | `calendar` | Inclusive YYYY-MM-DD window |
 | `--earnings-csv PATH` | `calendar`, `brief`, `dashboard` | Optional CSV of verified earnings dates |
-| `--tickers AAPL,MSFT` | `markets`, `brief`, `dashboard` | Replace the default watchlist |
-| `--tickers +CL=F,+SI=F` | `markets`, `brief`, `dashboard` | Add tickers to the default watchlist |
+| `--tickers AAPL,MSFT` | `markets`, `brief`, `dashboard` | Replace the default cross-asset watchlist |
+| `--tickers +CL=F,+SI=F` | `markets`, `brief`, `dashboard` | Add tickers to the default cross-asset watchlist |
+| `--tickers AMD,SMCI` | `tech` | Add custom Yahoo symbols to the selected sector preset |
+| `--preset all\|tech-ai\|healthcare\|cybersecurity` | `tech`, `brief`, `dashboard` | Choose a sector watchlist preset (default `all`) |
+| `--watchlist-tickers AMD,SMCI` | `brief`, `dashboard` | Add custom Yahoo symbols to the sector watchlist |
 | `--tech-tickers NVDA,AMD` | `tech`, `brief`, `dashboard` | Replace the default tech/AI watchlist |
 | `--tech-tickers +SNOW` | `tech`, `brief`, `dashboard` | Add tickers to the default tech/AI watchlist |
 | `--healthcare-tickers LLY,UNH` | `tech`, `brief`, `dashboard` | Replace the default healthcare leaders |
@@ -93,6 +96,8 @@ macro-pulse yields --format markdown
 macro-pulse liquidity --format json
 macro-pulse markets --tickers +CL=F
 macro-pulse tech --format markdown
+macro-pulse tech --preset healthcare --tickers AMD,SMCI
+macro-pulse brief --preset tech-ai --watchlist-tickers SMCI
 macro-pulse brief --tech-tickers +SNOW
 macro-pulse brief --format markdown --output notes/morning-brief.md
 macro-pulse brief --format html --output index.html
@@ -277,6 +282,12 @@ Returns:
 
 If one series or ticker fails, the brief still prints. The missing field shows `N/A` and a warning names the source.
 
+The morning brief also prints **Comparison highlights** when the fetched data supports them: the largest 1-day watchlist gainers and losers, relative volume at or above `1.30x`, and notable changes in 2Y/10Y/30Y yields, Fed net liquidity, and DXY versus the prior reading. If a print is missing, that highlight is omitted.
+
+## 中文说明：观察名单与对比要点
+
+`macro-pulse tech --preset healthcare --tickers AMD,SMCI` 可切换医疗健康预设并追加自定义代码。仪表盘上的预设选择和自定义代码会写入浏览器，并可通过 URL 参数分享。对比要点只使用已拉取的真实数据；缺数则省略，不会补造数字。
+
 ### Macro & earnings calendar
 
 `macro-pulse calendar` and the brief/dashboard calendar section use official public schedules:
@@ -310,6 +321,7 @@ CI runs `ruff check` and `pytest` on Python 3.10, 3.11, and 3.12.
 - **Phase A:** yields, Fed net liquidity, cross-asset snapshot, combined morning brief
 - **Live dashboard:** self-contained HTML brief on GitHub Pages, with EN / 中文 switching and a Tech & AI watchlist
 - **Phase B: Macro & Earnings Calendar** — CPI, NFP, FOMC, PCE, GDP, retail sales, jobless claims, and confirmed earnings in ET
+- **v0.2.0:** watchlist presets, custom tickers, and comparison highlights
 - Later: richer curve analytics, liquidity impulse charts, and scheduled brief export
 
 ## License

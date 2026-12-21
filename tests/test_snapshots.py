@@ -64,3 +64,6 @@ def test_load_liquidity_normalizes_units_and_deltas(mocked_upstreams) -> None:
     assert snapshot.net_liquidity_trillions == pytest.approx(5.89)
     assert {delta.window for delta in snapshot.deltas} == {"1w", "4w"}
     assert snapshot.deltas[0].change_billions is not None
+    assert snapshot.prior_as_of is not None
+    assert snapshot.prior_net_liquidity_billions is not None
+    assert snapshot.prior_change_billions is not None

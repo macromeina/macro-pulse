@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "macro-pulse"
-version = "0.1.0"
+version = "0.2.0"
 description = "Zero-config CLI for Treasury yields, Fed net liquidity, markets, and the macro calendar."
 readme = "README.md"
 license = "MIT"
@@ -52,6 +52,7 @@ include = [
   "/src",
   "/tests",
   "/README.md",
+  "/CHANGELOG.md",
   "/LICENSE",
   "/CONTRIBUTING.md",
 ]

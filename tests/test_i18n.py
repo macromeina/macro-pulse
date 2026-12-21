@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from macro_pulse.i18n import (
+    STRINGS,
     html_lang_attr,
     normalize_lang,
     t,
@@ -43,3 +44,10 @@ def test_translate_dashboard_labels() -> None:
     assert calendar_event_label("en", "GDP", "GDP long title", "Q3 2026 third") == (
         "GDP (Q3 2026 third)"
     )
+    assert t("en", "section.highlights") == "Comparison highlights"
+    assert t("zh", "section.highlights") == "对比要点"
+    assert t("zh", "watchlist.preset") == "观察名单预设"
+
+
+def test_english_and_chinese_catalogs_share_keys() -> None:
+    assert set(STRINGS["en"]) == set(STRINGS["zh"])

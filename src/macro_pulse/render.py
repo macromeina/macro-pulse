@@ -18,7 +18,8 @@ from macro_pulse.calc import (
     format_signed,
     format_volume,
 )
-from macro_pulse.constants import REL_VOLUME_HOT, SECTOR_ORDER
+from macro_pulse.constants import REL_VOLUME_HOT, SECTOR_DISPLAY_ORDER
+from macro_pulse.highlights import highlights_for
 from macro_pulse.i18n import (
     DEFAULT_LANG,
     Lang,
@@ -33,6 +34,7 @@ from macro_pulse.i18n import (
 from macro_pulse.models import (
     CalendarEvent,
     CalendarSnapshot,
+    HighlightItem,
     LiquiditySnapshot,
     MarketsSnapshot,
     MorningBrief,
@@ -212,11 +214,46 @@ def _tech_markdown_table(rows: list, lang: Lang) -> list[str]:
     return lines
 
 
+def format_highlight_item(item: HighlightItem, lang: Lang) -> str:
+    label = item.label or item.symbol or ""
+    if item.kind in {"gainer", "loser", "dxy"}:
+        change = format_signed(item.change, 2, "%")
+    elif item.kind == "yield":
+        change = format_signed(item.change, 1, " bps")
+    elif item.kind == "liquidity":
+        change = format_signed(item.change, 1, " B")
+    else:
+        change = format_signed(item.change, 2)
+    rel = format_rel_volume(item.value)
+    key = f"highlight.{item.kind}"
+    return t(
+        lang,
+        key,
+        label=translate_tech(lang, label) if item.kind != "yield" else label,
+        symbol=item.symbol or "",
+        change=change,
+        rel=rel,
+    )
+
+
+def render_highlights_markdown(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
+    resolved = normalize_lang(lang)
+    snapshot = highlights_for(brief)
+    if not snapshot.items:
+        return ""
+    lines = [f"## {t(resolved, 'md.highlights')}", ""]
+    for item in snapshot.items:
+        lines.append(f"- {format_highlight_item(item, resolved)}")
+    lines.append("")
+    lines.append(f"_{t(resolved, 'highlights.note')}_")
+    return "\n".join(lines) + "\n"
+
+
 def render_tech_markdown(snapshot: TechSnapshot, lang: str = DEFAULT_LANG) -> str:
     resolved = normalize_lang(lang)
     grouped = snapshot.sectors or group_rows_by_sector(snapshot.rows)
     lines = [f"## {t(resolved, 'md.tech')}", ""]
-    for sector in SECTOR_ORDER:
+    for sector in SECTOR_DISPLAY_ORDER:
         rows = grouped.get(sector) or []
         if not rows:
             continue
@@ -291,14 +328,21 @@ def render_brief_markdown(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
         "",
         f"_{t(resolved, 'md.generated', stamp=stamp, tz=brief.timezone)}_",
         "",
-        render_yields_markdown(brief.yields, resolved).rstrip(),
-        "",
-        render_liquidity_markdown(brief.liquidity, resolved).rstrip(),
-        "",
-        render_markets_markdown(brief.markets, resolved).rstrip(),
-        "",
-        render_tech_markdown(brief.tech, resolved).rstrip(),
     ]
+    highlights_md = render_highlights_markdown(brief, resolved).rstrip()
+    if highlights_md:
+        parts.extend([highlights_md, ""])
+    parts.extend(
+        [
+            render_yields_markdown(brief.yields, resolved).rstrip(),
+            "",
+            render_liquidity_markdown(brief.liquidity, resolved).rstrip(),
+            "",
+            render_markets_markdown(brief.markets, resolved).rstrip(),
+            "",
+            render_tech_markdown(brief.tech, resolved).rstrip(),
+        ]
+    )
     if brief.calendar is not None:
         parts.extend(["", render_calendar_markdown(brief.calendar, resolved).rstrip()])
     extra = [w for w in brief.warnings]
@@ -429,8 +473,9 @@ def render_tech_table(snapshot: TechSnapshot, console: Console) -> None:
         "tech": "Tech & AI Watchlist",
         "healthcare": "Healthcare Leaders",
         "cybersecurity": "Cybersecurity Leaders",
+        "custom": "Custom tickers",
     }
-    for sector in SECTOR_ORDER:
+    for sector in SECTOR_DISPLAY_ORDER:
         rows = grouped.get(sector) or []
         if not rows:
             continue
@@ -499,6 +544,10 @@ def render_brief_table(brief: MorningBrief, console: Console) -> None:
             border_style="blue",
         )
     )
+    highlights = highlights_for(brief)
+    if highlights.items:
+        body = "\n".join(f"• {format_highlight_item(item, 'en')}" for item in highlights.items)
+        console.print(Panel(body, title="Comparison highlights", border_style="cyan"))
     render_yields_table(brief.yields, console)
     render_liquidity_table(brief.liquidity, console)
     render_markets_table(brief.markets, console)

@@ -255,6 +255,36 @@ STRINGS: dict[Lang, dict[str, str]] = {
             "when a free official figure is unavailable. Earnings dates are listed "
             "only when confirmed by the company."
         ),
+        "section.highlights": "Comparison highlights",
+        "md.highlights": "Comparison highlights",
+        "highlights.note": (
+            "Highlights use only fetched prints versus the prior reading. "
+            "Missing data is omitted."
+        ),
+        "highlight.gainer": "1-day gainer: {label} ({symbol}) {change}",
+        "highlight.loser": "1-day loser: {label} ({symbol}) {change}",
+        "highlight.rel_volume": "Unusual relative volume: {label} ({symbol}) {rel}",
+        "highlight.yield": "{label} yield {change} vs prior reading",
+        "highlight.liquidity": "Fed net liquidity {change} vs prior reading",
+        "highlight.dxy": "DXY {change} vs prior reading",
+        "watchlist.preset": "Watchlist preset",
+        "watchlist.custom": "Custom tickers",
+        "watchlist.placeholder": "Add tickers, e.g. AMD, SMCI",
+        "watchlist.add": "Add",
+        "watchlist.note": (
+            "Custom tickers load from the public Yahoo Finance chart endpoint. "
+            "Invalid symbols are skipped."
+        ),
+        "watchlist.loading": "Loading custom tickers from Yahoo Finance…",
+        "watchlist.invalid": "Invalid ticker: {symbol}",
+        "watchlist.fetch_error": "Could not load {symbol} from Yahoo Finance.",
+        "watchlist.limit": "Custom ticker limit reached.",
+        "sector.custom": "Custom tickers",
+        "preset.all": "All",
+        "preset.tech-ai": "Tech & AI",
+        "preset.healthcare": "Healthcare",
+        "preset.cybersecurity": "Cybersecurity",
+        "md.sector.custom": "Custom tickers",
     },
     "zh": {
         "title": "Macro Pulse — MacroMeina 每日宏观仪表盘",
@@ -429,6 +459,30 @@ STRINGS: dict[Lang, dict[str, str]] = {
             "时间默认 America/New_York（美东）。没有免费官方一致预期时显示 —。"
             "财报日期仅在公司确认后列出。"
         ),
+        "section.highlights": "对比要点",
+        "md.highlights": "对比要点",
+        "highlights.note": "要点仅使用已拉取数据，并与上一笔读数对比。缺失数据会省略。",
+        "highlight.gainer": "1日涨幅居前：{label}（{symbol}）{change}",
+        "highlight.loser": "1日跌幅居前：{label}（{symbol}）{change}",
+        "highlight.rel_volume": "量比异常：{label}（{symbol}）{rel}",
+        "highlight.yield": "{label} 收益率 {change}，对比上一笔读数",
+        "highlight.liquidity": "美联储净流动性 {change}，对比上一笔读数",
+        "highlight.dxy": "DXY {change}，对比上一笔读数",
+        "watchlist.preset": "观察名单预设",
+        "watchlist.custom": "自定义代码",
+        "watchlist.placeholder": "添加代码，例如 AMD, SMCI",
+        "watchlist.add": "添加",
+        "watchlist.note": "自定义代码从公开的 Yahoo Finance 图表接口加载。无效代码会被跳过。",
+        "watchlist.loading": "正在从 Yahoo Finance 加载自定义代码…",
+        "watchlist.invalid": "无效代码：{symbol}",
+        "watchlist.fetch_error": "无法从 Yahoo Finance 加载 {symbol}。",
+        "watchlist.limit": "已达到自定义代码数量上限。",
+        "sector.custom": "自定义代码",
+        "preset.all": "全部",
+        "preset.tech-ai": "热门 AI 与科技股",
+        "preset.healthcare": "医疗健康",
+        "preset.cybersecurity": "网络安全",
+        "md.sector.custom": "自定义代码",
     },
 }
 

@@ -35,6 +35,7 @@ from macro_pulse.render import (
     render_yields_table,
 )
 from macro_pulse.tech import load_tech
+from macro_pulse.watchlist import normalize_preset
 from macro_pulse.yields import load_yields
 
 app = typer.Typer(
@@ -76,6 +77,22 @@ CyberTickersOption = typer.Option(
     None,
     "--cyber-tickers",
     help="Comma-separated cybersecurity Yahoo symbols. Replaces defaults, or + to add.",
+)
+PresetOption = typer.Option(
+    "all",
+    "--preset",
+    help="Watchlist preset: all, tech-ai, healthcare, or cybersecurity.",
+    case_sensitive=False,
+)
+WatchlistTickersOption = typer.Option(
+    None,
+    "--watchlist-tickers",
+    help="Comma-separated custom Yahoo symbols to add to the sector watchlist.",
+)
+TechCustomTickersOption = typer.Option(
+    None,
+    "--tickers",
+    help="Comma-separated custom Yahoo symbols to add to the selected watchlist preset.",
 )
 TzOption = typer.Option(DEFAULT_TZ, "--tz", help="IANA timezone for the brief timestamp.")
 LangOption = typer.Option(
@@ -137,6 +154,13 @@ def _validate_format(fmt: str, *, allow_html: bool = False) -> OutputFormat:
 def _validate_lang(lang: str) -> str:
     try:
         return normalize_lang(lang)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+
+
+def _validate_preset(preset: str) -> str:
+    try:
+        return normalize_preset(preset)
     except ValueError as exc:
         raise typer.BadParameter(str(exc)) from exc
 
@@ -204,6 +228,8 @@ def brief(
     tech_tickers: str | None = TechTickersOption,
     healthcare_tickers: str | None = HealthcareTickersOption,
     cyber_tickers: str | None = CyberTickersOption,
+    preset: str = PresetOption,
+    watchlist_tickers: str | None = WatchlistTickersOption,
     lang: str = LangOption,
     earnings_csv: Path | None = EarningsCsvOption,
 ) -> None:
@@ -213,6 +239,7 @@ def brief(
     except ValueError as exc:
         raise typer.BadParameter(str(exc)) from exc
     resolved_lang = _validate_lang(lang)
+    resolved_preset = _validate_preset(preset)
 
     snapshot = asyncio.run(
         load_brief(
@@ -221,6 +248,8 @@ def brief(
             tech_tickers=tech_tickers,
             healthcare_tickers=healthcare_tickers,
             cyber_tickers=cyber_tickers,
+            preset=resolved_preset,
+            custom_tickers=watchlist_tickers,
             earnings_csv=earnings_csv,
         )
     )
@@ -243,6 +272,8 @@ def dashboard(
     tech_tickers: str | None = TechTickersOption,
     healthcare_tickers: str | None = HealthcareTickersOption,
     cyber_tickers: str | None = CyberTickersOption,
+    preset: str = PresetOption,
+    watchlist_tickers: str | None = WatchlistTickersOption,
     lang: str = LangOption,
     earnings_csv: Path | None = EarningsCsvOption,
 ) -> None:
@@ -252,6 +283,7 @@ def dashboard(
     except ValueError as exc:
         raise typer.BadParameter(str(exc)) from exc
     resolved_lang = _validate_lang(lang)
+    resolved_preset = _validate_preset(preset)
 
     snapshot = asyncio.run(
         load_brief(
@@ -260,6 +292,8 @@ def dashboard(
             tech_tickers=tech_tickers,
             healthcare_tickers=healthcare_tickers,
             cyber_tickers=cyber_tickers,
+            preset=resolved_preset,
+            custom_tickers=watchlist_tickers,
             earnings_csv=earnings_csv,
         )
     )
@@ -285,12 +319,15 @@ def tech(
     tech_tickers: str | None = TechTickersOption,
     healthcare_tickers: str | None = HealthcareTickersOption,
     cyber_tickers: str | None = CyberTickersOption,
+    preset: str = PresetOption,
+    tickers: str | None = TechCustomTickersOption,
     fmt: str = FormatOption,
     output: Path | None = OutputOption,
     lang: str = LangOption,
 ) -> None:
     """Show sector watchlists with price, volume, and Rel Vol."""
     resolved_lang = _validate_lang(lang)
+    resolved_preset = _validate_preset(preset)
     snapshot = asyncio.run(
         _with_client(
             lambda client: load_tech(
@@ -298,6 +335,8 @@ def tech(
                 tickers=tech_tickers,
                 healthcare_tickers=healthcare_tickers,
                 cyber_tickers=cyber_tickers,
+                preset=resolved_preset,
+                custom_tickers=tickers,
             )
         )
     )

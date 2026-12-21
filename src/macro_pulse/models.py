@@ -62,6 +62,10 @@ class LiquiditySnapshot(BaseModel):
         "Each component uses its latest available observation; dates may differ by a few days."
     )
     deltas: list[LiquidityDelta] = Field(default_factory=list)
+    prior_as_of: date | None = None
+    prior_net_liquidity_billions: float | None = None
+    prior_change_billions: float | None = None
+    prior_change_percent: float | None = None
     warnings: list[WarningItem] = Field(default_factory=list)
 
 
@@ -101,7 +105,22 @@ class TechRow(BaseModel):
 class TechSnapshot(BaseModel):
     rows: list[TechRow] = Field(default_factory=list)
     sectors: dict[str, list[TechRow]] = Field(default_factory=dict)
+    preset: str = "all"
+    custom_tickers: list[str] = Field(default_factory=list)
     warnings: list[WarningItem] = Field(default_factory=list)
+
+
+class HighlightItem(BaseModel):
+    kind: str
+    symbol: str | None = None
+    label: str | None = None
+    value: float | None = None
+    change: float | None = None
+    unit: str | None = None
+
+
+class HighlightsSnapshot(BaseModel):
+    items: list[HighlightItem] = Field(default_factory=list)
 
 
 class CalendarEvent(BaseModel):
@@ -146,6 +165,7 @@ class MorningBrief(BaseModel):
     markets: MarketsSnapshot
     tech: TechSnapshot = Field(default_factory=TechSnapshot)
     calendar: CalendarSnapshot | None = None
+    highlights: HighlightsSnapshot = Field(default_factory=HighlightsSnapshot)
     warnings: list[WarningItem] = Field(default_factory=list)
 
     def all_warnings(self) -> list[WarningItem]:
