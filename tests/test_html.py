@@ -527,6 +527,39 @@ def test_html_lang_zh_bakes_chinese_default_and_keeps_toggle() -> None:
     assert "4.25%" in html
 
 
+def test_custom_ticker_note_and_removal_controls() -> None:
+    html = render_brief_html(_sample_brief())
+    published, script_tag, _script = html.partition("<script>")
+    assert script_tag == "<script>"
+    assert 'id="custom-tickers-privacy"' in published
+    assert 'aria-describedby="custom-tickers-privacy"' in published
+    assert 'aria-labelledby="custom-tickers-label"' in published
+    assert 'data-i18n="watchlist.saved_local"' in published
+    assert "Saved only in your own browser." in published
+    assert 'data-custom-clear' in published
+    assert 'type="button" class="custom-clear"' in published
+    assert 'data-i18n="watchlist.clear"' in published
+    assert 'data-i18n-aria="watchlist.clear_aria"' in published
+    assert 'aria-label="Clear all custom tickers"' in published
+    assert ">Clear all</button>" in published
+    assert "data-remove-ticker" not in published
+    assert 'data-remove-ticker="' in html
+    assert 'remove: "Remove"' in html
+    assert 'removeAria: "Remove {symbol}"' in html
+    assert 'clear: "Clear all"' in html
+    assert 'clearAria: "Clear all custom tickers"' in html
+    assert 'remove: "移除"' in html
+    assert 'clear: "全部清除"' in html
+
+    zh = render_brief_html(_sample_brief(), lang="zh")
+    zh_published = zh.partition("<script>")[0]
+    assert "只保存在你自己的浏览器里。" in zh_published
+    assert ">全部清除</button>" in zh_published
+    assert 'aria-label="清除全部自定义代码"' in zh_published
+    assert "data-remove-ticker" not in zh_published
+    assert 'data-i18n="watchlist.saved_local">只保存在你自己的浏览器里。</p>' in zh_published
+
+
 def test_html_zh_escapes_untrusted_strings() -> None:
     html = render_brief_html(_sample_brief(missing=True, hostile=True), lang="zh")
     assert "<script>alert(1)</script>" not in html
