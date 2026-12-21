@@ -4,6 +4,10 @@ All notable changes to macro-pulse are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- AI token prices on the morning brief and dashboard: five closed-source and five open-weight models ranked by the Artificial Analysis Intelligence Index v5.1, priced from the public OpenRouter models catalog at build time. A failed fetch leaves the rest of the brief intact and shows the section as unavailable.
+
 ### Fixed
 
 - Live BLS (and other official calendar) fetch failures that are recovered from the bundled schedule dated 2026-12-20 no longer appear as dashboard "Partial data warnings". Remaining source warnings are short English and Chinese sentences instead of raw HTTP exception text.

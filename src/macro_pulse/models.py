@@ -7,6 +7,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from macro_pulse.constants import OPENROUTER_MODELS_PAGE
+
 CurveStatus = Literal["Normal", "Flat", "Inverted"]
 OutputFormat = Literal["table", "markdown", "json", "html"]
 
@@ -111,6 +113,24 @@ class TechSnapshot(BaseModel):
     warnings: list[WarningItem] = Field(default_factory=list)
 
 
+class AiPriceRow(BaseModel):
+    key: str
+    group: Literal["closed", "open"]
+    provider: str
+    name: str
+    openrouter_id: str
+    input_usd_per_million: str | None = None
+    output_usd_per_million: str | None = None
+
+
+class AiPricesSnapshot(BaseModel):
+    source: str = "OpenRouter"
+    source_url: str = OPENROUTER_MODELS_PAGE
+    fetched_at: datetime | None = None
+    rows: list[AiPriceRow] = Field(default_factory=list)
+    warnings: list[WarningItem] = Field(default_factory=list)
+
+
 class HighlightItem(BaseModel):
     kind: str
     symbol: str | None = None
@@ -168,6 +188,7 @@ class MorningBrief(BaseModel):
     tech: TechSnapshot = Field(default_factory=TechSnapshot)
     calendar: CalendarSnapshot | None = None
     highlights: HighlightsSnapshot = Field(default_factory=HighlightsSnapshot)
+    ai_prices: AiPricesSnapshot = Field(default_factory=AiPricesSnapshot)
     warnings: list[WarningItem] = Field(default_factory=list)
 
     def all_warnings(self) -> list[WarningItem]:
@@ -178,6 +199,7 @@ class MorningBrief(BaseModel):
             *self.liquidity.warnings,
             *self.markets.warnings,
             *self.tech.warnings,
+            *self.ai_prices.warnings,
             *calendar_warnings,
         ]
 

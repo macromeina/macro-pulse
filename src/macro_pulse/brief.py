@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import httpx
 
+from macro_pulse.ai_prices import load_ai_prices, unavailable_prices
 from macro_pulse.calendar import load_calendar
 from macro_pulse.constants import DEFAULT_CALENDAR_DAYS, DEFAULT_TZ
 from macro_pulse.highlights import compute_highlights
@@ -61,6 +62,7 @@ async def load_brief(
             markets_result,
             tech_result,
             calendar_result,
+            ai_result,
         ) = await asyncio.gather(
             load_yields(http),
             load_liquidity(http),
@@ -80,6 +82,7 @@ async def load_brief(
                 earnings_csv=earnings_csv,
                 now=generated,
             ),
+            load_ai_prices(http, fetched_at=generated),
             return_exceptions=True,
         )
     finally:
@@ -124,6 +127,11 @@ async def load_brief(
     else:
         calendar_snap = calendar_result
 
+    if isinstance(ai_result, Exception):
+        ai_snap = unavailable_prices(failed=True)
+    else:
+        ai_snap = ai_result
+
     brief = MorningBrief(
         generated_at=generated,
         timezone=tz_name,
@@ -132,6 +140,7 @@ async def load_brief(
         markets=markets_snap,
         tech=tech_snap,
         calendar=calendar_snap,
+        ai_prices=ai_snap,
         warnings=warnings,
     )
     brief.highlights = compute_highlights(brief)

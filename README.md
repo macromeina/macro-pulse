@@ -18,7 +18,7 @@ Open the auto-updating brief in any browser:
 
 The page is a self-contained HTML dashboard (inline CSS + SVG yield curve, no CDN). A built-in **EN / 中文** switcher in the header updates every label instantly, with no reload. Share [`?lang=zh`](https://macromeina.github.io/macro-pulse/?lang=zh) with the Chinese livestream audience and [`?lang=en`](https://macromeina.github.io/macro-pulse/?lang=en) (or the base URL) with the English audience. The choice is also remembered in the browser.
 
-The header includes a compact YouTube creator strip for [YouTube @MacroMeina](https://www.youtube.com/@MacroMeina) and [中文频道 @MacroMeinaCN](https://www.youtube.com/@MacroMeinaCN). English leads with `@MacroMeina`; 中文 leads with `@MacroMeinaCN`. The dashboard also tracks sector watchlists — **Tech & AI**, **Healthcare Leaders**, and **Cybersecurity Leaders** — with last price, returns, volume, and relative volume. A preset selector switches All / Tech & AI / Healthcare / Cybersecurity, and a custom ticker box adds extra Yahoo symbols. Those choices are remembered in the browser and can be shared with [`?preset=healthcare&tickers=AMD,SMCI`](https://macromeina.github.io/macro-pulse/?preset=healthcare&tickers=AMD,SMCI). Custom tickers fetch the same public Yahoo Finance chart endpoint used by the CLI; invalid symbols are skipped. Yahoo’s chart endpoint does not send browser CORS headers, so the dashboard retries that same Yahoo URL through a public CORS bridge when a direct browser read is blocked. A **Comparison highlights** section lists watchlist 1-day gainers and losers, unusual relative volume, and notable yield, net liquidity, and DXY moves versus the prior reading when those prints exist. A bilingual **Upcoming Macro & Earnings Calendar / 本周宏观与财报日历** lists the next seven days of official macro releases and company-confirmed earnings in ET.
+The header includes a compact YouTube creator strip for [YouTube @MacroMeina](https://www.youtube.com/@MacroMeina) and [中文频道 @MacroMeinaCN](https://www.youtube.com/@MacroMeinaCN). English leads with `@MacroMeina`; 中文 leads with `@MacroMeinaCN`. The dashboard also tracks sector watchlists — **Tech & AI**, **Healthcare Leaders**, and **Cybersecurity Leaders** — with last price, returns, volume, and relative volume. A preset selector switches All / Tech & AI / Healthcare / Cybersecurity, and a custom ticker box adds extra Yahoo symbols. Those choices are remembered in the browser and can be shared with [`?preset=healthcare&tickers=AMD,SMCI`](https://macromeina.github.io/macro-pulse/?preset=healthcare&tickers=AMD,SMCI). Custom tickers fetch the same public Yahoo Finance chart endpoint used by the CLI; invalid symbols are skipped. Yahoo’s chart endpoint does not send browser CORS headers, so the dashboard retries that same Yahoo URL through a public CORS bridge when a direct browser read is blocked. A **Comparison highlights** section lists watchlist 1-day gainers and losers, unusual relative volume, and notable yield, net liquidity, and DXY moves versus the prior reading when those prints exist. A bilingual **Upcoming Macro & Earnings Calendar / 本周宏观与财报日历** lists the next seven days of official macro releases and company-confirmed earnings in ET. An **AI Token Prices / AI Token 价格** section lists standard input and output prices, in USD per 1 million tokens, for five leading closed-source models and five leading open-weight models. Prices come from the public OpenRouter catalog at build time. If that fetch fails, the rest of the page still builds and the section shows those models as unavailable.
 
 GitHub Actions rebuilds it on pushes to `main`, twice on weekdays, once on Saturday, and whenever you click **Run workflow**.
 
@@ -41,7 +41,7 @@ Raw files published next to the dashboard:
 
 ## 中文摘要
 
-`macro-pulse` 是 Meina Zhou 为 MacroMeina 每日直播准备的开源命令行工具。默认无需 API key，即可拉取美债收益率曲线、美联储净流动性（`WALCL - WTREGEN - RRPONTSYD`）以及美元、黄金、比特币、标普、纳指和 VIX 等跨资产行情，并生成适合直播提纲、Notion 或 Substack 的 Markdown 早报。直播观众也可以直接打开网页仪表盘查看最新早报。仪表盘右上角提供 **EN / 中文** 切换；中文频道可分享 [https://macromeina.github.io/macro-pulse/?lang=zh](https://macromeina.github.io/macro-pulse/?lang=zh)。页面同时提供 YouTube 频道入口、热门 AI 与科技股追踪、观察名单预设与自定义代码，以及对比要点和本周宏观与财报日历（默认美东时间）。可用 `?preset=healthcare&tickers=AMD,SMCI` 分享当前观察名单。
+`macro-pulse` 是 Meina Zhou 为 MacroMeina 每日直播准备的开源命令行工具。默认无需 API key，即可拉取美债收益率曲线、美联储净流动性（`WALCL - WTREGEN - RRPONTSYD`）以及美元、黄金、比特币、标普、纳指和 VIX 等跨资产行情，并生成适合直播提纲、Notion 或 Substack 的 Markdown 早报。直播观众也可以直接打开网页仪表盘查看最新早报。仪表盘右上角提供 **EN / 中文** 切换；中文频道可分享 [https://macromeina.github.io/macro-pulse/?lang=zh](https://macromeina.github.io/macro-pulse/?lang=zh)。页面同时提供 YouTube 频道入口、热门 AI 与科技股追踪、观察名单预设与自定义代码，以及对比要点和本周宏观与财报日历（默认美东时间）。另有 **AI Token 价格** 分区，列出 5 个闭源与 5 个开源头部模型的标准输入/输出价格（每百万 token，美元），数据在构建时取自 OpenRouter 公开目录；拉取失败时其余板块照常生成，价格显示为暂无。可用 `?preset=healthcare&tickers=AMD,SMCI` 分享当前观察名单。
 
 ## Quickstart
 
@@ -283,6 +283,27 @@ Returns:
 If one series or ticker fails, the brief still prints. The missing field shows `N/A` and a warning names the source.
 
 The morning brief also prints **Comparison highlights** when the fetched data supports them: the largest 1-day watchlist gainers and losers, relative volume at or above `1.30x`, and notable changes in 2Y/10Y/30Y yields, Fed net liquidity, and DXY versus the prior reading. If a print is missing, that highlight is omitted.
+
+### AI token prices (OpenRouter, no key)
+
+`https://openrouter.ai/api/v1/models`
+
+The morning brief and dashboard price ten models. The lists live in `src/macro_pulse/ai_prices.py` (`TRACKED_MODELS`) and follow the Artificial Analysis Intelligence Index v5.1 as of 21 Dec 2026: the best published score for each model, closed-source and open-weight kept separate. Open-weight follows Artificial Analysis's downloadable-weights label, including restricted licenses. Tied scores keep Artificial Analysis source order.
+
+| Group | Model | OpenRouter id |
+| --- | --- | --- |
+| Closed-source | Claude Opus 5.6 | `anthropic/claude-opus-5.6` |
+| Closed-source | Claude Fable 5.2 | `anthropic/claude-fable-5.2` |
+| Closed-source | GPT-6.3 Astra | `openai/gpt-6.3-astra` |
+| Closed-source | Claude Sonnet 5.6 | `anthropic/claude-sonnet-5.6` |
+| Closed-source | Gemini 4 Neon | `google/gemini-4-neon` |
+| Open-source | Kimi K3.1 Pro | `moonshotai/kimi-k3.1-pro` |
+| Open-source | DeepSeek V4.1 Flash 1214 | `deepseek/deepseek-v4.1-flash-1214` |
+| Open-source | Mistral 5 Flash | `mistralai/mistral-5-flash` |
+| Open-source | Amazon Ergo | `amazon/ergo-1.0` |
+| Open-source | Mistral 5 Nano | `mistralai/mistral-5-nano` |
+
+Only the base catalog id is used. Suffixes such as `:batch`, `:tee`, and `:free`, and alias ids starting with `~`, are skipped. `pricing.prompt` and `pricing.completion` are USD per token and are shown per 1 million tokens. A model that is missing from the catalog is shown as unavailable. A failed fetch does not reuse an older price and does not stop the rest of the brief. GitHub Pages rebuilds prices on the existing schedule.
 
 ## 中文说明：观察名单与对比要点
 

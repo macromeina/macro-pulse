@@ -6,6 +6,7 @@ import json
 from html import escape
 from pathlib import Path
 
+from macro_pulse.ai_prices import display_rows, format_fetched_at, format_usd_per_million
 from macro_pulse.calc import (
     format_date,
     format_listing_price,
@@ -16,6 +17,7 @@ from macro_pulse.calc import (
 )
 from macro_pulse.constants import (
     MAX_CUSTOM_TICKERS,
+    OPENROUTER_MODELS_PAGE,
     PRESET_STORAGE_KEY,
     REL_VOLUME_HOT,
     SECTOR_ORDER,
@@ -45,6 +47,7 @@ from macro_pulse.i18n import (
     translate_tech,
 )
 from macro_pulse.models import (
+    AiPriceRow,
     LiquidityComponent,
     LiquidityDelta,
     MarketRow,
@@ -768,6 +771,89 @@ def _tech_section(brief: MorningBrief, lang: Lang) -> str:
     )
 
 
+def _price_value(amount: str | None, lang: Lang) -> str:
+    shown = format_usd_per_million(amount)
+    if shown is None:
+        return (
+            f'<span class="num na"{_i18n_attr("ai.unavailable")}>'
+            f"{_e(t(lang, 'ai.unavailable'))}</span>"
+        )
+    return f'<span class="num">{_e(shown)}</span>'
+
+
+def _ai_price_table(rows: list[AiPriceRow], lang: Lang) -> str:
+    head = (
+        '<div class="ai-head">'
+        f'<span{_i18n_attr("th.provider")}>{_e(t(lang, "th.provider"))}</span>'
+        f'<span{_i18n_attr("th.model")}>{_e(t(lang, "th.model"))}</span>'
+        f'<span{_i18n_attr("th.input_per_m")}>{_e(t(lang, "th.input_per_m"))}</span>'
+        f'<span{_i18n_attr("th.output_per_m")}>{_e(t(lang, "th.output_per_m"))}</span>'
+        "</div>"
+    )
+    body = []
+    for row in rows:
+        body.append(
+            '<div class="ai-line"'
+            f' data-ai-model="{_e(row.key)}"'
+            f' data-ai-group="{_e(row.group)}">'
+            f'<span class="ai-provider">{_e(row.provider)}</span>'
+            f'<span class="ai-name">{_e(row.name)}</span>'
+            '<span class="ai-rate ai-in">'
+            f'<span class="ai-rate-label"{_i18n_attr("th.input_per_m")}>'
+            f"{_e(t(lang, 'th.input_per_m'))}</span>"
+            f"{_price_value(row.input_usd_per_million, lang)}"
+            "</span>"
+            '<span class="ai-rate ai-out">'
+            f'<span class="ai-rate-label"{_i18n_attr("th.output_per_m")}>'
+            f"{_e(t(lang, 'th.output_per_m'))}</span>"
+            f"{_price_value(row.output_usd_per_million, lang)}"
+            "</span>"
+            "</div>"
+        )
+    return f'<div class="ai-grid">{head}{"".join(body)}</div>'
+
+
+def _ai_prices_section(brief: MorningBrief, lang: Lang) -> str:
+    rows = display_rows(brief.ai_prices)
+    groups = []
+    for group, key in (("closed", "ai.group.closed"), ("open", "ai.group.open")):
+        grouped = [row for row in rows if row.group == group]
+        groups.append(
+            '<div class="ai-group">'
+            f'<h3{_i18n_attr(key)}>{_e(t(lang, key))}</h3>'
+            f"{_ai_price_table(grouped, lang)}"
+            "</div>"
+        )
+    fetched_at = brief.ai_prices.fetched_at
+    fetched = format_fetched_at(fetched_at, brief.timezone)
+    if fetched is None or fetched_at is None:
+        credit = (
+            f'<p class="note ai-source">'
+            f'<span{_i18n_attr("ai.source_label")}>{_e(t(lang, "ai.source_label"))}</span>: '
+            f'<a href="{_e(OPENROUTER_MODELS_PAGE)}" rel="noopener noreferrer">OpenRouter</a>. '
+            f'<span{_i18n_attr("ai.fetch_failed")}>{_e(t(lang, "ai.fetch_failed"))}</span>'
+            "</p>"
+        )
+    else:
+        credit = (
+            f'<p class="note ai-source">'
+            f'<span{_i18n_attr("ai.source_label")}>{_e(t(lang, "ai.source_label"))}</span>: '
+            f'<a href="{_e(brief.ai_prices.source_url or OPENROUTER_MODELS_PAGE)}" '
+            f'rel="noopener noreferrer">OpenRouter</a>. '
+            f'<span{_i18n_attr("ai.fetched")}>{_e(t(lang, "ai.fetched"))}</span> '
+            f'<time datetime="{_e(fetched_at.isoformat())}">{_e(fetched)}</time>.'
+            "</p>"
+        )
+    return (
+        '<section class="card" id="ai-prices">'
+        f'<h2{_i18n_attr("section.ai_prices")}>{_e(t(lang, "section.ai_prices"))}</h2>'
+        f'<p class="note"{_i18n_attr("ai.rank_note")}>{_e(t(lang, "ai.rank_note"))}</p>'
+        f"{''.join(groups)}"
+        f"{credit}"
+        "</section>"
+    )
+
+
 _CSS = """
 :root {
   color-scheme: dark light;
@@ -956,6 +1042,39 @@ td.num, th:nth-child(n+3) { text-align: right; }
 .sector-tab.active { color: var(--text); border-color: var(--accent); background: var(--card); }
 .sector-panel { margin-bottom: 14px; }
 .sector-panel h3 { margin: 0 0 8px; font-size: 0.98rem; color: var(--muted); }
+#ai-prices h3 { margin: 14px 0 8px; font-size: 0.98rem; color: var(--muted); }
+#ai-prices .ai-group + .ai-group { margin-top: 8px; }
+.ai-head, .ai-line {
+  display: grid;
+  grid-template-columns: minmax(6.5rem, 0.8fr) minmax(0, 1.5fr) 6.2rem 6.2rem;
+  column-gap: 12px; align-items: baseline;
+  border-bottom: 1px solid var(--line); padding: 8px 0;
+}
+.ai-head {
+  color: var(--muted); font-size: 0.78rem; font-weight: 650;
+  text-transform: uppercase; letter-spacing: 0.05em;
+}
+.ai-head span:nth-child(n+3), .ai-rate { text-align: right; }
+.ai-rate-label { display: none; }
+.num { font-variant-numeric: tabular-nums; }
+.num.na { color: var(--muted); font-weight: 500; }
+@media (max-width: 560px) {
+  #ai-prices .ai-head { display: none; }
+  #ai-prices .ai-line {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    column-gap: 10px; row-gap: 2px; align-items: center;
+  }
+  #ai-prices .ai-provider {
+    grid-column: 1; grid-row: 1; color: var(--muted); font-size: 0.78rem;
+  }
+  #ai-prices .ai-name { grid-column: 1; grid-row: 2; min-width: 0; }
+  #ai-prices .ai-in { grid-column: 2; grid-row: 1 / span 2; }
+  #ai-prices .ai-out { grid-column: 3; grid-row: 1 / span 2; }
+  #ai-prices .ai-rate-label {
+    display: block; color: var(--muted); font-size: 0.68rem; font-weight: 650;
+    text-transform: uppercase; letter-spacing: 0.04em;
+  }
+}
 .sector-panel[hidden] { display: none; }
 .badge {
   display: inline-block; border-radius: 999px; padding: 2px 8px; color: #fff;
@@ -1219,6 +1338,7 @@ def render_brief_html(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
     {_liquidity_section(brief, resolved)}
     {_markets_section(brief, resolved)}
     {_tech_section(brief, resolved)}
+    {_ai_prices_section(brief, resolved)}
     {_calendar_section(brief, resolved)}
     <footer>
       <div{_i18n_attr("footer")}>{_e(t(resolved, "footer"))}</div>
