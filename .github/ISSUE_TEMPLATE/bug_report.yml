@@ -1,0 +1,66 @@
+name: Bug report
+description: Report a problem with the CLI, the dashboard, or a data source
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. The default path should work with no API key (public FRED CSV and Yahoo Finance chart endpoints).
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What did you run, and what did you see? Include the command or the dashboard URL.
+      placeholder: |
+        macro-pulse brief
+        ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: macro-pulse version
+      description: Output of `macro-pulse --version`, or the commit you used.
+      placeholder: "0.2.0"
+    validations:
+      required: true
+  - type: input
+    id: python
+    attributes:
+      label: Python version
+      placeholder: "3.12"
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Where did this happen?
+      options:
+        - CLI
+        - HTML dashboard / GitHub Pages
+        - Both
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: data-sources
+    attributes:
+      label: Data-source assumptions
+      description: FRED series, Yahoo symbols, or calendar sources involved. Say if `FRED_API_KEY` was set. Missing FRED values (`.` or blank) are skipped. Net liquidity is `WALCL - WTREGEN - RRPONTSYD` after converting every term to billions.
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. macro-pulse brief
+        2. ...
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: Warnings, partial-failure output, or a short log. Do not paste API keys or other secrets.

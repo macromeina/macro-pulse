@@ -4,6 +4,10 @@ All notable changes to macro-pulse are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- GitHub issue templates, a pull request template, `CODE_OF_CONDUCT.md`, and `SECURITY.md`.
+
 ### Fixed
 
 - Live BLS (and other official calendar) fetch failures that are recovered from the bundled schedule dated 2026-12-20 no longer appear as dashboard "Partial data warnings". Remaining source warnings are short English and Chinese sentences instead of raw HTTP exception text.

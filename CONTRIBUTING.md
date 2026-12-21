@@ -2,6 +2,8 @@
 
 Thanks for helping improve the daily MacroMeina prep toolkit.
 
+This project follows the [Contributor Covenant Code of Conduct](CODE_OF_CONDUCT.md). Report a vulnerability using [SECURITY.md](SECURITY.md) instead of a public issue. Bug reports and feature requests use the [GitHub issue templates](.github/ISSUE_TEMPLATE/).
+
 ## Development setup
 
 ```bash
@@ -27,6 +29,8 @@ Please keep the default path zero-config: FRED public CSV and Yahoo Finance char
 2. Add or update tests for parsing, calculations, partial failures, CLI output, and HTML dashboard rendering.
 3. Run `ruff check` and `pytest`.
 4. Describe the user-facing change and any data-source assumptions.
+
+The [pull request template](.github/pull_request_template.md) asks for that change, the data-source assumptions, and confirmation that `ruff check` and `pytest` pass.
 
 ## Data notes
 
