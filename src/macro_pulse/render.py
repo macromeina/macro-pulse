@@ -24,6 +24,7 @@ from macro_pulse.i18n import (
     DEFAULT_LANG,
     Lang,
     calendar_event_label,
+    format_warning,
     normalize_lang,
     t,
     translate_component,
@@ -52,7 +53,7 @@ def _warnings_markdown(warnings: list[WarningItem], lang: Lang = DEFAULT_LANG) -
         return ""
     lines = ["", f"## {t(lang, 'md.warnings')}", ""]
     for item in warnings:
-        lines.append(f"- **{item.source}**: {item.message}")
+        lines.append(f"- **{item.source}**: {format_warning(lang, item)}")
     return "\n".join(lines) + "\n"
 
 
@@ -355,7 +356,7 @@ def render_brief_markdown(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
 def _print_warnings(console: Console, warnings: list[WarningItem]) -> None:
     if not warnings:
         return
-    body = "\n".join(f"• {item.source}: {item.message}" for item in warnings)
+    body = "\n".join(f"• {item.source}: {format_warning('en', item)}" for item in warnings)
     console.print(Panel(body, title="Warnings", border_style="yellow"))
 
 

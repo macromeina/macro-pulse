@@ -47,6 +47,8 @@ def test_translate_dashboard_labels() -> None:
     assert t("en", "section.highlights") == "Comparison highlights"
     assert t("zh", "section.highlights") == "对比要点"
     assert t("zh", "watchlist.preset") == "观察名单预设"
+    assert t("en", "warning.calendar.missing", source="BLS") == "BLS release dates are missing."
+    assert t("zh", "warning.calendar.missing", source="BLS") == "BLS 发布日期缺失。"
 
 
 def test_english_and_chinese_catalogs_share_keys() -> None:

@@ -14,10 +14,10 @@ from macro_pulse.calendar import load_calendar
 from macro_pulse.constants import DEFAULT_CALENDAR_DAYS, DEFAULT_TZ
 from macro_pulse.html import render_brief_html
 from macro_pulse.http import build_async_client
-from macro_pulse.i18n import DEFAULT_LANG, normalize_lang
+from macro_pulse.i18n import DEFAULT_LANG, normalize_lang, t
 from macro_pulse.liquidity import load_liquidity
 from macro_pulse.markets import load_markets
-from macro_pulse.models import OutputFormat
+from macro_pulse.models import CalendarSnapshot, MorningBrief, OutputFormat
 from macro_pulse.render import (
     emit,
     render_brief_markdown,
@@ -119,6 +119,26 @@ EarningsCsvOption = typer.Option(
     "--earnings-csv",
     help="Optional CSV of verified earnings dates (symbol,date,time,timezone,name,source).",
 )
+VerboseOption = typer.Option(
+    False,
+    "--verbose",
+    "-v",
+    help="Show recovered live-calendar fallbacks that used the bundled official schedule.",
+)
+
+
+def _echo_recovered_sources(
+    snapshot: CalendarSnapshot | MorningBrief,
+    lang: str,
+    verbose: bool,
+) -> None:
+    if not verbose:
+        return
+    calendar = snapshot.calendar if isinstance(snapshot, MorningBrief) else snapshot
+    if calendar is None:
+        return
+    for source in calendar.recovered_sources:
+        typer.echo(t(lang, "warning.calendar.recovered", source=source), err=True)
 
 
 def _version_callback(value: bool) -> None:
@@ -232,6 +252,7 @@ def brief(
     watchlist_tickers: str | None = WatchlistTickersOption,
     lang: str = LangOption,
     earnings_csv: Path | None = EarningsCsvOption,
+    verbose: bool = VerboseOption,
 ) -> None:
     """Fetch yields, liquidity, markets, and sector watchlists for a morning brief."""
     try:
@@ -253,6 +274,7 @@ def brief(
             earnings_csv=earnings_csv,
         )
     )
+    _echo_recovered_sources(snapshot, resolved_lang, verbose)
     resolved = _validate_format(fmt, allow_html=True)
     emit(
         fmt=resolved,
@@ -368,6 +390,7 @@ def calendar(
     start: str | None = FromOption,
     end: str | None = ToOption,
     earnings_csv: Path | None = EarningsCsvOption,
+    verbose: bool = VerboseOption,
 ) -> None:
     """List upcoming macro releases and confirmed earnings in ET by default."""
     try:
@@ -387,6 +410,7 @@ def calendar(
         )
     except ValueError as exc:
         raise typer.BadParameter(str(exc)) from exc
+    _echo_recovered_sources(snapshot, resolved_lang, verbose)
     emit(
         fmt=_validate_format(fmt),
         table_renderer=lambda console: render_calendar_table(snapshot, console),

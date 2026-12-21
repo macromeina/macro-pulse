@@ -36,7 +36,15 @@ from macro_pulse.constants import (
 )
 from macro_pulse.fred import fetch_fred_series, latest_observation, observation_n_back
 from macro_pulse.http import FetchError
+from macro_pulse.i18n import t
 from macro_pulse.models import CalendarEvent, CalendarSnapshot, WarningItem
+
+LIVE_SOURCE_EVENT_NAMES = {
+    "BLS": "BLS",
+    "FOMC": "Federal Reserve",
+    "BEA": "BEA",
+    "Census": "Census",
+}
 
 ET = ZoneInfo("America/New_York")
 
@@ -167,9 +175,9 @@ async def fetch_live_macro_events(
     client: httpx.AsyncClient,
     *,
     years: tuple[int, ...] = (2026, 2027),
-) -> tuple[list[CalendarEvent], list[WarningItem], list[str]]:
+) -> tuple[list[CalendarEvent], list[str], list[str]]:
     events: list[CalendarEvent] = []
-    warnings: list[WarningItem] = []
+    failed_sources: list[str] = []
     sources: list[str] = []
 
     bls_events: list[CalendarEvent] = []
@@ -177,17 +185,17 @@ async def fetch_live_macro_events(
         ics = await _fetch_html(client, BLS_ICS_URL)
         bls_events = parse_bls_ics(ics)
         sources.append(BLS_ICS_URL)
-    except (FetchError, ValueError) as ics_error:
+    except (FetchError, ValueError):
         for year in years:
             url = BLS_SCHEDULE_YEAR_URL.format(year=year)
             try:
                 html = await _fetch_html(client, url)
                 bls_events.extend(parse_bls_schedule_html(html, source_url=url))
                 sources.append(url)
-            except (FetchError, ValueError) as exc:
-                warnings.append(WarningItem(source=f"BLS:{year}", message=str(exc)))
+            except (FetchError, ValueError):
+                continue
         if not bls_events:
-            warnings.append(WarningItem(source="BLS", message=str(ics_error)))
+            failed_sources.append("BLS")
     events.extend(bls_events)
 
     try:
@@ -201,16 +209,20 @@ async def fetch_live_macro_events(
             html = await _fetch_html(client, FOMC_CALENDAR_URL)
             events.extend(parse_fomc_html(html))
             sources.append(FOMC_CALENDAR_URL)
-        except (FetchError, ValueError) as exc:
-            warnings.append(WarningItem(source="FOMC", message=str(exc)))
+        except (FetchError, ValueError):
+            failed_sources.append("FOMC")
 
+    bea_ok = False
     for url in (BEA_SCHEDULE_URL, BEA_SCHEDULE_NEXT_URL):
         try:
             html = await _fetch_html(client, url)
             events.extend(parse_bea_schedule_html(html, source_url=url))
             sources.append(url)
-        except (FetchError, ValueError) as exc:
-            warnings.append(WarningItem(source="BEA", message=str(exc)))
+            bea_ok = True
+        except (FetchError, ValueError):
+            continue
+    if not bea_ok:
+        failed_sources.append("BEA")
 
     census_ok = False
     for url in (CENSUS_RETAIL_URL, CENSUS_CALENDAR_URL):
@@ -220,12 +232,46 @@ async def fetch_live_macro_events(
             sources.append(url)
             census_ok = True
             break
-        except (FetchError, ValueError) as exc:
-            warnings.append(WarningItem(source="Census", message=str(exc)))
+        except (FetchError, ValueError):
+            continue
     if not census_ok:
-        warnings.append(WarningItem(source="Census", message="retail calendar unavailable"))
+        failed_sources.append("Census")
 
-    return events, warnings, sources
+    return events, failed_sources, sources
+
+
+def calendar_warning(source: str, i18n_key: str) -> WarningItem:
+    template = t("en", i18n_key)
+    message = t("en", i18n_key, source=source) if "{source}" in template else template
+    return WarningItem(source=source, message=message, i18n_key=i18n_key)
+
+
+def source_dates_available(
+    events: list[CalendarEvent],
+    live_source: str,
+    start: date,
+    end: date,
+) -> bool:
+    event_source = LIVE_SOURCE_EVENT_NAMES.get(live_source, live_source)
+    years_needed = set(range(start.year, end.year + 1))
+    years_have = {item.date.year for item in events if item.source == event_source}
+    return bool(years_have) and years_needed <= years_have
+
+
+def resolve_live_source_warnings(
+    failed_sources: list[str],
+    combined_events: list[CalendarEvent],
+    start: date,
+    end: date,
+) -> tuple[list[WarningItem], list[str]]:
+    warnings: list[WarningItem] = []
+    recovered: list[str] = []
+    for source in failed_sources:
+        if source_dates_available(combined_events, source, start, end):
+            recovered.append(source)
+            continue
+        warnings.append(calendar_warning(source, "warning.calendar.missing"))
+    return warnings, recovered
 
 
 def _format_series_value(kind: str, value: float) -> str:
@@ -257,9 +303,15 @@ async def attach_fred_prints(
             if series_id not in cache:
                 try:
                     cache[series_id] = await fetch_fred_series(client, series_id)
-                except (FetchError, ValueError) as exc:
+                except (FetchError, ValueError):
                     cache[series_id] = []
-                    warnings.append(WarningItem(source=f"FRED:{series_id}", message=str(exc)))
+                    warnings.append(
+                        WarningItem(
+                            source=f"FRED:{series_id}",
+                            message=t("en", "warning.calendar.prints"),
+                            i18n_key="warning.calendar.prints",
+                        )
+                    )
             observations = cache[series_id]
             latest = latest_observation(observations)
             prior = observation_n_back(observations, 1)
@@ -313,6 +365,8 @@ async def load_calendar(
         "bundled:earnings_schedule.json",
     ]
     live_events: list[CalendarEvent] = []
+    failed_sources: list[str] = []
+    recovered_sources: list[str] = []
     fallback_used = True
 
     owns_client = client is None
@@ -323,20 +377,24 @@ async def load_calendar(
         http = build_async_client()
     try:
         if include_live and http is not None:
-            live_events, live_warnings, live_sources = await fetch_live_macro_events(http)
-            warnings.extend(live_warnings)
+            live_events, failed_sources, live_sources = await fetch_live_macro_events(http)
             sources.extend(live_sources)
-            if live_events:
-                fallback_used = False
+            fallback_used = bool(failed_sources) or not live_events
         earnings = list(bundled_earnings)
         if earnings_csv is not None:
             try:
                 earnings = merge_events(earnings, load_earnings_csv(earnings_csv))
                 sources.append(str(earnings_csv))
-            except (OSError, ValueError) as exc:
-                warnings.append(WarningItem(source="earnings-csv", message=str(exc)))
+            except (OSError, ValueError):
+                warnings.append(calendar_warning("earnings-csv", "warning.earnings_csv"))
 
         combined = merge_events(bundled_macro, live_events, earnings)
+        if failed_sources:
+            live_warnings, recovered_sources = resolve_live_source_warnings(
+                failed_sources, combined, window_start, window_end
+            )
+            warnings.extend(live_warnings)
+            fallback_used = True
         windowed = filter_events(combined, window_start, window_end)
         if include_prints and http is not None:
             windowed, print_warnings = await attach_fred_prints(
@@ -349,16 +407,6 @@ async def load_calendar(
                 for item in windowed
             ]
         localized = [localize_event(item, tz_name) for item in windowed]
-        if fallback_used:
-            warnings.append(
-                WarningItem(
-                    source="calendar",
-                    message=(
-                        "Live official calendars were unavailable or incomplete; "
-                        f"using the bundled schedule as of {schedule_as_of}."
-                    ),
-                )
-            )
         return CalendarSnapshot(
             generated_at=generated,
             timezone=tz_name,
@@ -367,6 +415,7 @@ async def load_calendar(
             events=localized,
             sources=sources,
             fallback_used=fallback_used,
+            recovered_sources=recovered_sources,
             earnings_as_of=earnings_as_of,
             schedule_as_of=schedule_as_of,
             warnings=warnings,

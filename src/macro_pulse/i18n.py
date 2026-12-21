@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Literal
 
 Lang = Literal["en", "zh"]
@@ -129,6 +130,15 @@ STRINGS: dict[Lang, dict[str, str]] = {
             "RRPONTSYD is already in billions USD."
         ),
         "warnings": "Partial data warnings",
+        "warning.calendar.missing": "{source} release dates are missing.",
+        "warning.calendar.prints": (
+            "Some calendar previous or actual values could not be loaded from FRED."
+        ),
+        "warning.earnings_csv": "The earnings CSV could not be read.",
+        "warning.calendar.recovered": (
+            "The live {source} calendar was unavailable; bundled schedule dates were used."
+        ),
+        "warning.unreadable": "{source} data could not be loaded.",
         "chart_unavailable": "Yield curve chart unavailable until at least two tenors print.",
         "chart_unavailable_aria": "Yield curve unavailable",
         "chart_aria": "US Treasury yield curve",
@@ -343,6 +353,11 @@ STRINGS: dict[Lang, dict[str, str]] = {
             "WALCL 与 WTREGEN 由百万美元换算为十亿美元。RRPONTSYD 本身已是十亿美元。"
         ),
         "warnings": "部分数据警告",
+        "warning.calendar.missing": "{source} 发布日期缺失。",
+        "warning.calendar.prints": "部分日历前值或实际值未能从 FRED 加载。",
+        "warning.earnings_csv": "无法读取财报 CSV。",
+        "warning.calendar.recovered": "实时 {source} 日历不可用；已使用内置官方日程。",
+        "warning.unreadable": "无法加载 {source} 数据。",
         "chart_unavailable": "至少两个期限有数据后才能绘制收益率曲线。",
         "chart_unavailable_aria": "收益率曲线暂不可用",
         "chart_aria": "美国国债收益率曲线",
@@ -507,6 +522,48 @@ def t(lang: Lang, key: str, **kwargs: str) -> str:
     catalog = STRINGS.get(lang) or STRINGS[DEFAULT_LANG]
     text = catalog.get(key) or STRINGS[DEFAULT_LANG].get(key) or key
     return text.format(**kwargs) if kwargs else text
+
+
+_MOZILLA_STATUS_LINK = re.compile(
+    r"\s*For more information check:\s*https://developer\.mozilla\.org/\S+",
+    re.IGNORECASE,
+)
+_EXCEPTIONISH = re.compile(
+    r"(HTTPStatusError|ConnectError|TimeoutException|Traceback|Client error|"
+    r"developer\.mozilla\.org|GET https?://)",
+    re.IGNORECASE,
+)
+
+
+def readable_warning_text(message: str, source: str = "") -> str:
+    """Turn raw fetch/exception dumps into a short visitor-facing sentence."""
+    text = _MOZILLA_STATUS_LINK.sub("", message or "").strip()
+    first = text.splitlines()[0].strip() if text else ""
+    if not first or _EXCEPTIONISH.search(first):
+        if source:
+            return t(DEFAULT_LANG, "warning.unreadable", source=source)
+        return "Some data could not be loaded."
+    return first
+
+
+def format_warning(lang: Lang, item: object) -> str:
+    """Return a localized warning sentence for dashboards and CLI output."""
+    source = str(getattr(item, "source", "") or "")
+    i18n_key = getattr(item, "i18n_key", None)
+    message = str(getattr(item, "message", "") or "")
+    if i18n_key:
+        catalog = STRINGS.get(lang) or STRINGS[DEFAULT_LANG]
+        template = catalog.get(i18n_key) or STRINGS[DEFAULT_LANG].get(i18n_key) or ""
+        if "{source}" in template:
+            return t(lang, i18n_key, source=source)
+        return t(lang, i18n_key)
+    cleaned = readable_warning_text(message, source)
+    english_fallback = (
+        t("en", "warning.unreadable", source=source) if source else "Some data could not be loaded."
+    )
+    if lang == "zh" and cleaned == english_fallback:
+        return t("zh", "warning.unreadable", source=source or "来源")
+    return cleaned
 
 
 def translate_status(lang: Lang, status: str | None) -> str:
