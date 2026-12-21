@@ -6,7 +6,14 @@ from datetime import date, datetime, timezone
 
 import pytest
 
-from macro_pulse.yahoo import ChartSeries, PriceBar, compute_returns, parse_yahoo_chart, pct_change
+from macro_pulse.yahoo import (
+    ChartSeries,
+    PriceBar,
+    compute_returns,
+    compute_volume_stats,
+    parse_yahoo_chart,
+    pct_change,
+)
 from tests.conftest import yahoo_chart_payload
 
 
@@ -41,6 +48,11 @@ def test_parse_yahoo_chart_currency_fallback_for_asian_listings() -> None:
     assert kr_series.currency == "KRW"
     assert series.bars[0].volume == 1_200_000.0
 
+    hk_payload = yahoo_chart_payload("0700.HK", [349.4], price=349.4, currency="")
+    hk_payload["chart"]["result"][0]["meta"].pop("currency")
+    hk_series = parse_yahoo_chart(hk_payload, "0700.HK")
+    assert hk_series.currency == "HKD"
+
 
 def test_parse_yahoo_chart_error_payload() -> None:
     payload = {"chart": {"result": None, "error": {"code": "Not Found", "description": "No data"}}}
@@ -50,6 +62,54 @@ def test_parse_yahoo_chart_error_payload() -> None:
         assert "No data" in str(exc)
     else:
         raise AssertionError("expected ValueError")
+
+
+def test_hk_session_date_uses_hong_kong_bars_not_the_us_close() -> None:
+    """HK cash bars are stamped at 09:30 HKT and the close is 16:00 HKT.
+
+    Both fall on the same UTC calendar date as the Hong Kong session, which is
+    the same pattern as Tokyo (.T) and Korea (.KS). 1D must use the prior HK
+    session, not a 21:00 UTC US close.
+    """
+    prior_open = int(datetime(2026, 12, 18, 1, 30, tzinfo=timezone.utc).timestamp())
+    session_open = int(datetime(2026, 12, 19, 1, 30, tzinfo=timezone.utc).timestamp())
+    session_close = int(datetime(2026, 12, 19, 8, 8, tzinfo=timezone.utc).timestamp())
+    payload = {
+        "chart": {
+            "result": [
+                {
+                    "meta": {
+                        "currency": "HKD",
+                        "symbol": "0700.HK",
+                        "exchangeTimezoneName": "Asia/Hong_Kong",
+                        "regularMarketPrice": 110.0,
+                        "regularMarketTime": session_close,
+                        "regularMarketVolume": 2_000_000,
+                    },
+                    "timestamp": [prior_open, session_open],
+                    "indicators": {
+                        "quote": [
+                            {
+                                "close": [100.0, 105.0],
+                                "volume": [1_000_000.0, 2_000_000.0],
+                            }
+                        ]
+                    },
+                }
+            ],
+            "error": None,
+        }
+    }
+    series = parse_yahoo_chart(payload, "0700.HK")
+    assert series.currency == "HKD"
+    assert [bar.date for bar in series.bars] == [date(2026, 12, 18), date(2026, 12, 19)]
+    assert series.regular_market_time == datetime(2026, 12, 19, 8, 8, tzinfo=timezone.utc)
+    stats = compute_returns(series)
+    assert stats["price"] == 110.0
+    assert stats["change_1d_pct"] == pct_change(110.0, 100.0)
+    volume = compute_volume_stats(series, window=2)
+    assert volume["volume"] == 2_000_000.0
+    assert volume["rel_volume"] == round(2_000_000.0 / 1_500_000.0, 4)
 
 
 def test_compute_returns_1d_5d_1m_ytd() -> None:

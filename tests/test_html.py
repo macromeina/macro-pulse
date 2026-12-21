@@ -10,7 +10,12 @@ from zoneinfo import ZoneInfo
 from typer.testing import CliRunner
 
 from macro_pulse.cli import app
-from macro_pulse.html import render_brief_html, render_yield_curve_svg
+from macro_pulse.html import (
+    avatar_asset_path,
+    publish_dashboard_avatar,
+    render_brief_html,
+    render_yield_curve_svg,
+)
 from macro_pulse.models import (
     LiquidityComponent,
     LiquidityDelta,
@@ -222,6 +227,26 @@ def _sample_brief(*, missing: bool = False, hostile: bool = False) -> MorningBri
                 volume=None if missing else 3_400_000,
                 rel_volume=None if missing else 1.22,
             ),
+            TechRow(
+                symbol="0700.HK",
+                label="Tencent",
+                sector="china-tech",
+                currency="HKD",
+                price=None if missing else 349.4,
+                change_1d_pct=None if missing else 1.1,
+                volume=None if missing else 23_621_470,
+                rel_volume=None if missing else 1.08,
+            ),
+            TechRow(
+                symbol="EPU",
+                label="iShares MSCI Peru",
+                sector="country-etfs",
+                currency="USD",
+                price=None if missing else 73.41,
+                change_1d_pct=None if missing else 0.4,
+                volume=None if missing else 17_180,
+                rel_volume=None if missing else 0.8,
+            ),
         ],
         warnings=[WarningItem(source="Yahoo:NVDA", message=warning_message)] if missing else [],
     )
@@ -245,7 +270,7 @@ def test_html_has_valid_structure_and_dashboard_sections() -> None:
     assert "<html lang=\"en\">" in html
     assert "<title>Macro Pulse — MacroMeina Daily Macro Dashboard</title>" in html
     assert "MACROMEINA" in html
-    assert "by MacroMeina" in html
+    assert 'data-i18n="byline">Built by MacroMeina · Developer</p>' in html
     assert "Daily macro &amp; AI stocks dashboard from the MacroMeina YouTube livestream" in html
     assert "YouTube @MacroMeina" in html
     assert "中文频道 @MacroMeinaCN" in html
@@ -254,6 +279,20 @@ def test_html_has_valid_structure_and_dashboard_sections() -> None:
     assert "Tech &amp; AI" in html
     assert "Healthcare Leaders" in html
     assert "Cybersecurity Leaders" in html
+    assert "China Tech Leaders" in html
+    assert "Country ETFs" in html
+    assert 'data-sector-tab="china-tech"' in html
+    assert 'data-sector-tab="country-etfs"' in html
+    assert 'value="china-tech"' in html
+    assert 'value="country-etfs"' in html
+    assert "HK$349.40 HKD" in html
+    assert "23.6M" in html
+    assert "17.2K" in html
+    assert "Prices are in HKD" in html
+    assert "0700.HK" in html
+    assert 'return "china-tech"' in html
+    assert 'return "country-etfs"' in html
+    assert 'sym.slice(-3) === ".HK"' in html
     assert "NVIDIA" in html
     assert "Eli Lilly" in html
     assert "Palo Alto Networks" in html
@@ -349,6 +388,9 @@ def test_cli_brief_html_output(mocked_upstreams, tmp_path: Path) -> None:
     assert "Macro Pulse" in html
     assert '<svg class="yield-chart"' in html
     assert "America/New_York" in html
+    avatar = out.parent / "macromeina-avatar.webp"
+    assert avatar.is_file()
+    assert 'src="macromeina-avatar.webp"' in html
 
 
 def test_cli_dashboard_writes_site_directory(mocked_upstreams, tmp_path: Path) -> None:
@@ -360,7 +402,18 @@ def test_cli_dashboard_writes_site_directory(mocked_upstreams, tmp_path: Path) -
     assert (site / "brief.md").exists()
     assert (site / "calendar.json").exists()
     assert (site / ".nojekyll").exists()
-    assert "Macro Pulse" in (site / "index.html").read_text(encoding="utf-8")
+    assert (site / "macromeina-avatar.webp").is_file()
+    assert (site / "favicon.ico").is_file()
+    assert (site / "favicon-32.png").is_file()
+    assert (site / "apple-touch-icon.png").is_file()
+    index = (site / "index.html").read_text(encoding="utf-8")
+    assert "Macro Pulse" in index
+    assert 'src="macromeina-avatar.webp"' in index
+    assert 'href="favicon.ico"' in index
+    assert "0700.HK" in index
+    assert "EPU" in index
+    assert "proxy.cors.dev" in index
+    assert 'value="china-tech"' in index
     calendar = (site / "calendar.json").read_text(encoding="utf-8")
     assert "America/New_York" in calendar
 
@@ -368,6 +421,70 @@ def test_cli_dashboard_writes_site_directory(mocked_upstreams, tmp_path: Path) -
 def test_html_format_rejected_for_yields(mocked_upstreams) -> None:
     result = runner.invoke(app, ["yields", "--format", "html"])
     assert result.exit_code != 0
+
+
+def test_html_shows_macromeina_avatar_and_about_before_kpis() -> None:
+    html = render_brief_html(_sample_brief())
+    assert 'class="avatar"' in html
+    assert 'src="macromeina-avatar.webp"' in html
+    assert 'alt="MacroMeina"' in html
+    assert 'href="https://github.com/macromeina"' in html
+    assert 'id="about"' in html
+    assert 'data-i18n="about.title">About MacroMeina</h2>' in html
+    assert (
+        "MacroMeina hosts livestreams about AI, stocks, crypto, and the global macro economy. "
+        "She is the developer, author, and maintainer of macro-pulse."
+    ) in html
+    assert 'data-i18n="about.link.youtube">YouTube @MacroMeina</a>' in html
+    assert 'data-i18n="about.link.youtube_cn">YouTube @MacroMeinaCN</a>' in html
+    assert 'data-i18n="about.link.x">X @MacroMeina</a>' in html
+    assert 'data-i18n="about.link.github">GitHub @macromeina</a>' in html
+    assert "https://www.youtube.com/@MacroMeina" in html
+    assert "https://www.youtube.com/@MacroMeinaCN" in html
+    assert "https://x.com/MacroMeina" in html
+    assert html.index('id="about"') < html.index('class="kpi-grid"')
+    assert "发开者" not in html
+
+
+def test_html_publishes_avatar_beside_output(tmp_path: Path) -> None:
+    destination = publish_dashboard_avatar(tmp_path)
+    assert destination == tmp_path / "macromeina-avatar.webp"
+    assert destination.read_bytes() == avatar_asset_path().read_bytes()
+    assert len(destination.read_bytes()) < 20_000
+
+
+def _png_size(data: bytes) -> tuple[int, int]:
+    assert data.startswith(b"\x89PNG\r\n\x1a\n")
+    assert data[12:16] == b"IHDR"
+    width = int.from_bytes(data[16:20], "big")
+    height = int.from_bytes(data[20:24], "big")
+    return width, height
+
+
+def test_html_links_favicon_and_writes_icons_to_site_output(tmp_path: Path) -> None:
+    html = render_brief_html(_sample_brief())
+    assert 'rel="icon" href="favicon.ico"' in html
+    assert 'rel="icon" type="image/png" href="favicon-32.png" sizes="32x32"' in html
+    assert 'rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180"' in html
+    assert 'href="/favicon' not in html
+    assert html.index('rel="icon"') < html.index("<style>")
+
+    site = tmp_path / "site"
+    publish_dashboard_avatar(site)
+    ico = (site / "favicon.ico").read_bytes()
+    png32 = (site / "favicon-32.png").read_bytes()
+    touch = (site / "apple-touch-icon.png").read_bytes()
+    assets = avatar_asset_path().parent
+    assert ico == (assets / "favicon.ico").read_bytes()
+    assert png32 == (assets / "favicon-32.png").read_bytes()
+    assert touch == (assets / "apple-touch-icon.png").read_bytes()
+    assert ico[:4] == b"\x00\x00\x01\x00"
+    count = int.from_bytes(ico[4:6], "little")
+    assert count == 3
+    widths = [ico[6 + index * 16] for index in range(count)]
+    assert sorted(widths) == [16, 32, 48]
+    assert _png_size(png32) == (32, 32)
+    assert _png_size(touch) == (180, 180)
 
 
 def test_html_includes_language_toggle_and_i18n_runtime() -> None:
@@ -425,9 +542,20 @@ def test_html_lang_zh_bakes_chinese_default_and_keeps_toggle() -> None:
     assert 'data-i18n="tech.PANW">帕洛阿尔托网络</td>' in html
     assert 'data-i18n="tech.9984T">软银集团</td>' in html
     assert 'data-i18n="tech.000660KS">SK 海力士</td>' in html
+    assert 'data-i18n="tech.0700HK">腾讯</td>' in html
+    assert 'data-i18n="tech.EPU">iShares MSCI 秘鲁</td>' in html
+    assert 'data-i18n="sector.china-tech">中国科技</h3>' in html
+    assert 'data-i18n="sector.country-etfs">国家 ETF</h3>' in html
+    assert 'data-i18n="preset.china-tech">中国科技</option>' in html
+    assert "HK$349.40 HKD" in html
     assert "医疗健康头部股" in html
     assert "网络安全头部股" in html
     assert "MacroMeina YouTube 每日直播同款宏观与 AI 科技股看板" in html
+    assert 'data-i18n="byline">开发者：MacroMeina</p>' in html
+    assert 'data-i18n="about.title">关于 MacroMeina</h2>' in html
+    assert "她是 macro-pulse 的开发者、作者与维护者。" in html
+    assert 'data-i18n="about.link.youtube_cn">中文频道 @MacroMeinaCN</a>' in html
+    assert "发开者" not in html
     assert 'data-channel="zh"' in html
     assert 'data-i18n="status.Normal">正常</span>' in html
     assert 'data-lang="zh"' in html
@@ -435,6 +563,39 @@ def test_html_lang_zh_bakes_chinese_default_and_keeps_toggle() -> None:
     assert "WALCL" in html
     assert "$5.890T" in html
     assert "4.25%" in html
+
+
+def test_custom_ticker_note_and_removal_controls() -> None:
+    html = render_brief_html(_sample_brief())
+    published, script_tag, _script = html.partition("<script>")
+    assert script_tag == "<script>"
+    assert 'id="custom-tickers-privacy"' in published
+    assert 'aria-describedby="custom-tickers-privacy"' in published
+    assert 'aria-labelledby="custom-tickers-label"' in published
+    assert 'data-i18n="watchlist.saved_local"' in published
+    assert "Saved only in your own browser." in published
+    assert 'data-custom-clear' in published
+    assert 'type="button" class="custom-clear"' in published
+    assert 'data-i18n="watchlist.clear"' in published
+    assert 'data-i18n-aria="watchlist.clear_aria"' in published
+    assert 'aria-label="Clear all custom tickers"' in published
+    assert ">Clear all</button>" in published
+    assert "data-remove-ticker" not in published
+    assert 'data-remove-ticker="' in html
+    assert 'remove: "Remove"' in html
+    assert 'removeAria: "Remove {symbol}"' in html
+    assert 'clear: "Clear all"' in html
+    assert 'clearAria: "Clear all custom tickers"' in html
+    assert 'remove: "移除"' in html
+    assert 'clear: "全部清除"' in html
+
+    zh = render_brief_html(_sample_brief(), lang="zh")
+    zh_published = zh.partition("<script>")[0]
+    assert "只保存在你自己的浏览器里。" in zh_published
+    assert ">全部清除</button>" in zh_published
+    assert 'aria-label="清除全部自定义代码"' in zh_published
+    assert "data-remove-ticker" not in zh_published
+    assert 'data-i18n="watchlist.saved_local">只保存在你自己的浏览器里。</p>' in zh_published
 
 
 def test_html_zh_escapes_untrusted_strings() -> None:

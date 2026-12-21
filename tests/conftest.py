@@ -212,6 +212,41 @@ TECH_PAYLOADS = {
     "FTNT": yahoo_chart_payload("FTNT", default_market_closes(), price=95.0),
 }
 
+_CHINA_FIXTURE_PRICES = {
+    "0700.HK": 349.4,
+    "9988.HK": 84.45,
+    "3690.HK": 69.25,
+    "1810.HK": 24.7,
+    "1211.HK": 56.3,
+    "9888.HK": 62.75,
+    "9618.HK": 104.7,
+    "9999.HK": 168.1,
+    "0981.HK": 49.18,
+    "1024.HK": 23.96,
+}
+for _symbol, _price in _CHINA_FIXTURE_PRICES.items():
+    TECH_PAYLOADS[_symbol] = yahoo_chart_payload(
+        _symbol,
+        default_market_closes(),
+        price=_price,
+        currency="HKD",
+    )
+
+_COUNTRY_ETF_FIXTURE_PRICES = {
+    "EPU": 73.41,
+    "EWY": 127.41,
+    "COLO": 42.5,
+    "EWT": 79.14,
+    "GREK": 73.15,
+}
+for _symbol, _price in _COUNTRY_ETF_FIXTURE_PRICES.items():
+    TECH_PAYLOADS[_symbol] = yahoo_chart_payload(
+        _symbol,
+        default_market_closes(),
+        price=_price,
+        currency="USD",
+    )
+
 
 def mock_all_upstreams(
     router: respx.MockRouter,

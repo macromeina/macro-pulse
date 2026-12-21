@@ -52,6 +52,29 @@ def test_translate_dashboard_labels() -> None:
     assert t("zh", "ai.group.open") == "开源"
     assert t("zh", "ai.unavailable") == "暂无"
     assert t("en", "warning.ai_prices") == "OpenRouter token prices could not be loaded."
+    assert t("en", "byline") == "Built by MacroMeina · Developer"
+    assert t("zh", "byline") == "开发者：MacroMeina"
+    assert t("en", "about.title") == "About MacroMeina"
+    assert t("zh", "about.title") == "关于 MacroMeina"
+    assert "发开者" not in t("zh", "byline")
+    assert "开发者" in t("zh", "about.body")
+    assert t("en", "sector.china-tech") == "China Tech Leaders"
+    assert t("zh", "sector.china-tech") == "中国科技"
+    assert t("en", "preset.country-etfs") == "Country ETFs"
+    assert t("zh", "preset.country-etfs") == "国家 ETF"
+    assert t("zh", "tech.0700HK") == "腾讯"
+    assert "HKD" in t("en", "sector.china-tech.note")
+    assert "港元" in t("zh", "sector.china-tech.note")
+    assert t("en", "watchlist.saved_local") == "Saved only in your own browser."
+    assert t("zh", "watchlist.saved_local") == "只保存在你自己的浏览器里。"
+    assert t("en", "watchlist.remove") == "Remove"
+    assert t("zh", "watchlist.remove") == "移除"
+    assert t("en", "watchlist.clear") == "Clear all"
+    assert t("zh", "watchlist.clear") == "全部清除"
+    assert t("en", "watchlist.remove_aria", symbol="AMD") == "Remove AMD"
+    assert t("zh", "watchlist.remove_aria", symbol="AMD") == "移除 AMD"
+    assert t("en", "watchlist.clear_aria") == "Clear all custom tickers"
+    assert t("zh", "watchlist.clear_aria") == "清除全部自定义代码"
     assert t("en", "warning.calendar.missing", source="BLS") == "BLS release dates are missing."
     assert t("zh", "warning.calendar.missing", source="BLS") == "BLS 发布日期缺失。"
 

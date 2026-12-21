@@ -23,7 +23,19 @@ def test_normalize_preset_aliases_and_default() -> None:
     assert normalize_preset("tech-ai") == "tech-ai"
     assert normalize_preset("healthcare") == "healthcare"
     assert normalize_preset("cyber") == "cybersecurity"
+    assert normalize_preset("china") == "china-tech"
+    assert normalize_preset("HK") == "china-tech"
+    assert normalize_preset("country_etfs") == "country-etfs"
+    assert normalize_preset("ETFS") == "country-etfs"
     assert sectors_for_preset("healthcare") == ("healthcare",)
+    assert sectors_for_preset("china-tech") == ("china-tech",)
+    assert sectors_for_preset(None) == (
+        "tech",
+        "healthcare",
+        "cybersecurity",
+        "china-tech",
+        "country-etfs",
+    )
 
 
 def test_normalize_preset_rejects_unknown() -> None:
@@ -61,6 +73,8 @@ def test_cli_tech_preset_and_custom_tickers(mocked_upstreams) -> None:
     assert [row["symbol"] for row in data["sectors"]["healthcare"]] == ["LLY", "UNH", "JNJ"]
     assert data["sectors"]["tech"] == []
     assert data["sectors"]["cybersecurity"] == []
+    assert data["sectors"]["china-tech"] == []
+    assert data["sectors"]["country-etfs"] == []
     assert [row["symbol"] for row in data["sectors"]["custom"]] == ["AMD", "SMCI"]
     assert data["custom_tickers"] == ["AMD", "SMCI"]
 
@@ -102,3 +116,75 @@ def test_cli_invalid_preset_and_custom_ticker(mocked_upstreams) -> None:
     data = json.loads(payload.output)
     assert data["sectors"]["custom"] == []
     assert any(item["source"] == "ticker:!!!" for item in data["warnings"])
+
+
+CHINA_SYMBOLS = [
+    "0700.HK",
+    "9988.HK",
+    "3690.HK",
+    "1810.HK",
+    "1211.HK",
+    "9888.HK",
+    "9618.HK",
+    "9999.HK",
+    "0981.HK",
+    "1024.HK",
+]
+COUNTRY_ETF_SYMBOLS = ["EPU", "EWY", "COLO", "EWT", "GREK"]
+
+
+def test_cli_china_tech_and_country_etf_presets(mocked_upstreams) -> None:
+    china = runner.invoke(app, ["tech", "--format", "json", "--preset", "hk"])
+    assert china.exit_code == 0, china.output
+    data = json.loads(china.output)
+    assert data["preset"] == "china-tech"
+    rows = data["sectors"]["china-tech"]
+    assert [row["symbol"] for row in rows] == CHINA_SYMBOLS
+    assert data["sectors"]["tech"] == []
+    assert data["sectors"]["country-etfs"] == []
+    assert all(row["currency"] == "HKD" for row in rows)
+    tencent = rows[0]
+    assert tencent["price"] == 349.4
+    assert tencent["volume"] == 1_200_000
+    assert tencent["change_1d_pct"] is not None
+    assert tencent["rel_volume"] is not None
+
+    replaced = runner.invoke(
+        app,
+        ["tech", "--format", "json", "--preset", "china-tech", "--china-tickers", "0700.HK"],
+    )
+    assert replaced.exit_code == 0, replaced.output
+    narrowed = json.loads(replaced.output)
+    assert [row["symbol"] for row in narrowed["sectors"]["china-tech"]] == ["0700.HK"]
+
+    etfs = runner.invoke(app, ["tech", "--format", "json", "--preset", "etfs"])
+    assert etfs.exit_code == 0, etfs.output
+    etf_data = json.loads(etfs.output)
+    assert etf_data["preset"] == "country-etfs"
+    etf_rows = etf_data["sectors"]["country-etfs"]
+    assert [row["symbol"] for row in etf_rows] == COUNTRY_ETF_SYMBOLS
+    assert all(row["currency"] == "USD" for row in etf_rows)
+    assert etf_data["sectors"]["china-tech"] == []
+
+    brief = runner.invoke(
+        app,
+        ["brief", "--format", "json", "--china-tickers", "0700.HK"],
+    )
+    assert brief.exit_code == 0, brief.output
+    brief_data = json.loads(brief.output)
+    assert brief_data["tech"]["preset"] == "all"
+    assert [row["symbol"] for row in brief_data["tech"]["sectors"]["china-tech"]] == ["0700.HK"]
+    assert len(brief_data["tech"]["sectors"]["tech"]) == 14
+    assert [row["symbol"] for row in brief_data["tech"]["sectors"]["country-etfs"]] == (
+        COUNTRY_ETF_SYMBOLS
+    )
+
+    markdown = runner.invoke(
+        app,
+        ["tech", "--format", "markdown", "--lang", "zh", "--preset", "china-tech"],
+    )
+    assert markdown.exit_code == 0, markdown.output
+    assert "中国科技" in markdown.output
+    assert "腾讯" in markdown.output
+    assert "HK$349.40 HKD" in markdown.output
+    assert "港元" in markdown.output

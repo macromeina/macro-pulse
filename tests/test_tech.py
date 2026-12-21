@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from datetime import date
 
@@ -14,11 +15,60 @@ from macro_pulse.calc import (
     resolve_currency,
 )
 from macro_pulse.cli import app
-from macro_pulse.tech import resolve_tech_tickers
+from macro_pulse.http import build_async_client
+from macro_pulse.tech import load_tech, resolve_tech_tickers
 from macro_pulse.yahoo import ChartSeries, PriceBar, compute_volume_stats, parse_yahoo_chart
-from tests.conftest import yahoo_chart_payload
+from tests.conftest import mock_all_upstreams, yahoo_chart_payload
 
 runner = CliRunner()
+
+
+def test_original_sector_defaults_stay_put() -> None:
+    from macro_pulse.constants import (
+        CHINA_TECH_TICKERS,
+        COUNTRY_ETF_TICKERS,
+        CYBER_TICKERS,
+        HEALTHCARE_TICKERS,
+        TECH_TICKERS,
+    )
+
+    assert [symbol for symbol, _ in TECH_TICKERS] == [
+        "NVDA",
+        "AAPL",
+        "MSFT",
+        "AMZN",
+        "GOOGL",
+        "META",
+        "TSLA",
+        "AVGO",
+        "TSM",
+        "9984.T",
+        "000660.KS",
+        "AMD",
+        "PLTR",
+        "ORCL",
+    ]
+    assert [symbol for symbol, _ in HEALTHCARE_TICKERS] == ["LLY", "UNH", "JNJ"]
+    assert [symbol for symbol, _ in CYBER_TICKERS] == ["PANW", "CRWD", "FTNT"]
+    assert [symbol for symbol, _ in CHINA_TECH_TICKERS] == [
+        "0700.HK",
+        "9988.HK",
+        "3690.HK",
+        "1810.HK",
+        "1211.HK",
+        "9888.HK",
+        "9618.HK",
+        "9999.HK",
+        "0981.HK",
+        "1024.HK",
+    ]
+    assert [symbol for symbol, _ in COUNTRY_ETF_TICKERS] == [
+        "EPU",
+        "EWY",
+        "COLO",
+        "EWT",
+        "GREK",
+    ]
 
 
 def test_resolve_tech_tickers_default_replace_and_add() -> None:
@@ -45,6 +95,13 @@ def test_resolve_currency_and_listing_price() -> None:
     assert format_listing_price(185000.0, "KRW", "000660.KS") == "₩185,000 KRW"
     assert format_listing_price(120.5, "USD", "NVDA") == "120.50"
     assert format_listing_price(None, "JPY", "9984.T") == "N/A"
+    assert resolve_currency("0700.HK", None) == "HKD"
+    assert resolve_currency("0700.hk", None) == "HKD"
+    assert resolve_currency("EPU", None) == "USD"
+    assert format_listing_price(349.4, "HKD", "0700.HK") == "HK$349.40 HKD"
+    assert format_listing_price(84.45, None, "9988.HK") == "HK$84.45 HKD"
+    assert format_listing_price(73.41, "USD", "EPU") == "73.41"
+    assert format_listing_price(12.5, "GBP", "SHEL.L") == "12.50 GBP"
 
 
 def test_format_volume_and_rel_volume() -> None:
@@ -97,6 +154,12 @@ def test_cli_tech_formats(mocked_upstreams) -> None:
     assert "NVDA" in table.output
     assert "1.2M" in table.output
     assert "x" in table.output
+    # An 80-column Rich table ellipsizes long cells. Titles and the HKD marker
+    # still identify the new groups; markdown and JSON keep the full symbols.
+    assert "China Tech Leaders" in table.output
+    assert "Country ETFs" in table.output
+    assert "HK$" in table.output
+    assert "Prices in HKD" in table.output
 
     markdown = runner.invoke(app, ["tech", "--format", "markdown"])
     assert markdown.exit_code == 0, markdown.output
@@ -110,9 +173,31 @@ def test_cli_tech_formats(mocked_upstreams) -> None:
     assert "9984.T" in markdown.output
     assert "¥9,420 JPY" in markdown.output
     assert "₩185,000 KRW" in markdown.output
+    assert "### China Tech Leaders" in markdown.output
+    assert "### Country ETFs" in markdown.output
+    assert "0700.HK" in markdown.output
+    assert "HK$349.40 HKD" in markdown.output
+    assert "EPU" in markdown.output
+    assert "Prices are in HKD" in markdown.output
+    assert "priced in USD" in markdown.output
 
     payload = runner.invoke(app, ["tech", "--format", "json", "--tech-tickers", "NVDA"])
     data = json.loads(payload.output)
     assert [row["symbol"] for row in data["sectors"]["tech"]] == ["NVDA"]
     assert data["rows"][0]["rel_volume"] > 1.3
     assert [row["symbol"] for row in data["sectors"]["healthcare"]] == ["LLY", "UNH", "JNJ"]
+
+
+def test_load_tech_keeps_other_rows_when_one_symbol_fails(mocked_upstreams) -> None:
+    mocked_upstreams.reset()
+    mock_all_upstreams(mocked_upstreams, fail_ticker="AMD")
+
+    async def _run():
+        async with build_async_client() as client:
+            return await load_tech(client, tickers="NVDA,AMD")
+
+    snapshot = asyncio.run(_run())
+    by_symbol = {row.symbol: row for row in snapshot.rows}
+    assert by_symbol["NVDA"].price is not None
+    assert by_symbol["AMD"].price is None
+    assert any(item.source == "Yahoo:AMD" for item in snapshot.warnings)

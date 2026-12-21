@@ -80,10 +80,13 @@ def parse_yahoo_chart(payload: dict[str, Any], symbol: str) -> ChartSeries:
     raw_currency = meta.get("currency")
     currency = str(raw_currency).upper() if raw_currency else None
     if not currency:
-        if resolved_symbol.endswith(".T") or symbol.endswith(".T"):
+        candidates = (resolved_symbol.upper(), symbol.upper())
+        if any(item.endswith(".T") for item in candidates):
             currency = "JPY"
-        elif resolved_symbol.endswith(".KS") or symbol.endswith(".KS"):
+        elif any(item.endswith(".KS") for item in candidates):
             currency = "KRW"
+        elif any(item.endswith(".HK") for item in candidates):
+            currency = "HKD"
         else:
             currency = "USD"
     return ChartSeries(

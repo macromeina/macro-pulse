@@ -27,6 +27,7 @@ from macro_pulse.constants import REL_VOLUME_HOT, SECTOR_DISPLAY_ORDER
 from macro_pulse.highlights import highlights_for
 from macro_pulse.i18n import (
     DEFAULT_LANG,
+    STRINGS,
     Lang,
     calendar_event_label,
     format_warning,
@@ -267,6 +268,10 @@ def render_tech_markdown(snapshot: TechSnapshot, lang: str = DEFAULT_LANG) -> st
             continue
         lines.append(f"### {t(resolved, f'md.sector.{sector}')}")
         lines.append("")
+        note_key = f"sector.{sector}.note"
+        if note_key in STRINGS[DEFAULT_LANG]:
+            lines.append(t(resolved, note_key))
+            lines.append("")
         lines.extend(_tech_markdown_table(rows, resolved))
         lines.append("")
     lines.append(f"_{t(resolved, 'md.tech_note')}_")
@@ -534,13 +539,19 @@ def render_tech_table(snapshot: TechSnapshot, console: Console) -> None:
         "tech": "Tech & AI Watchlist",
         "healthcare": "Healthcare Leaders",
         "cybersecurity": "Cybersecurity Leaders",
+        "china-tech": "China Tech Leaders",
+        "country-etfs": "Country ETFs",
         "custom": "Custom tickers",
+    }
+    captions = {
+        "china-tech": "Prices in HKD. Hong Kong closes 16:00 HKT (03:00 ET). Volume is shares.",
+        "country-etfs": "US-listed ETFs priced in USD.",
     }
     for sector in SECTOR_DISPLAY_ORDER:
         rows = grouped.get(sector) or []
         if not rows:
             continue
-        table = Table(title=titles.get(sector, sector))
+        table = Table(title=titles.get(sector, sector), caption=captions.get(sector))
         table.add_column("Name")
         table.add_column("Symbol")
         table.add_column("Last", justify="right")

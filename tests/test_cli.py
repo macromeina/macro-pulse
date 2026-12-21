@@ -93,7 +93,7 @@ def test_brief_formats_and_output_file(mocked_upstreams, tmp_path: Path) -> None
     assert data["liquidity"]["net_liquidity_billions"] == 5890.0
     assert data["yields"]["curve_status"] == "Normal"
     assert len(data["markets"]["rows"]) == 6
-    assert len(data["tech"]["rows"]) == 20
+    assert len(data["tech"]["rows"]) == 35
     tech_symbols = [row["symbol"] for row in data["tech"]["sectors"]["tech"]]
     assert "9984.T" in tech_symbols
     assert "000660.KS" in tech_symbols
@@ -116,6 +116,18 @@ def test_brief_formats_and_output_file(mocked_upstreams, tmp_path: Path) -> None
         "CRWD",
         "FTNT",
     ]
+    assert [row["symbol"] for row in data["tech"]["sectors"]["china-tech"]][0] == "0700.HK"
+    assert [row["symbol"] for row in data["tech"]["sectors"]["country-etfs"]] == [
+        "EPU",
+        "EWY",
+        "COLO",
+        "EWT",
+        "GREK",
+    ]
+    tencent = next(row for row in data["tech"]["rows"] if row["symbol"] == "0700.HK")
+    peru = next(row for row in data["tech"]["rows"] if row["symbol"] == "EPU")
+    assert tencent["currency"] == "HKD"
+    assert peru["currency"] == "USD"
 
 
 def test_brief_partial_failure_does_not_crash(mocked_upstreams) -> None:
@@ -133,3 +145,9 @@ def test_brief_partial_failure_does_not_crash(mocked_upstreams) -> None:
 def test_invalid_timezone() -> None:
     result = runner.invoke(app, ["brief", "--tz", "Not/AZone"])
     assert result.exit_code != 0
+
+
+def test_invalid_format_is_rejected(mocked_upstreams) -> None:
+    result = runner.invoke(app, ["markets", "--format", "xml"])
+    assert result.exit_code != 0
+    assert "format must be" in result.output
