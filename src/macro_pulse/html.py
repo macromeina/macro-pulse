@@ -1068,32 +1068,48 @@ td.num, th:nth-child(n+3) { text-align: right; }
   outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px;
 }
 .company-pop {
-  position: fixed; z-index: 50; width: min(380px, calc(100vw - 16px));
-  max-height: min(70vh, 460px); overflow: auto;
-  background: var(--bg-elev); color: var(--text);
+  position: fixed; z-index: 80; box-sizing: border-box;
+  width: min(520px, calc(100vw - 16px));
+  max-height: min(70vh, 520px);
+  overflow-x: hidden; overflow-y: auto;
+  background-color: var(--card); color: var(--text); opacity: 1;
   border: 1px solid var(--line); border-radius: 14px;
-  box-shadow: var(--shadow); padding: 12px 14px 14px;
+  box-shadow: var(--shadow); padding: 14px 16px 16px;
+  white-space: normal; overflow-wrap: anywhere; word-break: break-word;
 }
 .company-pop[hidden] { display: none; }
 .company-pop-head {
   display: flex; justify-content: space-between; gap: 8px; align-items: flex-start;
 }
-.company-pop-title { margin: 0; font-weight: 700; line-height: 1.3; }
+.company-pop-title {
+  margin: 0; font-weight: 700; line-height: 1.3;
+  min-width: 0; white-space: normal; overflow-wrap: anywhere;
+}
 .company-pop-close {
-  border: 1px solid var(--line); background: transparent; color: var(--text);
+  flex: 0 0 auto;
+  border: 1px solid var(--line); background-color: var(--card); color: var(--text);
   border-radius: 8px; min-width: 32px; min-height: 32px; cursor: pointer; font: inherit;
 }
-.company-pop-desc { margin: 8px 0 10px; line-height: 1.45; overflow-wrap: anywhere; }
+.company-pop-desc {
+  margin: 8px 0 10px; line-height: 1.45;
+  white-space: normal; overflow-wrap: anywhere; word-break: break-word;
+}
 .company-pop-facts {
-  display: grid; grid-template-columns: auto minmax(0, 1fr);
-  gap: 6px 12px; margin: 0;
+  display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+  gap: 6px 12px; margin: 0; min-width: 0;
 }
-.company-pop-facts dt { margin: 0; color: var(--muted); }
+.company-pop-facts dt {
+  margin: 0; color: var(--muted); white-space: normal; overflow-wrap: anywhere;
+}
 .company-pop-facts dd {
-  margin: 0; text-align: right; min-width: 0;
-  overflow-wrap: anywhere; font-variant-numeric: tabular-nums;
+  margin: 0; min-width: 0; text-align: right;
+  white-space: normal; overflow-wrap: anywhere; word-break: break-word;
+  font-variant-numeric: tabular-nums;
 }
-.company-pop-note { margin: 10px 0 0; line-height: 1.4; }
+.company-pop-note {
+  margin: 10px 0 0; line-height: 1.4;
+  white-space: normal; overflow-wrap: anywhere; word-break: break-word;
+}
 #calendar td, #calendar th { white-space: normal; }
 #calendar td:nth-child(2) { min-width: 12rem; }
 .up { color: var(--up); font-weight: 650; }
@@ -1440,22 +1456,22 @@ def render_brief_html(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
     {_markets_section(brief, resolved)}
     {_tech_section(brief, resolved)}
     {_calendar_section(brief, resolved)}
-    <div id="company-popover" class="company-pop" role="dialog" aria-modal="false" hidden
-         aria-labelledby="company-popover-title">
-      <div class="company-pop-head">
-        <p id="company-popover-title" class="company-pop-title"></p>
-        <button type="button" class="company-pop-close" data-pop-close
-                {_i18n_aria("profile.close")}
-                aria-label="{_e(t(resolved, "profile.close"))}">×</button>
-      </div>
-      <p class="company-pop-desc" data-pop-desc></p>
-      <dl class="company-pop-facts" data-pop-facts></dl>
-      <p class="company-pop-note note" data-pop-note></p>
-    </div>
     <footer>
       <div{_i18n_attr("footer")}>{_e(t(resolved, "footer"))}</div>
       {_channel_pills(resolved)}
     </footer>
+  </div>
+  <div id="company-popover" class="company-pop" role="dialog" aria-modal="false" hidden
+       aria-labelledby="company-popover-title">
+    <div class="company-pop-head">
+      <p id="company-popover-title" class="company-pop-title"></p>
+      <button type="button" class="company-pop-close" data-pop-close
+              {_i18n_aria("profile.close")}
+              aria-label="{_e(t(resolved, "profile.close"))}">×</button>
+    </div>
+    <p class="company-pop-desc" data-pop-desc></p>
+    <dl class="company-pop-facts" data-pop-facts></dl>
+    <p class="company-pop-note note" data-pop-note></p>
   </div>
   <script>{_i18n_script(resolved)}</script>
   <script>{_watchlist_script(brief)}</script>
