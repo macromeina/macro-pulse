@@ -227,6 +227,26 @@ def _sample_brief(*, missing: bool = False, hostile: bool = False) -> MorningBri
                 volume=None if missing else 3_400_000,
                 rel_volume=None if missing else 1.22,
             ),
+            TechRow(
+                symbol="0700.HK",
+                label="Tencent",
+                sector="china-tech",
+                currency="HKD",
+                price=None if missing else 349.4,
+                change_1d_pct=None if missing else 1.1,
+                volume=None if missing else 23_621_470,
+                rel_volume=None if missing else 1.08,
+            ),
+            TechRow(
+                symbol="EPU",
+                label="iShares MSCI Peru",
+                sector="country-etfs",
+                currency="USD",
+                price=None if missing else 73.41,
+                change_1d_pct=None if missing else 0.4,
+                volume=None if missing else 17_180,
+                rel_volume=None if missing else 0.8,
+            ),
         ],
         warnings=[WarningItem(source="Yahoo:NVDA", message=warning_message)] if missing else [],
     )
@@ -259,6 +279,20 @@ def test_html_has_valid_structure_and_dashboard_sections() -> None:
     assert "Tech &amp; AI" in html
     assert "Healthcare Leaders" in html
     assert "Cybersecurity Leaders" in html
+    assert "China Tech Leaders" in html
+    assert "Country ETFs" in html
+    assert 'data-sector-tab="china-tech"' in html
+    assert 'data-sector-tab="country-etfs"' in html
+    assert 'value="china-tech"' in html
+    assert 'value="country-etfs"' in html
+    assert "HK$349.40 HKD" in html
+    assert "23.6M" in html
+    assert "17.2K" in html
+    assert "Prices are in HKD" in html
+    assert "0700.HK" in html
+    assert 'return "china-tech"' in html
+    assert 'return "country-etfs"' in html
+    assert 'sym.slice(-3) === ".HK"' in html
     assert "NVIDIA" in html
     assert "Eli Lilly" in html
     assert "Palo Alto Networks" in html
@@ -372,6 +406,10 @@ def test_cli_dashboard_writes_site_directory(mocked_upstreams, tmp_path: Path) -
     index = (site / "index.html").read_text(encoding="utf-8")
     assert "Macro Pulse" in index
     assert 'src="macromeina-avatar.webp"' in index
+    assert "0700.HK" in index
+    assert "EPU" in index
+    assert "proxy.cors.dev" in index
+    assert 'value="china-tech"' in index
     calendar = (site / "calendar.json").read_text(encoding="utf-8")
     assert "America/New_York" in calendar
 
@@ -466,6 +504,12 @@ def test_html_lang_zh_bakes_chinese_default_and_keeps_toggle() -> None:
     assert 'data-i18n="tech.PANW">帕洛阿尔托网络</td>' in html
     assert 'data-i18n="tech.9984T">软银集团</td>' in html
     assert 'data-i18n="tech.000660KS">SK 海力士</td>' in html
+    assert 'data-i18n="tech.0700HK">腾讯</td>' in html
+    assert 'data-i18n="tech.EPU">iShares MSCI 秘鲁</td>' in html
+    assert 'data-i18n="sector.china-tech">中国科技</h3>' in html
+    assert 'data-i18n="sector.country-etfs">国家 ETF</h3>' in html
+    assert 'data-i18n="preset.china-tech">中国科技</option>' in html
+    assert "HK$349.40 HKD" in html
     assert "医疗健康头部股" in html
     assert "网络安全头部股" in html
     assert "MacroMeina YouTube 每日直播同款宏观与 AI 科技股看板" in html
