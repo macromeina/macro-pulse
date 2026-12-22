@@ -125,12 +125,33 @@ STRINGS: dict[Lang, dict[str, str]] = {
             "The five best 3-year performers as of 2026-12-21."
         ),
         "tech.note": (
-            "Rel Vol is latest volume divided by the 20-day average. "
+            "Volume is share volume. Rel Vol is the volume multiple: "
+            "latest volume divided by that name's 20-day average. "
             "1.30x or higher is highlighted. "
+            "MACD is the 12/26/9 histogram. Bull means the histogram is above zero; "
+            "cross up is the session it turns positive. "
+            "Vol/Price pairs the 1-day price move with volume versus the prior session. "
+            "A session still in progress can make volume look light. "
             "Hover, focus, or tap a name for a short profile."
         ),
         "th.volume": "Volume",
         "th.rel_vol": "Rel Vol",
+        "th.macd": "MACD",
+        "th.vol_price": "Vol/Price",
+        "macd.cross_up": "Cross up",
+        "macd.cross_down": "Cross down",
+        "macd.bull": "Bull",
+        "macd.bear": "Bear",
+        "macd.flat": "Flat",
+        "vp.price_up_vol_up": "Price up, vol up",
+        "vp.price_up_vol_down": "Price up, vol down",
+        "vp.price_up_vol_flat": "Price up, vol flat",
+        "vp.price_down_vol_up": "Price down, vol up",
+        "vp.price_down_vol_down": "Price down, vol down",
+        "vp.price_down_vol_flat": "Price down, vol flat",
+        "vp.price_flat_vol_up": "Price flat, vol up",
+        "vp.price_flat_vol_down": "Price flat, vol down",
+        "vp.price_flat_vol_flat": "Price flat, vol flat",
         "curve_status": "Curve status",
         "curve_note": (
             "Curve status uses the 10Y–2Y spread: Inverted below 0, "
@@ -286,8 +307,11 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "md.th.volume": "Volume",
         "md.th.rel_vol": "Rel Vol",
         "md.tech_note": (
-            "Rel Vol = latest volume / 20-day average volume. "
-            "Readings at or above 1.30x are elevated."
+            "Volume is share volume. Rel Vol (the volume multiple) = "
+            "latest volume / 20-day average volume. "
+            "Readings at or above 1.30x are elevated. "
+            "MACD is the 12/26/9 histogram. "
+            "Vol/Price compares the 1-day price move with volume versus the prior session."
         ),
         "md.warnings": "Warnings",
         "section.calendar": "Upcoming Macro & Earnings Calendar",
@@ -409,11 +433,31 @@ STRINGS: dict[Lang, dict[str, str]] = {
             "这是截至 2026-12-21 的五只 3 年表现最好的国家 ETF。"
         ),
         "tech.note": (
-            "量比 = 最新成交量 / 20 日均量。达到或超过 1.30x 时高亮显示。"
+            "成交量是股数。量比就是量倍：最新成交量除以该股自己的 20 日均量。"
+            "达到或超过 1.30x 时高亮显示。"
+            "MACD 是 12/26/9 柱状值。多头表示柱在零轴上方，金叉是柱由非正转正的那个交易日。"
+            "量价把 1 日涨跌和相对上一交易日的成交量放在一起看。"
+            "交易尚未收盘时，成交量会显得偏低。"
             "将指针悬停、聚焦或点按名称可查看简短简介。"
         ),
         "th.volume": "成交量",
         "th.rel_vol": "量比",
+        "th.macd": "MACD",
+        "th.vol_price": "量价",
+        "macd.cross_up": "金叉",
+        "macd.cross_down": "死叉",
+        "macd.bull": "多头",
+        "macd.bear": "空头",
+        "macd.flat": "持平",
+        "vp.price_up_vol_up": "价涨量增",
+        "vp.price_up_vol_down": "价涨量缩",
+        "vp.price_up_vol_flat": "价涨量平",
+        "vp.price_down_vol_up": "价跌量增",
+        "vp.price_down_vol_down": "价跌量缩",
+        "vp.price_down_vol_flat": "价跌量平",
+        "vp.price_flat_vol_up": "价平量增",
+        "vp.price_flat_vol_down": "价平量缩",
+        "vp.price_flat_vol_flat": "价平量平",
         "curve_status": "曲线状态",
         "curve_note": (
             "曲线状态依据 10年–2年利差：低于 0 为倒挂，低于 10 个基点为平坦，否则为正常。"
@@ -553,7 +597,10 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "md.th.last": "最新",
         "md.th.volume": "成交量",
         "md.th.rel_vol": "量比",
-        "md.tech_note": "量比 = 最新成交量 / 20 日均量。达到或超过 1.30x 视为放量。",
+        "md.tech_note": (
+            "成交量是股数。量比（量倍）= 最新成交量 / 20 日均量。达到或超过 1.30x 视为放量。"
+            "MACD 为 12/26/9 柱。量价比较 1 日涨跌与相对上一交易日的成交量。"
+        ),
         "md.warnings": "警告",
         "section.calendar": "本周宏观与财报日历",
         "md.calendar": "本周关注",

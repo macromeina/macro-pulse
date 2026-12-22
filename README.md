@@ -307,7 +307,9 @@ Country ETFs (US-listed, USD). The five best 3-year performers as of 2026-12-21:
 | `EWT` | iShares MSCI Taiwan |
 | `GREK` | Global X MSCI Greece |
 
-Volume is formatted like `182.4M` and is share volume on that listing, not a USD notional. **Rel Vol / 量比** is latest volume divided by the name's own 20-day average volume, so it stays comparable across HKD and USD names. Readings at or above `1.30x` are highlighted.
+Volume is formatted like `182.4M` and is share volume on that listing (成交量), not a USD notional. **Rel Vol / 量比** is the volume multiple (量倍): latest volume divided by the name's own 20-day average volume, so it stays comparable across HKD and USD names. Readings at or above `1.30x` are highlighted. The same columns are reused; there is no second volume or volume-multiple field.
+
+The watchlist also shows **MACD** and **Vol/Price (量价)** for those names, including a custom ticker once its chart loads. MACD is the standard 12/26/9 histogram from the daily closes already fetched for returns. The cell shows the histogram. **Bull / 多头** means it is above zero, **Bear / 空头** means it is below zero, and **Cross up / 金叉** or **Cross down / 死叉** is the session the histogram changes sign. Vol/Price pairs the 1-day price move with whether volume is above, below, or level with the prior session: price up with volume up, price up with volume down, price down with volume up, or price down with volume down. A 1-day move smaller than 0.005% counts as flat. A session that has not closed yet can make volume look light. Missing inputs stay `N/A`.
 
 Non-USD listings keep their Yahoo `meta.currency` (falling back to `JPY` for `.T`, `KRW` for `.KS`, and `HKD` for `.HK`). Prices render as `¥9,420 JPY` or `₩185,000 KRW` with 0 decimal places, and as `HK$349.40 HKD` with 2 decimal places. USD prices keep 2 decimal places and no currency suffix. Any other non-USD currency is shown as a code after the price, so a bare number is only used for USD.
 
@@ -326,7 +328,7 @@ The morning brief also prints **Comparison highlights** when the fetched data su
 
 ## 中文说明：观察名单与对比要点
 
-`macro-pulse tech --preset healthcare --tickers AMD,SMCI` 可切换医疗健康预设并追加自定义代码。`macro-pulse tech --preset china-tech` 查看中国科技（港股，价格为港元，16:00 香港时间收盘），`macro-pulse tech --preset country-etfs` 查看国家 ETF（美国上市，美元）。仪表盘上的预设选择和自定义代码会写入浏览器，并可通过 URL 参数分享，例如 `?preset=china-tech` 与 `?preset=country-etfs`。预设「全部」包含每一组，各组单独成表；GitHub Pages 默认构建的就是这一份，页面上的预设只做筛选。对比要点只使用已拉取的真实数据，并按百分比排序；缺数则省略，不会补造数字。自定义代码仍走 `https://proxy.cors.dev/`，以便浏览器读取没有 CORS 头的 Yahoo 图表接口。
+`macro-pulse tech --preset healthcare --tickers AMD,SMCI` 可切换医疗健康预设并追加自定义代码。`macro-pulse tech --preset china-tech` 查看中国科技（港股，价格为港元，16:00 香港时间收盘），`macro-pulse tech --preset country-etfs` 查看国家 ETF（美国上市，美元）。仪表盘上的预设选择和自定义代码会写入浏览器，并可通过 URL 参数分享，例如 `?preset=china-tech` 与 `?preset=country-etfs`。预设「全部」包含每一组，各组单独成表；GitHub Pages 默认构建的就是这一份，页面上的预设只做筛选。对比要点只使用已拉取的真实数据，并按百分比排序；缺数则省略，不会补造数字。自定义代码仍走 `https://proxy.cors.dev/`，以便浏览器读取没有 CORS 头的 Yahoo 图表接口。观察名单另有 MACD（12/26/9 柱）和量价。成交量和量比沿用原来的计算：成交量是股数，量比（量倍）是最新成交量除以该股 20 日均量，不另起一列。
 
 ### Macro & earnings calendar
 
