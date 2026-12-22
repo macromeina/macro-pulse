@@ -20,10 +20,12 @@ from macro_pulse.models import (
     LiquiditySnapshot,
     MarketsSnapshot,
     MorningBrief,
+    NewsSnapshot,
     TechSnapshot,
     WarningItem,
     YieldCurveSnapshot,
 )
+from macro_pulse.news import load_news
 from macro_pulse.tech import load_tech
 from macro_pulse.watchlist import normalize_preset
 from macro_pulse.yields import load_yields
@@ -63,6 +65,7 @@ async def load_brief(
             markets_result,
             tech_result,
             calendar_result,
+            news_result,
         ) = await asyncio.gather(
             load_yields(http),
             load_liquidity(http),
@@ -84,6 +87,7 @@ async def load_brief(
                 earnings_csv=earnings_csv,
                 now=generated,
             ),
+            load_news(http, now=generated, tz_name=tz_name),
             return_exceptions=True,
         )
     finally:
@@ -128,6 +132,20 @@ async def load_brief(
     else:
         calendar_snap = calendar_result
 
+    if isinstance(news_result, Exception):
+        news_snap = NewsSnapshot(
+            incomplete=True,
+            warnings=[
+                WarningItem(
+                    source="news",
+                    message="Today's top stories could not be loaded.",
+                    i18n_key="news.unavailable",
+                )
+            ],
+        )
+    else:
+        news_snap = news_result
+
     brief = MorningBrief(
         generated_at=generated,
         timezone=tz_name,
@@ -136,6 +154,7 @@ async def load_brief(
         markets=markets_snap,
         tech=tech_snap,
         calendar=calendar_snap,
+        news=news_snap,
         warnings=warnings,
     )
     brief.highlights = compute_highlights(brief)

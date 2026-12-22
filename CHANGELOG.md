@@ -6,6 +6,7 @@ All notable changes to macro-pulse are documented here.
 
 ### Added
 
+- A **Today's top 3 / 今日三大要闻** dashboard section with the day's most important global markets events. Each item shows the headline, one short sentence on what happened, the source, the publication time, and a link to the original report. Stories come from public RSS feeds (BBC Business, CNBC, Google News, Investing.com, Federal Reserve, and ECB) with no API key. A failed feed does not stop the Pages build; the section shows a short note if stories cannot be loaded. Headlines and summaries stay in the source language.
 - A Buy me a coffee button in the About MacroMeina section (中文：请我喝杯咖啡). It opens https://buymeacoffee.com/macromeina in a new tab and follows the EN / 中文 toggle. No payment form or third-party script.
 - Watchlist name popover on the dashboard. Hover, keyboard focus, or tap opens a short English / 中文 description plus sector, market cap, revenue, net income, profit margin, and P/E for companies, or the tracked market, fund size, and expense ratio for ETFs. Descriptions live in the repo. Figures come from Yahoo quoteSummary at build time. Missing figures stay unavailable.
 - Post-deploy smoke check of the live Pages index, `brief.json`, `brief.md`, and `calendar.json`, with retries for transient network errors and propagation delay.

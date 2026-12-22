@@ -40,6 +40,7 @@ INDEX_REQUIRED = (
     'data-i18n="section.liquidity"',
     'data-i18n="section.markets"',
     'data-i18n="section.tech"',
+    'data-i18n="section.news"',
     'data-i18n="section.highlights"',
     'data-i18n="section.calendar"',
     "data-preset-select",

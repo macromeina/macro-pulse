@@ -46,6 +46,9 @@ def test_translate_dashboard_labels() -> None:
     )
     assert t("en", "section.highlights") == "Comparison highlights"
     assert t("zh", "section.highlights") == "对比要点"
+    assert t("en", "section.news") == "Today's top 3"
+    assert t("zh", "section.news") == "今日三大要闻"
+    assert "原文" in t("zh", "news.original_language")
     assert t("zh", "watchlist.preset") == "观察名单预设"
     assert t("en", "byline") == "Built by MacroMeina · Developer"
     assert t("zh", "byline") == "开发者：MacroMeina"
