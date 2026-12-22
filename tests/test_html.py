@@ -508,7 +508,7 @@ def test_html_tip_button_links_to_buy_me_a_coffee() -> None:
     assert "buymeacoffee.com/widget" not in html
     assert "<script src=" not in html
     assert '"tip.coffee": "Buy me a book"' in html
-    assert '"tip.coffee": "请我买本书"' in html
+    assert '"tip.coffee": "给我买本书"' in html
     assert "background: #d4a017; color: #fff;" in html
     assert ".tip-btn:hover { border-color: #9a7209; background: #c4920a; color: #fff;" in html
     assert ".tip-icon { display: block; flex: 0 0 auto; color: #fff; }" in html
@@ -518,8 +518,8 @@ def test_html_tip_button_links_to_buy_me_a_coffee() -> None:
     assert chinese[0]["href"] == url
     assert chinese[0]["target"] == "_blank"
     assert chinese[0]["rel"] == "noopener noreferrer"
-    assert chinese[0]["text"] == "请我买本书"
-    assert chinese[0]["aria-label"] == "请我买本书"
+    assert chinese[0]["text"] == "给我买本书"
+    assert chinese[0]["aria-label"] == "给我买本书"
 
 
 def test_html_publishes_avatar_beside_output(tmp_path: Path) -> None:

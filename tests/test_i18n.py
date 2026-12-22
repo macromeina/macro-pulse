@@ -52,7 +52,7 @@ def test_translate_dashboard_labels() -> None:
     assert t("en", "about.title") == "About MacroMeina"
     assert t("zh", "about.title") == "关于 MacroMeina"
     assert t("en", "tip.coffee") == "Buy me a book"
-    assert t("zh", "tip.coffee") == "请我买本书"
+    assert t("zh", "tip.coffee") == "给我买本书"
     assert "发开者" not in t("zh", "byline")
     assert "开发者" in t("zh", "about.body")
     assert t("en", "sector.china-tech") == "China Tech Leaders"

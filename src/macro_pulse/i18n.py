@@ -380,7 +380,7 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "about.link.youtube_cn": "中文频道 @MacroMeinaCN",
         "about.link.x": "X @MacroMeina",
         "about.link.github": "GitHub @macromeina",
-        "tip.coffee": "请我买本书",
+        "tip.coffee": "给我买本书",
         "lede": "MacroMeina YouTube 每日直播同款宏观与 AI 科技股看板",
         "last_updated": "最近更新",
         "et_suffix": "（美东）",

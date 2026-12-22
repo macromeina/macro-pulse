@@ -52,7 +52,7 @@ INDEX_REQUIRED = (
     'target="_blank"',
     'rel="noopener noreferrer"',
     "Buy me a book",
-    "请我买本书",
+    "给我买本书",
     "WALCL - WTREGEN - RRPONTSYD",
 )
 

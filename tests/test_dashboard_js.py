@@ -136,8 +136,8 @@ def test_dashboard_scripts_toggle_language_presets_and_custom_tickers() -> None:
     chinese = interactive["chinese"]
     assert chinese["lang"] == "zh-CN"
     assert chinese["yields"] == "美国国债收益率曲线"
-    assert chinese["tip"] == "请我买本书"
-    assert chinese["tipAria"] == "请我买本书"
+    assert chinese["tip"] == "给我买本书"
+    assert chinese["tipAria"] == "给我买本书"
     assert chinese["tipHref"] == "https://buymeacoffee.com/macromeina"
     assert chinese["tipTarget"] == "_blank"
     assert chinese["tipRel"] == "noopener noreferrer"
@@ -164,7 +164,7 @@ def test_dashboard_scripts_toggle_language_presets_and_custom_tickers() -> None:
 
     query = report["scenarios"]["query"]
     assert query["lang"] == "zh-CN"
-    assert query["tip"] == "请我买本书"
+    assert query["tip"] == "给我买本书"
     assert query["preset"] == "cybersecurity"
     assert query["techHidden"] is True
     assert query["cyberHidden"] is False
