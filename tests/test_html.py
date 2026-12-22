@@ -17,6 +17,7 @@ from macro_pulse.html import (
     render_yield_curve_svg,
 )
 from macro_pulse.models import (
+    CompanyProfile,
     LiquidityComponent,
     LiquidityDelta,
     LiquiditySnapshot,
@@ -609,13 +610,13 @@ def test_html_lang_zh_bakes_chinese_default_and_keeps_toggle() -> None:
     assert 'data-i18n="section.calendar">本周宏观与财报日历</h2>' in html
     assert 'data-i18n="section.highlights">对比要点</h2>' in html
     assert 'data-i18n="watchlist.preset">观察名单预设</span>' in html
-    assert 'data-i18n="tech.NVDA">英伟达</td>' in html
-    assert 'data-i18n="tech.LLY">礼来</td>' in html
-    assert 'data-i18n="tech.PANW">帕洛阿尔托网络</td>' in html
-    assert 'data-i18n="tech.9984T">软银集团</td>' in html
-    assert 'data-i18n="tech.000660KS">SK 海力士</td>' in html
-    assert 'data-i18n="tech.0700HK">腾讯</td>' in html
-    assert 'data-i18n="tech.EPU">iShares MSCI 秘鲁</td>' in html
+    assert 'data-i18n="tech.NVDA">英伟达</span>' in html
+    assert 'data-i18n="tech.LLY">礼来</span>' in html
+    assert 'data-i18n="tech.PANW">帕洛阿尔托网络</span>' in html
+    assert 'data-i18n="tech.9984T">软银集团</span>' in html
+    assert 'data-i18n="tech.000660KS">SK 海力士</span>' in html
+    assert 'data-i18n="tech.0700HK">腾讯</span>' in html
+    assert 'data-i18n="tech.EPU">iShares MSCI 秘鲁</span>' in html
     assert 'data-i18n="sector.china-tech">中国科技</h3>' in html
     assert 'data-i18n="sector.country-etfs">国家 ETF</h3>' in html
     assert 'data-i18n="preset.china-tech">中国科技</option>' in html
@@ -722,3 +723,50 @@ def test_cli_brief_markdown_lang_zh(mocked_upstreams) -> None:
 def test_cli_invalid_lang_rejected(mocked_upstreams) -> None:
     result = runner.invoke(app, ["brief", "--format", "markdown", "--lang", "fr"])
     assert result.exit_code != 0
+
+
+def test_watchlist_names_open_a_profile_popover() -> None:
+    html = render_brief_html(_sample_brief())
+    assert 'class="name-tip"' in html
+    assert 'data-symbol="NVDA"' in html
+    assert 'data-symbol="0700.HK"' in html
+    assert 'data-symbol="EPU"' in html
+    assert 'aria-haspopup="dialog"' in html
+    assert 'id="company-popover"' in html
+    assert 'role="dialog"' in html
+    assert "graphics processors and AI computing systems" in html
+    assert "英伟达设计图形处理器和人工智能计算系统" in html
+    assert "Peruvian equities" in html
+    assert "秘鲁股票指数" in html
+    assert "腾讯运营微信" in html
+    assert "Hover, focus, or tap a name" in html
+    assert "将指针悬停、聚焦或点按名称" in html
+
+
+def test_profile_popup_escapes_external_text_and_keeps_missing_figures_null() -> None:
+    brief = _sample_brief(hostile=True)
+    brief.tech.profiles = [
+        CompanyProfile(
+            symbol="NVDA",
+            kind="equity",
+            description_en="Designs chips",
+            description_zh="设计芯片",
+            sector="<script>alert(1)</script>",
+            industry="Semiconductors",
+            price_currency="USD",
+            financial_currency="USD",
+            market_cap=1234.0,
+            revenue=None,
+            net_income=None,
+            profit_margin=0.5,
+            trailing_pe=None,
+        )
+    ]
+    html = render_brief_html(brief)
+    assert "<script>alert(1)</script>" not in html
+    assert "\\u003cscript>alert(1)\\u003c/script>" in html
+    assert '"marketCap": 1234.0' in html
+    assert '"revenue": null' in html
+    assert '"netIncome": null' in html
+    assert '"trailingPe": null' in html
+    assert "NVIDIA &lt;chip&gt;" in html

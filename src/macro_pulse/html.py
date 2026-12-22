@@ -61,6 +61,7 @@ from macro_pulse.models import (
     WarningItem,
     YieldRow,
 )
+from macro_pulse.profiles import dashboard_profile_map
 from macro_pulse.render import format_highlight_item
 from macro_pulse.tech import group_rows_by_sector
 
@@ -678,6 +679,16 @@ def _markets_section(brief: MorningBrief, lang: Lang) -> str:
     )
 
 
+def _profile_button(symbol: str, i18n_key: str | None, label_html: str, as_of) -> str:
+    stamp = "" if as_of is None else as_of.isoformat()
+    return (
+        f'<button type="button" class="name-tip" data-symbol="{_e(symbol)}"'
+        f' data-quote-as-of="{_e(stamp)}"'
+        ' aria-haspopup="dialog" aria-expanded="false" aria-controls="company-popover">'
+        f"<span{_i18n_attr(i18n_key)}>{label_html}</span></button>"
+    )
+
+
 def _tech_table(rows: list, lang: Lang) -> str:
     body = []
     for row in rows:
@@ -692,7 +703,7 @@ def _tech_table(rows: list, lang: Lang) -> str:
             f' data-watch-row="1" data-sector="{_e(row.sector)}"'
             f' data-symbol="{_e(row.symbol)}" data-label="{_e(row.label)}"'
             f' data-change-1d="{_e(change_attr)}" data-rel-volume="{_e(rel_attr)}">'
-            f"<td{_i18n_attr(key)}>{_e(label)}</td>"
+            f"<td>{_profile_button(row.symbol, key, _e(label), row.as_of)}</td>"
             f"<td><code>{_e(row.symbol)}</code></td>"
             f'<td class="num">{_e(format_listing_price(row.price, row.currency, row.symbol))}</td>'
             f"{_delta_td(row.change_1d_pct, 2, '%')}"
@@ -1086,6 +1097,61 @@ th {
   letter-spacing: 0.05em;
 }
 td.num, th:nth-child(n+3) { text-align: right; }
+.name-tip {
+  appearance: none; background: none; border: 0; padding: 0; margin: 0;
+  color: inherit; font: inherit; text-align: left; cursor: pointer;
+  text-decoration: underline dotted; text-underline-offset: 3px;
+  text-decoration-color: var(--muted);
+}
+.name-tip:hover, .name-tip:focus-visible {
+  color: var(--accent); text-decoration-color: var(--accent);
+}
+.name-tip:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px;
+}
+.company-pop {
+  position: fixed; z-index: 80; box-sizing: border-box;
+  width: min(520px, calc(100vw - 16px));
+  max-height: min(70vh, 520px);
+  overflow-x: hidden; overflow-y: auto;
+  background-color: var(--card); color: var(--text); opacity: 1;
+  border: 1px solid var(--line); border-radius: 14px;
+  box-shadow: var(--shadow); padding: 14px 16px 16px;
+  white-space: normal; overflow-wrap: anywhere; word-break: break-word;
+}
+.company-pop[hidden] { display: none; }
+.company-pop-head {
+  display: flex; justify-content: space-between; gap: 8px; align-items: flex-start;
+}
+.company-pop-title {
+  margin: 0; font-weight: 700; line-height: 1.3;
+  min-width: 0; white-space: normal; overflow-wrap: anywhere;
+}
+.company-pop-close {
+  flex: 0 0 auto;
+  border: 1px solid var(--line); background-color: var(--card); color: var(--text);
+  border-radius: 8px; min-width: 32px; min-height: 32px; cursor: pointer; font: inherit;
+}
+.company-pop-desc {
+  margin: 8px 0 10px; line-height: 1.45;
+  white-space: normal; overflow-wrap: anywhere; word-break: break-word;
+}
+.company-pop-facts {
+  display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+  gap: 6px 12px; margin: 0; min-width: 0;
+}
+.company-pop-facts dt {
+  margin: 0; color: var(--muted); white-space: normal; overflow-wrap: anywhere;
+}
+.company-pop-facts dd {
+  margin: 0; min-width: 0; text-align: right;
+  white-space: normal; overflow-wrap: anywhere; word-break: break-word;
+  font-variant-numeric: tabular-nums;
+}
+.company-pop-note {
+  margin: 10px 0 0; line-height: 1.4;
+  white-space: normal; overflow-wrap: anywhere; word-break: break-word;
+}
 #calendar td, #calendar th { white-space: normal; }
 #calendar td:nth-child(2) { min-width: 12rem; }
 .up { color: var(--up); font-weight: 650; }
@@ -1192,6 +1258,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
   .split { grid-template-columns: 1fr; }
 }
 @media (max-width: 560px) {
+  .company-pop { width: calc(100vw - 16px); max-height: min(60vh, 420px); }
   .wrap { padding: 20px 12px 36px; }
   .kpi-grid, .delta-grid { grid-template-columns: 1fr; }
   .brand h1 { font-size: 1.6rem; }
@@ -1370,6 +1437,7 @@ def _watchlist_script(brief: MorningBrief) -> str:
         "maxCustom": MAX_CUSTOM_TICKERS,
         "relHot": REL_VOLUME_HOT,
         "bakedRows": baked_rows,
+        "profiles": dashboard_profile_map(brief.tech.profiles),
         "macroHighlights": [
             item.model_dump(mode="json")
             for item in highlights_for(brief).items
@@ -1435,6 +1503,18 @@ def render_brief_html(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
       <div{_i18n_attr("footer")}>{_e(t(resolved, "footer"))}</div>
       {_channel_pills(resolved)}
     </footer>
+  </div>
+  <div id="company-popover" class="company-pop" role="dialog" aria-modal="false" hidden
+       aria-labelledby="company-popover-title">
+    <div class="company-pop-head">
+      <p id="company-popover-title" class="company-pop-title"></p>
+      <button type="button" class="company-pop-close" data-pop-close
+              {_i18n_aria("profile.close")}
+              aria-label="{_e(t(resolved, "profile.close"))}">×</button>
+    </div>
+    <p class="company-pop-desc" data-pop-desc></p>
+    <dl class="company-pop-facts" data-pop-facts></dl>
+    <p class="company-pop-note note" data-pop-note></p>
   </div>
   <script>{_i18n_script(resolved)}</script>
   <script>{_watchlist_script(brief)}</script>
