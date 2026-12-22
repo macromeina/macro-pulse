@@ -509,6 +509,9 @@ def test_html_tip_button_links_to_buy_me_a_coffee() -> None:
     assert "<script src=" not in html
     assert '"tip.coffee": "Buy me a book"' in html
     assert '"tip.coffee": "请我买本书"' in html
+    assert "background: #d4a017; color: #fff;" in html
+    assert ".tip-btn:hover { border-color: #9a7209; background: #c4920a; color: #fff;" in html
+    assert ".tip-icon { display: block; flex: 0 0 auto; color: #fff; }" in html
 
     chinese = _tip_buttons(render_brief_html(_sample_brief(), lang="zh"))
     assert len(chinese) == 1

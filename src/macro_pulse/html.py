@@ -1058,13 +1058,13 @@ header.hero {
 .about p { margin: 0; max-width: 46rem; }
 .tip-btn {
   display: inline-flex; align-items: center; gap: 7px; flex: 0 0 auto;
-  min-height: 36px; border: 1px solid rgba(212, 175, 55, 0.8); border-radius: 999px;
-  padding: 6px 13px 6px 11px; background: var(--bg-elev); color: var(--text);
-  font-size: 0.84rem; font-weight: 650; line-height: 1.2; white-space: nowrap;
+  min-height: 36px; border: 1px solid #b8860b; border-radius: 999px;
+  padding: 6px 13px 6px 11px; background: #d4a017; color: #fff;
+  font-size: 0.84rem; font-weight: 700; line-height: 1.2; white-space: nowrap;
 }
-.tip-btn:hover { border-color: #e0c36a; color: var(--text); text-decoration: none; }
+.tip-btn:hover { border-color: #9a7209; background: #c4920a; color: #fff; text-decoration: none; }
 .tip-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.tip-icon { display: block; flex: 0 0 auto; color: #d4af37; }
+.tip-icon { display: block; flex: 0 0 auto; color: #fff; }
 .about-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .about-links a {
   border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px;
