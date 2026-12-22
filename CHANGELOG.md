@@ -21,6 +21,7 @@ All notable changes to macro-pulse are documented here.
 
 ### Changed
 
+- The About MacroMeina tip button label is now **Buy me a book** (中文：请我买本书). The destination remains https://buymeacoffee.com/macromeina.
 - Preset `all` now includes China Tech Leaders and Country ETFs after the original three groups. Tech & AI, Healthcare Leaders, and Cybersecurity Leaders, and their members, are unchanged. `all` is what `macro-pulse brief` and the GitHub Pages build fetch, so the new groups are baked into the static dashboard and the in-page preset control filters those rows. Each group stays in its own table or panel. Comparison highlights still rank by percent change and relative volume, capped at the same limits, so HKD prices are not compared with USD prices.
 
 ### Changed
