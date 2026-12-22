@@ -51,8 +51,8 @@ INDEX_REQUIRED = (
     'class="tip-btn"',
     'target="_blank"',
     'rel="noopener noreferrer"',
-    "Buy me a coffee",
-    "请我喝杯咖啡",
+    "Buy me a book",
+    "给我买本书",
     "WALCL - WTREGEN - RRPONTSYD",
 )
 

@@ -494,11 +494,11 @@ def test_html_tip_button_links_to_buy_me_a_coffee() -> None:
     assert button["href"] == url
     assert button["target"] == "_blank"
     assert button["rel"] == "noopener noreferrer"
-    assert button["text"] == "Buy me a coffee"
-    assert button["aria-label"] == "Buy me a coffee"
+    assert button["text"] == "Buy me a book"
+    assert button["aria-label"] == "Buy me a book"
     assert button.get("data-i18n-aria") == "tip.coffee"
     assert button.get("svg") == "1"
-    assert 'data-i18n="tip.coffee">Buy me a coffee</span>' in html
+    assert 'data-i18n="tip.coffee">Buy me a book</span>' in html
     assert html.count(url) == 1
     assert html.index('class="tip-btn"') > html.index('id="about"')
     assert html.index('class="tip-btn"') < html.index('class="about-links"')
@@ -507,16 +507,19 @@ def test_html_tip_button_links_to_buy_me_a_coffee() -> None:
     assert "cdn.buymeacoffee.com" not in html
     assert "buymeacoffee.com/widget" not in html
     assert "<script src=" not in html
-    assert '"tip.coffee": "Buy me a coffee"' in html
-    assert '"tip.coffee": "请我喝杯咖啡"' in html
+    assert '"tip.coffee": "Buy me a book"' in html
+    assert '"tip.coffee": "给我买本书"' in html
+    assert "background: #d4a017; color: #fff;" in html
+    assert ".tip-btn:hover { border-color: #9a7209; background: #c4920a; color: #fff;" in html
+    assert ".tip-icon { display: block; flex: 0 0 auto; color: #fff; }" in html
 
     chinese = _tip_buttons(render_brief_html(_sample_brief(), lang="zh"))
     assert len(chinese) == 1
     assert chinese[0]["href"] == url
     assert chinese[0]["target"] == "_blank"
     assert chinese[0]["rel"] == "noopener noreferrer"
-    assert chinese[0]["text"] == "请我喝杯咖啡"
-    assert chinese[0]["aria-label"] == "请我喝杯咖啡"
+    assert chinese[0]["text"] == "给我买本书"
+    assert chinese[0]["aria-label"] == "给我买本书"
 
 
 def test_html_publishes_avatar_beside_output(tmp_path: Path) -> None:
