@@ -83,6 +83,7 @@ YOUTUBE_CN_URL = "https://www.youtube.com/@MacroMeinaCN"
 X_URL = "https://x.com/MacroMeina"
 INSTAGRAM_URL = "https://www.instagram.com/macromeina"
 LINKTREE_URL = "https://linktr.ee/macromeina"
+BUY_ME_A_COFFEE_URL = "https://buymeacoffee.com/macromeina"
 CURVE_TENORS = ("DGS3MO", "DGS2", "DGS10", "DGS30")
 CHANNEL_LINKS = (
     ("YouTube", YOUTUBE_EN_URL),
@@ -98,6 +99,18 @@ YOUTUBE_ICON = (
     'A3 3 0 0 0 .5 6.2 31.5 31.5 0 0 0 0 12a31.5 31.5 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 '
     '9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.5 31.5 0 0 0 24 12a31.5 31.5 0 0 0-.5-5.8z"/>'
     '<path fill="#fff" d="M9.75 15.5v-7l6.5 3.5-6.5 3.5z"/>'
+    "</svg>"
+)
+COFFEE_ICON = (
+    '<svg class="tip-icon" viewBox="0 0 24 24" width="16" height="16" '
+    'aria-hidden="true" focusable="false">'
+    '<path fill="none" stroke="currentColor" stroke-width="1.8" '
+    'stroke-linecap="round" stroke-linejoin="round" d="M6 3.2v2.1M10 2.6v2.1M14 3.2v2.1"/>'
+    '<path fill="none" stroke="currentColor" stroke-width="1.8" '
+    'stroke-linecap="round" stroke-linejoin="round" '
+    'd="M4.5 8.2h12.2v6.1a3.6 3.6 0 0 1-3.6 3.6H8.1a3.6 3.6 0 0 1-3.6-3.6z"/>'
+    '<path fill="none" stroke="currentColor" stroke-width="1.8" '
+    'stroke-linecap="round" stroke-linejoin="round" d="M16.7 9.6h1.2a2.4 2.4 0 0 1 0 4.8h-1.2"/>'
     "</svg>"
 )
 
@@ -278,6 +291,18 @@ def _avatar_link(lang: Lang) -> str:
     )
 
 
+def _tip_button(lang: Lang) -> str:
+    label = t(lang, "tip.coffee")
+    return (
+        f'<a class="tip-btn" href="{_e(BUY_ME_A_COFFEE_URL)}" target="_blank" '
+        f'rel="noopener noreferrer"{_i18n_aria("tip.coffee")} '
+        f'aria-label="{_e(label)}">'
+        f"{COFFEE_ICON}"
+        f"<span{_i18n_attr('tip.coffee')}>{_e(label)}</span>"
+        "</a>"
+    )
+
+
 def _about_section(lang: Lang) -> str:
     links = (
         ("about.link.youtube", YOUTUBE_EN_URL),
@@ -292,7 +317,10 @@ def _about_section(lang: Lang) -> str:
     return (
         f'<section class="card about" id="about"{_i18n_aria("about.title")} '
         f'aria-label="{_e(t(lang, "about.title"))}">'
+        '<div class="about-head">'
         f'<h2{_i18n_attr("about.title")}>{_e(t(lang, "about.title"))}</h2>'
+        f"{_tip_button(lang)}"
+        "</div>"
         f'<p{_i18n_attr("about.body")}>{_e(t(lang, "about.body"))}</p>'
         f'<nav class="about-links"{_i18n_aria("about.links")} '
         f'aria-label="{_e(t(lang, "about.links"))}">{anchors}</nav>'
@@ -1022,7 +1050,21 @@ header.hero {
 .kpi-detail { color: var(--muted); font-size: 0.88rem; }
 .card { padding: 18px; margin-bottom: 16px; min-width: 0; max-width: 100%; }
 .card h2 { margin: 0 0 12px; font-size: 1.15rem; }
+.about-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px 14px; flex-wrap: wrap; margin: 0 0 12px;
+}
+.about-head h2 { margin: 0; }
 .about p { margin: 0; max-width: 46rem; }
+.tip-btn {
+  display: inline-flex; align-items: center; gap: 7px; flex: 0 0 auto;
+  min-height: 36px; border: 1px solid rgba(212, 175, 55, 0.8); border-radius: 999px;
+  padding: 6px 13px 6px 11px; background: var(--bg-elev); color: var(--text);
+  font-size: 0.84rem; font-weight: 650; line-height: 1.2; white-space: nowrap;
+}
+.tip-btn:hover { border-color: #e0c36a; color: var(--text); text-decoration: none; }
+.tip-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tip-icon { display: block; flex: 0 0 auto; color: #d4af37; }
 .about-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .about-links a {
   border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px;
@@ -1224,6 +1266,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
   .card { padding: 14px; }
   .header-aside { align-items: stretch; width: 100%; }
   .lang-switch { align-self: flex-end; }
+  .about-head { align-items: flex-start; }
   .watchlist-controls { grid-template-columns: 1fr; }
   .custom-row, .custom-privacy { flex-basis: 100%; }
   .custom-row input { flex-basis: 100%; }

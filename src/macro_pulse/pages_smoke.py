@@ -47,6 +47,12 @@ INDEX_REQUIRED = (
     "https://proxy.cors.dev/",
     "https://www.youtube.com/@MacroMeina",
     "https://www.youtube.com/@MacroMeinaCN",
+    "https://buymeacoffee.com/macromeina",
+    'class="tip-btn"',
+    'target="_blank"',
+    'rel="noopener noreferrer"',
+    "Buy me a coffee",
+    "请我喝杯咖啡",
     "WALCL - WTREGEN - RRPONTSYD",
 )
 

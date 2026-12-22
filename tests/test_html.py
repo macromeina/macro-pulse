@@ -43,6 +43,44 @@ class _TagCollector(HTMLParser):
         self.tags.append(tag)
 
 
+class _TipButtonParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.buttons: list[dict[str, str]] = []
+        self._depth = 0
+        self._parts: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        attr = {key: "" if value is None else value for key, value in attrs}
+        if self._depth == 0 and tag == "a" and "tip-btn" in attr.get("class", "").split():
+            self._depth = 1
+            self._parts = []
+            self.buttons.append(attr)
+            return
+        if self._depth:
+            self._depth += 1
+            if tag == "svg":
+                self.buttons[-1]["svg"] = "1"
+
+    def handle_endtag(self, tag: str) -> None:
+        if not self._depth:
+            return
+        self._depth -= 1
+        if self._depth == 0:
+            self.buttons[-1]["text"] = "".join(self._parts).strip()
+
+    def handle_data(self, data: str) -> None:
+        if self._depth:
+            self._parts.append(data)
+
+
+def _tip_buttons(html: str) -> list[dict[str, str]]:
+    parser = _TipButtonParser()
+    parser.feed(html)
+    parser.close()
+    return parser.buttons
+
+
 def _sample_brief(*, missing: bool = False, hostile: bool = False) -> MorningBrief:
     warning_message = "<script>alert(1)</script> & boom" if hostile else "series unavailable"
     yields = YieldCurveSnapshot(
@@ -445,6 +483,40 @@ def test_html_shows_macromeina_avatar_and_about_before_kpis() -> None:
     assert "https://x.com/MacroMeina" in html
     assert html.index('id="about"') < html.index('class="kpi-grid"')
     assert "发开者" not in html
+
+
+def test_html_tip_button_links_to_buy_me_a_coffee() -> None:
+    url = "https://buymeacoffee.com/macromeina"
+    html = render_brief_html(_sample_brief())
+    buttons = _tip_buttons(html)
+    assert len(buttons) == 1
+    button = buttons[0]
+    assert button["href"] == url
+    assert button["target"] == "_blank"
+    assert button["rel"] == "noopener noreferrer"
+    assert button["text"] == "Buy me a coffee"
+    assert button["aria-label"] == "Buy me a coffee"
+    assert button.get("data-i18n-aria") == "tip.coffee"
+    assert button.get("svg") == "1"
+    assert 'data-i18n="tip.coffee">Buy me a coffee</span>' in html
+    assert html.count(url) == 1
+    assert html.index('class="tip-btn"') > html.index('id="about"')
+    assert html.index('class="tip-btn"') < html.index('class="about-links"')
+    assert html.index('class="tip-btn"') < html.index('class="kpi-grid"')
+    assert "stripe.com" not in html.lower()
+    assert "cdn.buymeacoffee.com" not in html
+    assert "buymeacoffee.com/widget" not in html
+    assert "<script src=" not in html
+    assert '"tip.coffee": "Buy me a coffee"' in html
+    assert '"tip.coffee": "请我喝杯咖啡"' in html
+
+    chinese = _tip_buttons(render_brief_html(_sample_brief(), lang="zh"))
+    assert len(chinese) == 1
+    assert chinese[0]["href"] == url
+    assert chinese[0]["target"] == "_blank"
+    assert chinese[0]["rel"] == "noopener noreferrer"
+    assert chinese[0]["text"] == "请我喝杯咖啡"
+    assert chinese[0]["aria-label"] == "请我喝杯咖啡"
 
 
 def test_html_publishes_avatar_beside_output(tmp_path: Path) -> None:

@@ -442,10 +442,17 @@ function observe() {
   const status = page.querySelector("[data-custom-status]");
   const table = page.querySelector("[data-custom-table]");
   const select = page.querySelector("[data-preset-select]");
+  const tip = page.querySelector("a.tip-btn");
+  const tipLabel = tip ? tip.querySelector('[data-i18n="tip.coffee"]') : null;
   return {
     lang: page.documentElement.lang,
     title: page.title,
     yields: yields ? yields.textContent : null,
+    tip: tipLabel ? tipLabel.textContent : null,
+    tipAria: tip ? tip.getAttribute("aria-label") : null,
+    tipHref: tip ? tip.getAttribute("href") : null,
+    tipTarget: tip ? tip.getAttribute("target") : null,
+    tipRel: tip ? tip.getAttribute("rel") : null,
     preset: select ? select.value : null,
     techHidden: hidden('[data-sector-panel="tech"]'),
     healthcareHidden: hidden('[data-sector-panel="healthcare"]'),
