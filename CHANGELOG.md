@@ -28,6 +28,7 @@ All notable changes to macro-pulse are documented here.
 ### Changed
 
 - The Pages workflow builds the dashboard with one `macro-pulse dashboard` run, so the published files come from a single fetch. The weekday and Saturday schedule is unchanged.
+- The GitHub Pages dashboard now refreshes every day at 9:55 AM America/New_York and at 4:15 PM America/New_York. The schedule uses GitHub's `timezone: "America/New_York"` field so those local times stay put across EST and EDT.
 
 ### Fixed
 
