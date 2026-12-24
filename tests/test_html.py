@@ -400,7 +400,7 @@ def test_html_has_valid_structure_and_dashboard_sections() -> None:
     footer = (
         "Curated by MacroMeina · Open-source under MIT · "
         "Data from FRED, Yahoo Finance, official release calendars, "
-        "public news feeds, and OpenRouter"
+        "public news feeds, OpenRouter, and Alternative.me"
     )
     assert footer in html
     assert "Upcoming Macro &amp; Earnings Calendar" in html
@@ -412,6 +412,9 @@ def test_html_has_valid_structure_and_dashboard_sections() -> None:
     assert 'id="news"' in html
     assert html.index('id="about"') < html.index('id="news"')
     assert html.index('id="news"') < html.index('class="kpi-grid"')
+    assert html.index('class="kpi-grid"') < html.index('id="risk"')
+    assert 'data-i18n="section.risk"' in html
+    assert "Market Risk Thermometer" in html
     assert "Chip stocks fall after export-control bill" in html
     assert "Dollar steadies ahead of US inflation data" in html
     assert "Tankers hit in latest Gulf escalation" in html
@@ -680,6 +683,7 @@ def test_html_lang_zh_bakes_chinese_default_and_keeps_toggle() -> None:
     assert 'data-i18n="section.calendar">本周宏观与财报日历</h2>' in html
     assert 'data-i18n="section.highlights">对比要点</h2>' in html
     assert 'data-i18n="section.news">今日三大要闻</h2>' in html
+    assert 'data-i18n="section.risk">市场风险温度计</h2>' in html
     assert "标题和摘要保持原文，避免翻译改动原意。" in html
     assert 'data-i18n="watchlist.preset">观察名单预设</span>' in html
     assert 'data-i18n="tech.NVDA">英伟达</span>' in html

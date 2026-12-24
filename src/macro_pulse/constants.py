@@ -113,6 +113,28 @@ LIQUIDITY_SERIES: dict[str, dict[str, str]] = {
 # Flat band for 10Y-2Y: inside +/- 10 bp is treated as Flat.
 CURVE_FLAT_BAND_PCT = 0.10
 
+# Market Risk Thermometer. Public, no API key.
+HY_OAS_SERIES = "BAMLH0A0HYM2"
+FNG_URL = "https://api.alternative.me/fng/"
+FNG_PAGE = "https://alternative.me/crypto/fear-and-greed-index/"
+VIX_SYMBOL = "^VIX"
+# VIX: Calm below 15, Stress at or above 25, otherwise Elevated.
+VIX_CALM_BELOW = 15.0
+VIX_STRESS_AT = 25.0
+# HY OAS is published in percent. Calm below 3.50, Stress at or above 5.00.
+HY_OAS_CALM_BELOW = 3.50
+HY_OAS_STRESS_AT = 5.00
+# Crypto Fear & Greed: Fear 0-44, Neutral 45-55, Greed 56-100.
+FNG_FEAR_MAX = 44
+FNG_GREED_MIN = 56
+# Composite risk-off score, 0-100. Risk-On below 35, Risk-Off above 65.
+RISK_ON_BELOW = 35.0
+RISK_OFF_ABOVE = 65.0
+VIX_SCORE_LOW = 12.0
+VIX_SCORE_HIGH = 35.0
+HY_OAS_SCORE_LOW = 2.50
+HY_OAS_SCORE_HIGH = 8.00
+
 DEFAULT_TICKERS: list[tuple[str, str]] = [
     ("DX-Y.NYB", "DXY"),
     ("GC=F", "Gold"),

@@ -50,11 +50,14 @@ from macro_pulse.models import (
     MarketsSnapshot,
     MorningBrief,
     OutputFormat,
+    RiskComponent,
+    RiskThermometerSnapshot,
     TechSnapshot,
     WarningItem,
     YieldCurveSnapshot,
     dump_jsonable,
 )
+from macro_pulse.risk import unavailable_thermometer
 from macro_pulse.tech import group_rows_by_sector
 
 
@@ -262,6 +265,57 @@ def format_highlight_item(item: HighlightItem, lang: Lang) -> str:
     )
 
 
+def _risk_snapshot(brief: MorningBrief) -> RiskThermometerSnapshot:
+    return brief.risk if brief.risk.components else unavailable_thermometer()
+
+
+def _risk_component_value(item: RiskComponent) -> str:
+    if not item.available or item.value is None:
+        return "N/A"
+    if item.key == "hy_oas":
+        return format_number(item.value, 2, "%")
+    if item.key == "crypto_fng":
+        return format_number(item.value, 0)
+    return format_number(item.value, 2)
+
+
+def render_risk_markdown(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
+    resolved = normalize_lang(lang)
+    snapshot = _risk_snapshot(brief)
+    tone = t(resolved, f"risk.tone.{snapshot.tone}") if snapshot.tone else t(
+        resolved, "risk.unavailable"
+    )
+    score = (
+        format_number(snapshot.composite_score, 1)
+        if snapshot.composite_score is not None
+        else "N/A"
+    )
+    lines = [
+        f"## {t(resolved, 'md.risk')}",
+        "",
+        f"- {t(resolved, 'risk.tone_label')}: **{tone}**",
+        f"- {t(resolved, 'risk.score')}: {score}",
+        "",
+        (
+            f"| {t(resolved, 'th.component')} | {t(resolved, 'th.last')} | "
+            f"{t(resolved, 'th.date')} | {t(resolved, 'curve_status')} |"
+        ),
+        "| --- | ---: | --- | --- |",
+    ]
+    for item in snapshot.components:
+        regime = (
+            t(resolved, f"risk.regime.{item.regime}")
+            if item.regime
+            else t(resolved, "risk.unavailable")
+        )
+        lines.append(
+            f"| {t(resolved, f'risk.{item.key}')} | {_risk_component_value(item)} | "
+            f"{format_date(item.as_of)} | {regime} |"
+        )
+    lines.extend(["", f"_{t(resolved, 'risk.method')}_", ""])
+    return "\n".join(lines)
+
+
 def render_news_markdown(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
     resolved = normalize_lang(lang)
     snapshot = brief.news
@@ -435,6 +489,7 @@ def render_brief_markdown(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
     news_md = render_news_markdown(brief, resolved).rstrip()
     if news_md:
         parts.extend([news_md, ""])
+    parts.extend([render_risk_markdown(brief, resolved).rstrip(), ""])
     highlights_md = render_highlights_markdown(brief, resolved).rstrip()
     if highlights_md:
         parts.extend([highlights_md, ""])
@@ -687,6 +742,31 @@ def render_calendar_table(snapshot: CalendarSnapshot, console: Console) -> None:
     _print_warnings(console, snapshot.warnings)
 
 
+def render_risk_table(brief: MorningBrief, console: Console) -> None:
+    snapshot = _risk_snapshot(brief)
+    table = Table(title="Market Risk Thermometer", show_header=True, header_style="bold")
+    table.add_column("Component")
+    table.add_column("Last", justify="right")
+    table.add_column("Date")
+    table.add_column("Regime")
+    for item in snapshot.components:
+        table.add_row(
+            item.key,
+            _risk_component_value(item),
+            format_date(item.as_of),
+            item.regime or "N/A",
+        )
+    console.print(table)
+    tone = snapshot.tone or "N/A"
+    score = (
+        format_number(snapshot.composite_score, 1)
+        if snapshot.composite_score is not None
+        else "N/A"
+    )
+    console.print(f"Overall tone: {tone}   Risk-off score: {score}")
+    _print_warnings(console, snapshot.warnings)
+
+
 def render_brief_table(brief: MorningBrief, console: Console) -> None:
     stamp = brief.generated_at.strftime("%Y-%m-%d %H:%M %Z")
     console.print(
@@ -700,6 +780,7 @@ def render_brief_table(brief: MorningBrief, console: Console) -> None:
     if highlights.items:
         body = "\n".join(f"• {format_highlight_item(item, 'en')}" for item in highlights.items)
         console.print(Panel(body, title="Comparison highlights", border_style="cyan"))
+    render_risk_table(brief, console)
     render_yields_table(brief.yields, console)
     render_liquidity_table(brief.liquidity, console)
     render_markets_table(brief.markets, console)

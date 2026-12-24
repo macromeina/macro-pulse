@@ -86,6 +86,7 @@ def test_brief_formats_and_output_file(mocked_upstreams, tmp_path: Path) -> None
     assert "Rel Vol" in text
     assert "## Upcoming this week" in text
     assert "## Comparison highlights" in text
+    assert "## Market Risk Thermometer" in text
 
     payload = runner.invoke(app, ["brief", "--format", "json"])
     data = json.loads(payload.output)

@@ -8,7 +8,7 @@ import pytest
 import respx
 from httpx import Response
 
-from macro_pulse.constants import OPENROUTER_MODELS_URL
+from macro_pulse.constants import HY_OAS_SERIES, OPENROUTER_MODELS_URL
 
 FRED_CSV = "https://fred.stlouisfed.org/graph/fredgraph.csv"
 ALFRED_CSV = "https://alfred.stlouisfed.org/graph/alfredgraph.csv"
@@ -126,6 +126,34 @@ YIELD_CSV = {
     "DGS30": fred_csv("DGS30", yield_rows(4.50)),
     "T10Y2Y": fred_csv("T10Y2Y", yield_rows(0.15)),
     "T10Y3M": fred_csv("T10Y3M", yield_rows(0.05)),
+}
+
+HY_OAS_CSV = fred_csv(
+    HY_OAS_SERIES,
+    [
+        ("2026-12-16", "3.18"),
+        ("2026-12-17", "3.21"),
+        ("2026-12-18", "."),
+        ("2026-12-19", "3.20"),
+    ],
+)
+
+FNG_PAYLOAD = {
+    "name": "Fear and Greed Index",
+    "data": [
+        {
+            "value": "62",
+            "value_classification": "Greed",
+            "timestamp": "1798070400",
+            "time_until_update": "3600",
+        },
+        {
+            "value": "58",
+            "value_classification": "Greed",
+            "timestamp": "1797984000",
+        },
+    ],
+    "metadata": {"error": None},
 }
 
 LIQUIDITY_CSV = {
@@ -311,10 +339,14 @@ def mock_all_upstreams(
     fail_series: str | None = None,
     fail_ticker: str | None = None,
     fail_openrouter: bool = False,
+    fail_hy_oas: bool = False,
+    fail_fng: bool = False,
 ) -> None:
-    for series_id, body in {**YIELD_CSV, **LIQUIDITY_CSV, **CALENDAR_FRED}.items():
-        status = 500 if series_id == fail_series else 200
-        text = "nope" if series_id == fail_series else body
+    fred_bodies = {**YIELD_CSV, **LIQUIDITY_CSV, **CALENDAR_FRED, HY_OAS_SERIES: HY_OAS_CSV}
+    for series_id, body in fred_bodies.items():
+        failed = series_id == fail_series or (fail_hy_oas and series_id == HY_OAS_SERIES)
+        status = 500 if failed else 200
+        text = "nope" if failed else body
         router.get(FRED_CSV, params={"id": series_id}).mock(
             return_value=Response(status, text=text)
         )
@@ -346,6 +378,12 @@ def mock_all_upstreams(
     openrouter_body = {"error": "unavailable"} if fail_openrouter else {"data": []}
     router.get(OPENROUTER_MODELS_URL).mock(
         return_value=Response(openrouter_status, json=openrouter_body)
+    )
+
+    fng_status = 500 if fail_fng else 200
+    fng_body = {"error": "unavailable"} if fail_fng else FNG_PAYLOAD
+    router.get(url__regex=r"https://api\.alternative\.me/fng/.*").mock(
+        return_value=Response(fng_status, json=fng_body)
     )
 
     def quote_summary_side_effect(request):

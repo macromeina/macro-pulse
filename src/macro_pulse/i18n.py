@@ -217,6 +217,10 @@ STRINGS: dict[Lang, dict[str, str]] = {
         ),
         "warning.unreadable": "{source} data could not be loaded.",
         "warning.ai_prices": "OpenRouter token prices could not be loaded.",
+        "warning.risk": "Market risk readings could not be loaded.",
+        "warning.risk.vix": "VIX could not be loaded.",
+        "warning.risk.hy_oas": "US high-yield credit spread could not be loaded.",
+        "warning.risk.crypto_fng": "Crypto Fear & Greed could not be loaded.",
         "warning.profiles": (
             "Company fundamentals could not be loaded from Yahoo Finance. "
             "Profiles still include the written description; figures are omitted."
@@ -228,8 +232,44 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "footer": (
             "Curated by MacroMeina · Open-source under MIT · "
             "Data from FRED, Yahoo Finance, official release calendars, "
-            "public news feeds, and OpenRouter"
+            "public news feeds, OpenRouter, and Alternative.me"
         ),
+        "section.risk": "Market Risk Thermometer",
+        "risk.tone_label": "Overall tone",
+        "risk.unavailable": "Unavailable",
+        "risk.as_of": "As of",
+        "risk.score": "Risk-off score",
+        "risk.partial": "Composite uses the readings that printed. A missing source is left out.",
+        "risk.method": (
+            "Each reading is mapped to a 0-100 risk-off score. "
+            "VIX: 12 = 0, 35 = 100. US high-yield OAS: 2.50% = 0, 8.00% = 100. "
+            "Crypto Fear & Greed: score = 100 minus the index. "
+            "The composite is the equal-weight average of the readings that printed. "
+            "Risk-On below 35, Neutral from 35 to 65, Risk-Off above 65. "
+            "VIX labels: Calm below 15, Elevated from 15 to 25, Stress at 25 or higher. "
+            "HY OAS labels: Calm below 3.50%, Elevated from 3.50% to 5.00%, "
+            "Stress at 5.00% or higher. "
+            "Crypto labels: Fear 0-44, Neutral 45-55, Greed 56-100."
+        ),
+        "risk.vix": "VIX",
+        "risk.hy_oas": "US High-Yield OAS",
+        "risk.crypto_fng": "Crypto Fear & Greed",
+        "risk.tone.Risk-On": "Risk-On",
+        "risk.tone.Neutral": "Neutral",
+        "risk.tone.Risk-Off": "Risk-Off",
+        "risk.regime.Calm": "Calm",
+        "risk.regime.Elevated": "Elevated",
+        "risk.regime.Stress": "Stress",
+        "risk.regime.Fear": "Fear",
+        "risk.regime.Neutral": "Neutral",
+        "risk.regime.Greed": "Greed",
+        "risk.gauge_aria": "Market risk gauge from Risk-On to Risk-Off",
+        "risk.fng.Extreme Fear": "Extreme Fear",
+        "risk.fng.Fear": "Fear",
+        "risk.fng.Neutral": "Neutral",
+        "risk.fng.Greed": "Greed",
+        "risk.fng.Extreme Greed": "Extreme Greed",
+        "md.risk": "Market Risk Thermometer",
         "status.Normal": "Normal",
         "status.Flat": "Flat",
         "status.Inverted": "Inverted",
@@ -554,6 +594,10 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "warning.calendar.recovered": "实时 {source} 日历不可用；已使用内置官方日程。",
         "warning.unreadable": "无法加载 {source} 数据。",
         "warning.ai_prices": "无法加载 OpenRouter 的 token 价格。",
+        "warning.risk": "未能加载市场风险读数。",
+        "warning.risk.vix": "未能加载 VIX。",
+        "warning.risk.hy_oas": "未能加载美国高收益债利差。",
+        "warning.risk.crypto_fng": "未能加载加密恐惧与贪婪指数。",
         "warning.profiles": (
             "未能从 Yahoo Finance 加载公司基本面。简介文字仍会显示，相关数字已省略。"
         ),
@@ -563,8 +607,43 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "chart_aria": "美国国债收益率曲线",
         "footer": (
             "MacroMeina 整理 · MIT 开源 · "
-            "数据来自 FRED、Yahoo Finance、官方发布日历、公开新闻源与 OpenRouter"
+            "数据来自 FRED、Yahoo Finance、官方发布日历、公开新闻源、OpenRouter 与 Alternative.me"
         ),
+        "section.risk": "市场风险温度计",
+        "risk.tone_label": "综合倾向",
+        "risk.unavailable": "暂无",
+        "risk.as_of": "截至",
+        "risk.score": "风险规避分数",
+        "risk.partial": "综合分数只用已取到的读数。缺失来源不计入。",
+        "risk.method": (
+            "每项读数映射为 0–100 的风险规避分数。"
+            "VIX：12 对应 0，35 对应 100。美国高收益债 OAS：2.50% 对应 0，8.00% 对应 100。"
+            "加密恐惧与贪婪：分数 = 100 减去指数。"
+            "综合分数是已取到读数的等权平均。"
+            "低于 35 为风险偏好，35 至 65 为中性，高于 65 为风险规避。"
+            "VIX：低于 15 为平静，15 至 25 为升温，25 及以上为承压。"
+            "高收益债利差：低于 3.50% 为平静，3.50% 至 5.00% 为升温，5.00% 及以上为承压。"
+            "加密指数：0–44 为恐惧，45–55 为中性，56–100 为贪婪。"
+        ),
+        "risk.vix": "VIX",
+        "risk.hy_oas": "美国高收益债利差",
+        "risk.crypto_fng": "加密恐惧与贪婪",
+        "risk.tone.Risk-On": "风险偏好",
+        "risk.tone.Neutral": "中性",
+        "risk.tone.Risk-Off": "风险规避",
+        "risk.regime.Calm": "平静",
+        "risk.regime.Elevated": "升温",
+        "risk.regime.Stress": "承压",
+        "risk.regime.Fear": "恐惧",
+        "risk.regime.Neutral": "中性",
+        "risk.regime.Greed": "贪婪",
+        "risk.gauge_aria": "从风险偏好到风险规避的市场风险刻度",
+        "risk.fng.Extreme Fear": "极度恐惧",
+        "risk.fng.Fear": "恐惧",
+        "risk.fng.Neutral": "中性",
+        "risk.fng.Greed": "贪婪",
+        "risk.fng.Extreme Greed": "极度贪婪",
+        "md.risk": "市场风险温度计",
         "status.Normal": "正常",
         "status.Flat": "平坦",
         "status.Inverted": "倒挂",

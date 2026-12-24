@@ -63,11 +63,13 @@ from macro_pulse.models import (
     LiquidityDelta,
     MarketRow,
     MorningBrief,
+    RiskComponent,
     WarningItem,
     YieldRow,
 )
 from macro_pulse.profiles import dashboard_profile_map
 from macro_pulse.render import format_highlight_item
+from macro_pulse.risk import COMPONENT_ORDER, unavailable_thermometer
 from macro_pulse.tech import group_rows_by_sector
 
 GITHUB_URL = "https://github.com/macromeina/macro-pulse"
@@ -550,6 +552,154 @@ def _kpi_strip(brief: MorningBrief, lang: Lang) -> str:
     return (
         f'<section class="kpi-grid"{_i18n_aria("kpi_region")} '
         f'aria-label="{_e(t(lang, "kpi_region"))}">{"".join(cards)}</section>'
+    )
+
+
+def _risk_components(brief: MorningBrief) -> list[RiskComponent]:
+    snapshot = brief.risk if brief.risk.components else unavailable_thermometer()
+    by_key = {item.key: item for item in snapshot.components}
+    fallback = {item.key: item for item in unavailable_thermometer().components}
+    resolved: list[RiskComponent] = []
+    for key in COMPONENT_ORDER:
+        resolved.append(by_key.get(key) or fallback[key])
+    return resolved
+
+
+def _risk_value(item: RiskComponent) -> str:
+    if not item.available or item.value is None:
+        return "N/A"
+    if item.key == "hy_oas":
+        return format_number(item.value, 2, "%")
+    if item.key == "crypto_fng":
+        return format_number(item.value, 0)
+    return format_number(item.value, 2)
+
+
+def _fng_official_html(label: str | None, lang: Lang) -> str:
+    if not label:
+        return ""
+    key = f"risk.fng.{label}"
+    if key in STRINGS["en"]:
+        return f'<p class="risk-official"{_i18n_attr(key)}>{_e(t(lang, key))}</p>'
+    return f'<p class="risk-official">{_e(label)}</p>'
+
+
+def _risk_regime_badge(item: RiskComponent, lang: Lang) -> str:
+    if not item.available or not item.regime:
+        return (
+            f'<span class="badge badge-na"{_i18n_attr("risk.unavailable")}>'
+            f'{_e(t(lang, "risk.unavailable"))}</span>'
+        )
+    css = {
+        "Calm": "badge-normal",
+        "Greed": "badge-normal",
+        "Elevated": "badge-flat",
+        "Neutral": "badge-flat",
+        "Stress": "badge-inverted",
+        "Fear": "badge-inverted",
+    }.get(item.regime, "badge-na")
+    key = f"risk.regime.{item.regime}"
+    return f'<span class="badge {css}"{_i18n_attr(key)}>{_e(t(lang, key))}</span>'
+
+
+def _risk_tone_badge(tone: str | None, lang: Lang) -> str:
+    if not tone:
+        return (
+            f'<span class="badge badge-na"{_i18n_attr("risk.unavailable")}>'
+            f'{_e(t(lang, "risk.unavailable"))}</span>'
+        )
+    css = {
+        "Risk-On": "badge-normal",
+        "Neutral": "badge-flat",
+        "Risk-Off": "badge-inverted",
+    }.get(tone, "badge-na")
+    key = f"risk.tone.{tone}"
+    return f'<span class="badge {css}"{_i18n_attr(key)}>{_e(t(lang, key))}</span>'
+
+
+def render_risk_gauge_svg(score: float | None, lang: str = DEFAULT_LANG) -> str:
+    resolved = normalize_lang(lang)
+    width, height = 640.0, 40.0
+    left, right, bar_y, bar_h = 10.0, 10.0, 16.0, 14.0
+    bar_w = width - left - right
+    marker = ""
+    if score is not None:
+        clamped = max(0.0, min(100.0, score))
+        x = left + (clamped / 100.0) * bar_w
+        marker = (
+            f'<polygon class="risk-marker" points="{x:.1f},{bar_y - 8:.1f} '
+            f'{x - 6:.1f},{bar_y - 1:.1f} {x + 6:.1f},{bar_y - 1:.1f}" />'
+            f'<line class="risk-marker-line" x1="{x:.1f}" y1="{bar_y:.1f}" '
+            f'x2="{x:.1f}" y2="{bar_y + bar_h:.1f}" />'
+        )
+    return (
+        f'<svg class="risk-gauge" viewBox="0 0 {width:.0f} {height:.0f}" role="img"'
+        f'{_i18n_aria("risk.gauge_aria")} aria-label="{_e(t(resolved, "risk.gauge_aria"))}">'
+        "<defs>"
+        '<linearGradient id="risk-gauge-fill" x1="0%" y1="0%" x2="100%" y2="0%">'
+        '<stop offset="0%" stop-color="#34d399" />'
+        '<stop offset="50%" stop-color="#fbbf24" />'
+        '<stop offset="100%" stop-color="#f87171" />'
+        "</linearGradient>"
+        "</defs>"
+        f'<rect class="risk-gauge-track" x="{left:.1f}" y="{bar_y:.1f}" '
+        f'width="{bar_w:.1f}" height="{bar_h:.1f}" rx="7" />'
+        f"{marker}"
+        "</svg>"
+        '<div class="risk-gauge-scale">'
+        f'<span{_i18n_attr("risk.tone.Risk-On")}>{_e(t(resolved, "risk.tone.Risk-On"))}</span>'
+        f'<span{_i18n_attr("risk.tone.Neutral")}>{_e(t(resolved, "risk.tone.Neutral"))}</span>'
+        f'<span{_i18n_attr("risk.tone.Risk-Off")}>{_e(t(resolved, "risk.tone.Risk-Off"))}</span>'
+        "</div>"
+    )
+
+
+def _risk_section(brief: MorningBrief, lang: Lang) -> str:
+    snapshot = brief.risk if brief.risk.components else unavailable_thermometer()
+    components = _risk_components(brief)
+    tone_html = _risk_tone_badge(snapshot.tone, lang)
+    score_text = (
+        format_number(snapshot.composite_score, 1)
+        if snapshot.composite_score is not None
+        else t(lang, "risk.unavailable")
+    )
+    score_key = "risk.score" if snapshot.composite_score is not None else "risk.unavailable"
+    cards = []
+    for item in components:
+        name_key = f"risk.{item.key}"
+        as_of = format_date(item.as_of) if item.as_of else t(lang, "risk.unavailable")
+        as_of_attr = "" if item.as_of else _i18n_attr("risk.unavailable")
+        official = _fng_official_html(item.official_label, lang)
+        cards.append(
+            '<article class="risk-card">'
+            f'<p class="kpi-label"{_i18n_attr(name_key)}>{_e(t(lang, name_key))}</p>'
+            f'<p class="kpi-value">{_e(_risk_value(item))}</p>'
+            f"{_risk_regime_badge(item, lang)}"
+            f"{official}"
+            f'<p class="risk-asof"><span{_i18n_attr("risk.as_of")}>'
+            f'{_e(t(lang, "risk.as_of"))}</span> '
+            f"<span{as_of_attr}>{_e(as_of)}</span></p>"
+            "</article>"
+        )
+    partial = ""
+    if 0 < snapshot.available_count < 3:
+        partial = (
+            f'<p class="note"{_i18n_attr("risk.partial")}>{_e(t(lang, "risk.partial"))}</p>'
+        )
+    return (
+        '<section class="card" id="risk">'
+        f'<h2{_i18n_attr("section.risk")}>{_e(t(lang, "section.risk"))}</h2>'
+        '<div class="risk-hero">'
+        f'<p class="kpi-label"{_i18n_attr("risk.tone_label")}>{_e(t(lang, "risk.tone_label"))}</p>'
+        f'<p class="risk-tone">{tone_html}</p>'
+        f'<p class="risk-score"><span{_i18n_attr(score_key)}>{_e(t(lang, score_key))}</span> '
+        f"{_e(score_text)}</p>"
+        "</div>"
+        f"{render_risk_gauge_svg(snapshot.composite_score, lang)}"
+        f'<div class="risk-grid">{"".join(cards)}</div>'
+        f"{partial}"
+        f'<p class="note"{_i18n_attr("risk.method")}>{_e(t(lang, "risk.method"))}</p>'
+        "</section>"
     )
 
 
@@ -1223,6 +1373,27 @@ header.hero {
   margin: 6px 0 4px; font-size: 1.45rem; font-weight: 700; letter-spacing: -0.03em;
 }
 .kpi-detail { color: var(--muted); font-size: 0.88rem; }
+.risk-hero { margin: 0 0 8px; }
+.risk-tone { margin: 6px 0 4px; }
+.risk-tone .badge { font-size: 0.92rem; padding: 4px 12px; }
+.risk-score { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.risk-gauge { width: 100%; max-width: 100%; height: auto; display: block; margin: 4px 0 0; }
+.risk-gauge-track { fill: url(#risk-gauge-fill); }
+.risk-marker { fill: var(--text); }
+.risk-marker-line { stroke: var(--text); stroke-width: 2; }
+.risk-gauge-scale {
+  display: flex; justify-content: space-between; gap: 8px;
+  margin: 4px 0 14px; color: var(--muted); font-size: 0.82rem; font-weight: 650;
+}
+.risk-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
+}
+.risk-card {
+  background: var(--bg-elev); border: 1px solid var(--line); border-radius: 14px;
+  padding: 12px 14px; min-width: 0;
+}
+.risk-card .kpi-value { font-size: 1.28rem; }
+.risk-official, .risk-asof { margin: 6px 0 0; color: var(--muted); font-size: 0.84rem; }
 .card { padding: 18px; margin-bottom: 16px; min-width: 0; max-width: 100%; }
 .card h2 { margin: 0 0 12px; font-size: 1.15rem; }
 .about-head {
@@ -1483,6 +1654,7 @@ footer {
 code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
 @media (max-width: 980px) {
   .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .risk-grid { grid-template-columns: 1fr; }
   .split { grid-template-columns: 1fr; }
 }
 @media (max-width: 560px) {
@@ -1722,6 +1894,7 @@ def render_brief_html(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
     {_warnings_html(warnings, resolved)}
     {_news_section(brief, resolved)}
     {_kpi_strip(brief, resolved)}
+    {_risk_section(brief, resolved)}
     {_highlights_section(brief, resolved)}
     {_yields_section(brief, resolved)}
     {_liquidity_section(brief, resolved)}
