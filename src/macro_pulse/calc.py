@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from macro_pulse.constants import CURVE_FLAT_BAND_PCT
+from macro_pulse.constants import CURVE_FLAT_BAND_PCT, FX_PAIR_DIGITS
 from macro_pulse.fred import Observation, observation_on_or_before
 from macro_pulse.models import CurveStatus
 
@@ -70,6 +70,15 @@ def format_number(value: float | None, digits: int = 2, suffix: str = "") -> str
     if value is None:
         return "N/A"
     return f"{value:,.{digits}f}{suffix}"
+
+
+def fx_price_digits(label: str) -> int:
+    """USD/JPY uses 2 decimals; other major pairs use 4."""
+    return FX_PAIR_DIGITS.get(label, 4)
+
+
+def format_fx_price(value: float | None, label: str) -> str:
+    return format_number(value, fx_price_digits(label))
 
 
 def format_signed(value: float | None, digits: int = 2, suffix: str = "") -> str:

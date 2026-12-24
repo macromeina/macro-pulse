@@ -34,6 +34,7 @@ def test_parse_yahoo_chart_skips_null_closes() -> None:
     assert [bar.close for bar in series.bars] == [100.0, 102.0]
     assert series.regular_market_price == 102.5
     assert series.currency == "USD"
+    assert series.chart_previous_close is None
 
 
 def test_parse_yahoo_chart_currency_fallback_for_asian_listings() -> None:

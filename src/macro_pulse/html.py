@@ -10,6 +10,7 @@ from pathlib import Path
 from macro_pulse.ai_prices import display_rows, format_fetched_at, format_usd_per_million
 from macro_pulse.calc import (
     format_date,
+    format_fx_price,
     format_listing_price,
     format_macd,
     format_number,
@@ -822,6 +823,52 @@ def _markets_section(brief: MorningBrief, lang: Lang) -> str:
     )
 
 
+def _fx_section(brief: MorningBrief, lang: Lang) -> str:
+    rows = []
+    for row in brief.fx.rows:
+        price = format_fx_price(row.price, row.label)
+        rows.append(
+            "<tr>"
+            f"<td>{_e(row.label)}</td>"
+            f"<td><code>{_e(row.symbol)}</code></td>"
+            f'<td class="num">{_e(price)}</td>'
+            f"{_delta_td(row.change_1d_pct, 2, '%')}"
+            f"{_delta_td(row.change_5d_pct, 2, '%')}"
+            f"{_delta_td(row.change_1m_pct, 2, '%')}"
+            f"{_delta_td(row.change_ytd_pct, 2, '%')}"
+            "</tr>"
+        )
+    body = (
+        '<div class="table-wrap"><table>'
+        "<thead><tr>"
+        f'<th{_i18n_attr("th.pair")}>{_e(t(lang, "th.pair"))}</th>'
+        f'<th{_i18n_attr("th.symbol")}>{_e(t(lang, "th.symbol"))}</th>'
+        f'<th{_i18n_attr("th.last")}>{_e(t(lang, "th.last"))}</th>'
+        f'<th{_i18n_attr("th.1d")}>{_e(t(lang, "th.1d"))}</th>'
+        f'<th{_i18n_attr("th.5d")}>{_e(t(lang, "th.5d"))}</th>'
+        f'<th{_i18n_attr("th.1m")}>{_e(t(lang, "th.1m"))}</th>'
+        f'<th{_i18n_attr("th.ytd")}>{_e(t(lang, "th.ytd"))}</th>'
+        "</tr></thead>"
+        f"<tbody>{''.join(rows)}</tbody></table></div>"
+        if rows
+        else f'<p class="note"{_i18n_attr("fx.unavailable")}>{_e(t(lang, "fx.unavailable"))}</p>'
+    )
+    fallback = ""
+    if brief.fx.cny_fallback_used:
+        fallback = (
+            f'<p class="note"{_i18n_attr("fx.fallback_note")}>'
+            f"{_e(t(lang, 'fx.fallback_note'))}</p>"
+        )
+    return (
+        '<section class="card" id="fx">'
+        f'<h2{_i18n_attr("section.fx")}>{_e(t(lang, "section.fx"))}</h2>'
+        f"{body}"
+        f'<p class="note"{_i18n_attr("fx.note")}>{_e(t(lang, "fx.note"))}</p>'
+        f"{fallback}"
+        "</section>"
+    )
+
+
 def _profile_button(symbol: str, i18n_key: str | None, label_html: str, as_of) -> str:
     stamp = "" if as_of is None else as_of.isoformat()
     return (
@@ -1594,6 +1641,10 @@ header.hero {
 .asset-spark .sparkline { width: 84px; height: 24px; }
 .table-wrap { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+#fx .note, #markets .note {
+  white-space: normal; overflow-wrap: anywhere; word-break: break-word;
+}
+#fx table { min-width: 34rem; }
 th, td {
   padding: 8px 10px; border-bottom: 1px solid var(--line);
   text-align: left; white-space: nowrap;
@@ -2163,6 +2214,7 @@ def render_brief_html(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
     {_yields_section(brief, resolved)}
     {_liquidity_section(brief, resolved)}
     {_markets_section(brief, resolved)}
+    {_fx_section(brief, resolved)}
     {_tech_section(brief, resolved)}
     {_ai_prices_section(brief, resolved)}
     {_calendar_section(brief, resolved)}

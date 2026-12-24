@@ -18,6 +18,8 @@ from macro_pulse.html import (
 )
 from macro_pulse.models import (
     CompanyProfile,
+    FxRow,
+    FxSnapshot,
     LiquidityComponent,
     LiquidityDelta,
     LiquiditySnapshot,
@@ -224,6 +226,50 @@ def _sample_brief(*, missing: bool = False, hostile: bool = False) -> MorningBri
         ],
         warnings=[WarningItem(source="Yahoo:BTC-USD", message=warning_message)] if missing else [],
     )
+    fx = FxSnapshot(
+        rows=[
+            FxRow(
+                pair="USD/JPY",
+                label="USD/JPY",
+                symbol="JPY=X",
+                requested_symbol="JPY=X",
+                digits=2,
+                price=None if missing else 157.42,
+                change_1d_pct=None if missing else 0.21,
+                change_5d_pct=None if missing else -0.44,
+                change_1m_pct=None if missing else 1.12,
+                change_ytd_pct=None if missing else 3.05,
+            ),
+            FxRow(
+                pair="USD/CNH",
+                label="USD/CNH",
+                symbol="CNH=X",
+                requested_symbol="CNH=X",
+                digits=4,
+                price=None if missing else 7.2841,
+                change_1d_pct=None if missing else -0.08,
+            ),
+            FxRow(
+                pair="EUR/USD",
+                label="EUR/USD",
+                symbol="EURUSD=X",
+                requested_symbol="EURUSD=X",
+                digits=4,
+                price=None if missing else 1.0842,
+                change_1d_pct=None if missing else 0.15,
+            ),
+            FxRow(
+                pair="GBP/USD",
+                label="GBP/USD",
+                symbol="GBPUSD=X",
+                requested_symbol="GBPUSD=X",
+                digits=4,
+                price=None if missing else 1.2735,
+                change_1d_pct=None if missing else -0.11,
+            ),
+        ],
+        warnings=[WarningItem(source="Yahoo:JPY=X", message=warning_message)] if missing else [],
+    )
     tech = TechSnapshot(
         rows=[
             TechRow(
@@ -388,6 +434,7 @@ def _sample_brief(*, missing: bool = False, hostile: bool = False) -> MorningBri
         yields=yields,
         liquidity=liquidity,
         markets=markets,
+        fx=fx,
         tech=tech,
         news=news,
         risk=risk,
@@ -442,6 +489,17 @@ def test_html_has_valid_structure_and_dashboard_sections() -> None:
     assert "Fed Net Liquidity" in html
     assert "US Treasury Yield Curve" in html
     assert "Cross-Asset Market Snapshot" in html
+    assert "Major FX Pairs" in html
+    assert 'id="fx"' in html
+    assert 'data-i18n="section.fx"' in html
+    assert "USD/JPY" in html
+    assert "157.42" in html
+    assert "1.0842" in html
+    assert "1.2735" in html
+    assert "7.2841" in html
+    assert "Quote direction:" in html
+    assert html.index('id="markets"') < html.index('id="fx"')
+    assert html.index('id="fx"') < html.index('id="tech"')
     assert "https://www.youtube.com/@MacroMeina" in html
     assert "https://www.youtube.com/@MacroMeinaCN" in html
     assert "https://x.com/MacroMeina" in html
@@ -582,6 +640,9 @@ def test_cli_dashboard_writes_site_directory(mocked_upstreams, tmp_path: Path) -
     assert 'href="favicon.ico"' in index
     assert "0700.HK" in index
     assert "EPU" in index
+    assert 'id="fx"' in index
+    assert "USD/JPY" in index
+    assert "EUR/USD" in index
     assert "proxy.cors.dev" in index
     assert 'value="china-tech"' in index
     calendar = (site / "calendar.json").read_text(encoding="utf-8")

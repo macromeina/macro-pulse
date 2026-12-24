@@ -6,6 +6,7 @@ All notable changes to macro-pulse are documented here.
 
 ### Added
 
+- Major FX Pairs on the morning brief and dashboard: USD/JPY (`JPY=X`), USD/CNH (`CNH=X`, falling back to USD/CNY from `CNY=X` when Yahoo has no usable CNH quote), EUR/USD (`EURUSD=X`), and GBP/USD (`GBPUSD=X`). Quotes come from the public Yahoo Finance chart endpoint. Last prints use 2 decimals for USD/JPY and 4 decimals for the other pairs, with 1D / 5D / 1M / YTD percent changes. A bilingual note explains quote direction. A failed pair stays `N/A` and does not stop the rest of the build.
 - US Treasury yield curve chart now overlays 1-week and 1-month comparison curves from the FRED history already fetched, with a bilingual legend. The existing tenor table stays beside the chart.
 - Compact inline SVG sparklines for Fed net liquidity, the cross-asset snapshot, and KPI cards. Short or missing series omit the sparkline.
 - A **Market Risk Thermometer / 市场风险温度计** on the dashboard and morning brief. It combines VIX from Yahoo Finance, the US high-yield option-adjusted spread (`BAMLH0A0HYM2` from FRED), and the Alternative.me Crypto Fear & Greed Index. Each source shows its latest value, date, and a plain-language regime, plus an equal-weight Risk-On / Neutral / Risk-Off composite. A failed source is marked unavailable and does not stop the Pages build.

@@ -29,6 +29,7 @@ class ChartSeries:
     regular_market_time: datetime | None
     bars: list[PriceBar]
     regular_market_volume: float | None = None
+    chart_previous_close: float | None = None
 
 
 def parse_yahoo_chart(payload: dict[str, Any], symbol: str) -> ChartSeries:
@@ -76,6 +77,9 @@ def parse_yahoo_chart(payload: dict[str, Any], symbol: str) -> ChartSeries:
 
     price = meta.get("regularMarketPrice")
     raw_volume = meta.get("regularMarketVolume")
+    raw_previous = meta.get("chartPreviousClose")
+    if raw_previous is None:
+        raw_previous = meta.get("previousClose")
     resolved_symbol = str(meta.get("symbol") or symbol)
     raw_currency = meta.get("currency")
     currency = str(raw_currency).upper() if raw_currency else None
@@ -96,6 +100,7 @@ def parse_yahoo_chart(payload: dict[str, Any], symbol: str) -> ChartSeries:
         regular_market_time=market_time,
         bars=bars,
         regular_market_volume=float(raw_volume) if raw_volume is not None else None,
+        chart_previous_close=float(raw_previous) if raw_previous is not None else None,
     )
 
 

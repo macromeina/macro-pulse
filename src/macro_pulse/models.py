@@ -95,6 +95,27 @@ class MarketsSnapshot(BaseModel):
     warnings: list[WarningItem] = Field(default_factory=list)
 
 
+class FxRow(BaseModel):
+    pair: str
+    label: str
+    symbol: str
+    requested_symbol: str
+    digits: int = 4
+    price: float | None = None
+    as_of: datetime | None = None
+    change_1d_pct: float | None = None
+    change_5d_pct: float | None = None
+    change_1m_pct: float | None = None
+    change_ytd_pct: float | None = None
+    fallback_used: bool = False
+
+
+class FxSnapshot(BaseModel):
+    rows: list[FxRow] = Field(default_factory=list)
+    warnings: list[WarningItem] = Field(default_factory=list)
+    cny_fallback_used: bool = False
+
+
 class CompanyProfile(BaseModel):
     """Written blurb plus optional fundamentals baked in at build time.
 
@@ -282,6 +303,7 @@ class MorningBrief(BaseModel):
     yields: YieldCurveSnapshot
     liquidity: LiquiditySnapshot
     markets: MarketsSnapshot
+    fx: FxSnapshot = Field(default_factory=FxSnapshot)
     tech: TechSnapshot = Field(default_factory=TechSnapshot)
     calendar: CalendarSnapshot | None = None
     highlights: HighlightsSnapshot = Field(default_factory=HighlightsSnapshot)
@@ -297,6 +319,7 @@ class MorningBrief(BaseModel):
             *self.yields.warnings,
             *self.liquidity.warnings,
             *self.markets.warnings,
+            *self.fx.warnings,
             *self.tech.warnings,
             *self.ai_prices.warnings,
             *self.risk.warnings,

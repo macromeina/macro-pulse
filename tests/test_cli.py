@@ -86,6 +86,10 @@ def test_brief_formats_and_output_file(mocked_upstreams, tmp_path: Path) -> None
     assert "Rel Vol" in text
     assert "## Upcoming this week" in text
     assert "## Comparison highlights" in text
+    assert "## Major FX Pairs" in text
+    assert "USD/JPY" in text
+    assert "157.42" in text
+    assert "1.0842" in text
     assert "## Market Risk Thermometer" in text
 
     payload = runner.invoke(app, ["brief", "--format", "json"])
@@ -94,6 +98,14 @@ def test_brief_formats_and_output_file(mocked_upstreams, tmp_path: Path) -> None
     assert data["liquidity"]["net_liquidity_billions"] == 5890.0
     assert data["yields"]["curve_status"] == "Normal"
     assert len(data["markets"]["rows"]) == 6
+    assert [row["label"] for row in data["fx"]["rows"]] == [
+        "USD/JPY",
+        "USD/CNH",
+        "EUR/USD",
+        "GBP/USD",
+    ]
+    assert data["fx"]["rows"][0]["price"] == 157.42
+    assert data["fx"]["rows"][2]["price"] == 1.0842
     assert len(data["tech"]["rows"]) == 35
     tech_symbols = [row["symbol"] for row in data["tech"]["sectors"]["tech"]]
     assert "9984.T" in tech_symbols

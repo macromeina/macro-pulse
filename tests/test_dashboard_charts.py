@@ -79,7 +79,7 @@ def test_html_omits_sparkline_when_series_is_short() -> None:
     html = render_brief_html(_sample_brief())
     assert 'class="sparkline' in html
     assert "Market Risk Thermometer" in html
-    assert "Major FX Pairs" not in html
+    assert "Major FX Pairs" in html
 
     missing = render_brief_html(_sample_brief(missing=True))
     assert '<svg class="sparkline' not in missing
@@ -90,6 +90,7 @@ def test_chinese_dashboard_labels_for_chart_overlays() -> None:
     assert "一周前" in html
     assert "一月前" in html
     assert "市场风险温度计" in html
+    assert "主要外汇货币对" in html
     assert "主要汇率" not in html
 
 

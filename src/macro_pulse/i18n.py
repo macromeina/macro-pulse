@@ -109,6 +109,18 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "section.yields": "US Treasury Yield Curve",
         "section.liquidity": "Fed Net Liquidity & Funding",
         "section.markets": "Cross-Asset Market Snapshot",
+        "section.fx": "Major FX Pairs",
+        "fx.note": (
+            "Quote direction: a higher USD/JPY or USD/CNH means a stronger US dollar "
+            "and a weaker yen or offshore yuan. A higher EUR/USD or GBP/USD means a "
+            "stronger euro or pound against the dollar."
+        ),
+        "fx.fallback_note": (
+            "Yahoo Finance did not return USD/CNH (CNH=X) for this build, "
+            "so the table shows USD/CNY from CNY=X."
+        ),
+        "fx.unavailable": "FX quotes unavailable for this build.",
+        "th.pair": "Pair",
         "section.tech": "Sector Watchlists",
         "section.ai_prices": "AI Token Prices",
         "ai.group.closed": "Closed-source",
@@ -217,6 +229,9 @@ STRINGS: dict[Lang, dict[str, str]] = {
         ),
         "warning.unreadable": "{source} data could not be loaded.",
         "warning.ai_prices": "OpenRouter token prices could not be loaded.",
+        "warning.fx.cny_fallback": (
+            "USD/CNH (CNH=X) was unavailable; showing USD/CNY from CNY=X instead."
+        ),
         "warning.profiles": (
             "Company fundamentals could not be loaded from Yahoo Finance. "
             "Profiles still include the written description; figures are omitted."
@@ -320,6 +335,13 @@ STRINGS: dict[Lang, dict[str, str]] = {
             "RRPONTSYD is already in billions USD."
         ),
         "md.markets": "Cross-Asset Markets",
+        "md.fx": "Major FX Pairs",
+        "md.fx_note": (
+            "Quote direction: a higher USD/JPY or USD/CNH means a stronger US dollar "
+            "and a weaker yen or offshore yuan. A higher EUR/USD or GBP/USD means a "
+            "stronger euro or pound against the dollar."
+        ),
+        "md.th.pair": "Pair",
         "md.tech": "Sector Watchlists",
         "md.ai_prices": "AI Token Prices",
         "md.ai_closed": "Closed-source",
@@ -511,6 +533,16 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "section.yields": "美国国债收益率曲线",
         "section.liquidity": "美联储净流动性与资金面",
         "section.markets": "跨资产市场快照",
+        "section.fx": "主要外汇货币对",
+        "fx.note": (
+            "报价方向：USD/JPY 或 USD/CNH 上升，表示美元走强、日元或离岸人民币走弱。"
+            "EUR/USD 或 GBP/USD 上升，表示欧元或英镑相对美元走强。"
+        ),
+        "fx.fallback_note": (
+            "本次构建未能从 Yahoo Finance 取得 USD/CNH（CNH=X），表中改用 CNY=X 的 USD/CNY。"
+        ),
+        "fx.unavailable": "本次构建未能获取外汇报价。",
+        "th.pair": "货币对",
         "section.tech": "板块头部股追踪",
         "section.ai_prices": "AI Token 价格",
         "ai.group.closed": "闭源",
@@ -607,6 +639,7 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "warning.calendar.recovered": "实时 {source} 日历不可用；已使用内置官方日程。",
         "warning.unreadable": "无法加载 {source} 数据。",
         "warning.ai_prices": "无法加载 OpenRouter 的 token 价格。",
+        "warning.fx.cny_fallback": "未能取得 USD/CNH（CNH=X）；已改用 CNY=X 的 USD/CNY。",
         "warning.profiles": (
             "未能从 Yahoo Finance 加载公司基本面。简介文字仍会显示，相关数字已省略。"
         ),
@@ -706,6 +739,12 @@ STRINGS: dict[Lang, dict[str, str]] = {
             "RRPONTSYD 本身已是十亿美元。"
         ),
         "md.markets": "跨资产市场",
+        "md.fx": "主要外汇货币对",
+        "md.fx_note": (
+            "报价方向：USD/JPY 或 USD/CNH 上升，表示美元走强、日元或离岸人民币走弱。"
+            "EUR/USD 或 GBP/USD 上升，表示欧元或英镑相对美元走强。"
+        ),
+        "md.th.pair": "货币对",
         "md.tech": "板块头部股追踪",
         "md.ai_prices": "AI Token 价格",
         "md.ai_closed": "闭源",

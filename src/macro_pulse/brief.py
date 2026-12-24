@@ -12,12 +12,14 @@ import httpx
 from macro_pulse.ai_prices import load_ai_prices, unavailable_prices
 from macro_pulse.calendar import load_calendar
 from macro_pulse.constants import DEFAULT_CALENDAR_DAYS, DEFAULT_TZ
+from macro_pulse.fx import load_fx
 from macro_pulse.highlights import compute_highlights
 from macro_pulse.http import build_async_client
 from macro_pulse.liquidity import load_liquidity
 from macro_pulse.markets import load_markets
 from macro_pulse.models import (
     CalendarSnapshot,
+    FxSnapshot,
     LiquiditySnapshot,
     MarketsSnapshot,
     MorningBrief,
@@ -65,6 +67,7 @@ async def load_brief(
             yields_result,
             liquidity_result,
             markets_result,
+            fx_result,
             tech_result,
             calendar_result,
             ai_result,
@@ -74,6 +77,7 @@ async def load_brief(
             load_yields(http),
             load_liquidity(http),
             load_markets(http, tickers=tickers),
+            load_fx(http),
             load_tech(
                 http,
                 tickers=tech_tickers,
@@ -119,6 +123,12 @@ async def load_brief(
         markets_snap = MarketsSnapshot()
     else:
         markets_snap = markets_result
+
+    if isinstance(fx_result, Exception):
+        warnings.append(WarningItem(source="fx", message=str(fx_result)))
+        fx_snap = FxSnapshot()
+    else:
+        fx_snap = fx_result
 
     if isinstance(tech_result, Exception):
         warnings.append(WarningItem(source="tech", message=str(tech_result)))
@@ -168,6 +178,7 @@ async def load_brief(
         yields=yields_snap,
         liquidity=liquidity_snap,
         markets=markets_snap,
+        fx=fx_snap,
         tech=tech_snap,
         calendar=calendar_snap,
         ai_prices=ai_snap,

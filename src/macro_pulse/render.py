@@ -17,6 +17,7 @@ from macro_pulse.ai_prices import (
 )
 from macro_pulse.calc import (
     format_date,
+    format_fx_price,
     format_listing_price,
     format_macd,
     format_number,
@@ -45,6 +46,7 @@ from macro_pulse.models import (
     AiPricesSnapshot,
     CalendarEvent,
     CalendarSnapshot,
+    FxSnapshot,
     HighlightItem,
     LiquiditySnapshot,
     MarketsSnapshot,
@@ -190,6 +192,41 @@ def render_markets_markdown(snapshot: MarketsSnapshot, lang: str = DEFAULT_LANG)
                 ytd=format_signed(row.change_ytd_pct, 2, "%"),
             )
         )
+    return "\n".join(lines) + "\n" + _warnings_markdown(snapshot.warnings, resolved)
+
+
+def render_fx_markdown(snapshot: FxSnapshot, lang: str = DEFAULT_LANG) -> str:
+    resolved = normalize_lang(lang)
+    lines = [
+        f"## {t(resolved, 'md.fx')}",
+        "",
+        (
+            f"| {t(resolved, 'md.th.pair')} | {t(resolved, 'md.th.symbol')} | "
+            f"{t(resolved, 'md.th.last')} | {t(resolved, 'th.1d')} | {t(resolved, 'th.5d')} | "
+            f"{t(resolved, 'th.1m')} | {t(resolved, 'th.ytd')} |"
+        ),
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    if snapshot.rows:
+        for row in snapshot.rows:
+            lines.append(
+                "| {label} | `{symbol}` | {price} | {d1} | {d5} | {m1} | {ytd} |".format(
+                    label=row.label,
+                    symbol=row.symbol,
+                    price=format_fx_price(row.price, row.label),
+                    d1=format_signed(row.change_1d_pct, 2, "%"),
+                    d5=format_signed(row.change_5d_pct, 2, "%"),
+                    m1=format_signed(row.change_1m_pct, 2, "%"),
+                    ytd=format_signed(row.change_ytd_pct, 2, "%"),
+                )
+            )
+    else:
+        lines.append(f"| {t(resolved, 'fx.unavailable')} |  |  |  |  |  |  |")
+    lines.append("")
+    lines.append(f"_{t(resolved, 'md.fx_note')}_")
+    if snapshot.cny_fallback_used:
+        lines.append("")
+        lines.append(f"_{t(resolved, 'fx.fallback_note')}_")
     return "\n".join(lines) + "\n" + _warnings_markdown(snapshot.warnings, resolved)
 
 
@@ -516,6 +553,8 @@ def render_brief_markdown(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
             "",
             render_markets_markdown(brief.markets, resolved).rstrip(),
             "",
+            render_fx_markdown(brief.fx, resolved).rstrip(),
+            "",
             render_tech_markdown(brief.tech, resolved).rstrip(),
             "",
             render_ai_prices_markdown(brief.ai_prices, resolved, brief.timezone).rstrip(),
@@ -619,6 +658,31 @@ def render_liquidity_table(snapshot: LiquiditySnapshot, console: Console) -> Non
             format_signed(delta.change_percent, 2, "%"),
         )
     console.print(delta_table)
+    _print_warnings(console, snapshot.warnings)
+
+
+def render_fx_table(snapshot: FxSnapshot, console: Console) -> None:
+    table = Table(title="Major FX Pairs")
+    table.add_column("Pair")
+    table.add_column("Symbol")
+    table.add_column("Last", justify="right")
+    table.add_column("1D", justify="right")
+    table.add_column("5D", justify="right")
+    table.add_column("1M", justify="right")
+    table.add_column("YTD", justify="right")
+    for row in snapshot.rows:
+        table.add_row(
+            row.label,
+            row.symbol,
+            format_fx_price(row.price, row.label),
+            format_signed(row.change_1d_pct, 2, "%"),
+            format_signed(row.change_5d_pct, 2, "%"),
+            format_signed(row.change_1m_pct, 2, "%"),
+            format_signed(row.change_ytd_pct, 2, "%"),
+        )
+    console.print(table)
+    if snapshot.cny_fallback_used:
+        console.print("USD/CNH (CNH=X) was unavailable; showing USD/CNY from CNY=X instead.")
     _print_warnings(console, snapshot.warnings)
 
 
@@ -798,6 +862,7 @@ def render_brief_table(brief: MorningBrief, console: Console) -> None:
     render_yields_table(brief.yields, console)
     render_liquidity_table(brief.liquidity, console)
     render_markets_table(brief.markets, console)
+    render_fx_table(brief.fx, console)
     render_tech_table(brief.tech, console)
     render_ai_prices_table(brief.ai_prices, console, brief.timezone)
     if brief.calendar is not None:

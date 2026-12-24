@@ -47,6 +47,7 @@ def _markdown() -> str:
             "## Fed Net Liquidity & Funding",
             "- Formula: `WALCL - WTREGEN - RRPONTSYD`",
             "## Cross-Asset Markets",
+            "## Major FX Pairs",
             "## Sector Watchlists",
             "## Upcoming this week",
             "## Market Risk Thermometer",
@@ -63,6 +64,7 @@ def _chinese_markdown() -> str:
             "## 美联储净流动性与资金面",
             "- 公式: `WALCL - WTREGEN - RRPONTSYD`",
             "## 跨资产市场",
+            "## 主要外汇货币对",
             "## 板块头部股追踪",
             "## 本周关注",
             "## 市场风险温度计",
@@ -79,6 +81,7 @@ def _brief(when: datetime) -> str:
             "yields": {"rows": []},
             "liquidity": {"components": []},
             "markets": {"rows": []},
+            "fx": {"rows": []},
             "tech": {"rows": []},
             "risk": {"components": []},
         }
