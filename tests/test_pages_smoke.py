@@ -106,9 +106,12 @@ def _bodies(when: datetime, *, markdown: str | None = None) -> dict[str, str]:
 def test_pages_workflow_keeps_schedule_and_single_snapshot_build() -> None:
     workflow = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "pages.yml"
     text = workflow.read_text(encoding="utf-8")
-    assert 'cron: "0 12 * * 1-5"' in text
-    assert 'cron: "0 22 * * 1-5"' in text
-    assert 'cron: "0 14 * * 6"' in text
+    assert 'cron: "55 9 * * *"' in text
+    assert 'cron: "15 16 * * *"' in text
+    assert text.count('timezone: "America/New_York"') == 2
+    assert 'cron: "0 12 * * 1-5"' not in text
+    assert 'cron: "0 22 * * 1-5"' not in text
+    assert 'cron: "0 14 * * 6"' not in text
     assert "cancel-in-progress: false" in text
     assert "macro-pulse dashboard --output site" in text
     assert "python -m macro_pulse.pages_smoke --local site" in text
