@@ -231,6 +231,31 @@ class NewsSnapshot(BaseModel):
     warnings: list[WarningItem] = Field(default_factory=list)
 
 
+RiskComponentKey = Literal["vix", "hy_oas", "fear_greed"]
+RiskTone = Literal["Risk-On", "Neutral", "Risk-Off"]
+VixHyRegime = Literal["Calm", "Elevated", "Stress"]
+FearGreedRegime = Literal["Fear", "Neutral", "Greed"]
+
+
+class RiskComponent(BaseModel):
+    key: RiskComponentKey
+    value: float | None = None
+    observation_date: date | None = None
+    regime: str | None = None
+    score: float | None = None
+    unit: str = ""
+    source: str = ""
+    available: bool = False
+
+
+class RiskThermometerSnapshot(BaseModel):
+    components: list[RiskComponent] = Field(default_factory=list)
+    composite_score: int | None = None
+    tone: RiskTone | None = None
+    available_count: int = 0
+    warnings: list[WarningItem] = Field(default_factory=list)
+
+
 class CalendarEvent(BaseModel):
     id: str
     kind: str
@@ -278,6 +303,7 @@ class MorningBrief(BaseModel):
     highlights: HighlightsSnapshot = Field(default_factory=HighlightsSnapshot)
     ai_prices: AiPricesSnapshot = Field(default_factory=AiPricesSnapshot)
     news: NewsSnapshot = Field(default_factory=NewsSnapshot)
+    risk: RiskThermometerSnapshot = Field(default_factory=RiskThermometerSnapshot)
     warnings: list[WarningItem] = Field(default_factory=list)
 
     def all_warnings(self) -> list[WarningItem]:
@@ -290,6 +316,7 @@ class MorningBrief(BaseModel):
             *self.fx.warnings,
             *self.tech.warnings,
             *self.ai_prices.warnings,
+            *self.risk.warnings,
             *calendar_warnings,
         ]
 

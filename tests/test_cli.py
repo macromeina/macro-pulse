@@ -90,6 +90,7 @@ def test_brief_formats_and_output_file(mocked_upstreams, tmp_path: Path) -> None
     assert "USD/JPY" in text
     assert "157.42" in text
     assert "1.0842" in text
+    assert "## Market Risk Thermometer" in text
 
     payload = runner.invoke(app, ["brief", "--format", "json"])
     data = json.loads(payload.output)
