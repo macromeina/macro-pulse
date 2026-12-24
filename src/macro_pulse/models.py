@@ -89,6 +89,36 @@ class MarketsSnapshot(BaseModel):
     warnings: list[WarningItem] = Field(default_factory=list)
 
 
+class CompanyProfile(BaseModel):
+    """Written blurb plus optional fundamentals baked in at build time.
+
+    Descriptions come from the repo. Numeric fields are copied only when a
+    Yahoo quoteSummary payload actually includes them.
+    """
+
+    symbol: str
+    kind: Literal["equity", "etf", "unknown"] = "unknown"
+    description_en: str = ""
+    description_zh: str = ""
+    sector: str | None = None
+    sector_zh: str | None = None
+    industry: str | None = None
+    industry_zh: str | None = None
+    price_currency: str | None = None
+    financial_currency: str | None = None
+    market_cap: float | None = None
+    revenue: float | None = None
+    net_income: float | None = None
+    profit_margin: float | None = None
+    trailing_pe: float | None = None
+    fund_family: str | None = None
+    fund_assets: float | None = None
+    fund_assets_currency: str | None = None
+    expense_ratio: float | None = None
+    fundamentals_as_of: date | None = None
+    quote_as_of: datetime | None = None
+
+
 class TechRow(BaseModel):
     symbol: str
     label: str
@@ -103,6 +133,24 @@ class TechRow(BaseModel):
     volume: float | None = None
     avg_volume_20d: float | None = None
     rel_volume: float | None = None
+    macd: float | None = None
+    macd_signal: float | None = None
+    macd_histogram: float | None = None
+    macd_state: Literal["cross_up", "cross_down", "bull", "bear", "flat"] | None = None
+    volume_price: (
+        Literal[
+            "price_up_vol_up",
+            "price_up_vol_down",
+            "price_up_vol_flat",
+            "price_down_vol_up",
+            "price_down_vol_down",
+            "price_down_vol_flat",
+            "price_flat_vol_up",
+            "price_flat_vol_down",
+            "price_flat_vol_flat",
+        ]
+        | None
+    ) = None
 
 
 class TechSnapshot(BaseModel):
@@ -110,6 +158,7 @@ class TechSnapshot(BaseModel):
     sectors: dict[str, list[TechRow]] = Field(default_factory=dict)
     preset: str = "all"
     custom_tickers: list[str] = Field(default_factory=list)
+    profiles: list[CompanyProfile] = Field(default_factory=list)
     warnings: list[WarningItem] = Field(default_factory=list)
 
 

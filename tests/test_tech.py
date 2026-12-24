@@ -180,11 +180,25 @@ def test_cli_tech_formats(mocked_upstreams) -> None:
     assert "EPU" in markdown.output
     assert "Prices are in HKD" in markdown.output
     assert "priced in USD" in markdown.output
+    assert "| MACD |" in markdown.output
+    assert "Vol/Price" in markdown.output
+    assert "Price down, vol up" in markdown.output
 
     payload = runner.invoke(app, ["tech", "--format", "json", "--tech-tickers", "NVDA"])
     data = json.loads(payload.output)
     assert [row["symbol"] for row in data["sectors"]["tech"]] == ["NVDA"]
     assert data["rows"][0]["rel_volume"] > 1.3
+    assert data["rows"][0]["macd_histogram"] is not None
+    assert data["rows"][0]["macd_state"] in {
+        "cross_up",
+        "cross_down",
+        "bull",
+        "bear",
+        "flat",
+    }
+    # The fixture's latest print is below the prior close, and volume is above
+    # the prior session, so the volume-price reading is price down with volume up.
+    assert data["rows"][0]["volume_price"] == "price_down_vol_up"
     assert [row["symbol"] for row in data["sectors"]["healthcare"]] == ["LLY", "UNH", "JNJ"]
 
 

@@ -291,6 +291,55 @@ def mock_all_upstreams(
         return_value=Response(openrouter_status, json=openrouter_body)
     )
 
+    def quote_summary_side_effect(request):
+        from urllib.parse import unquote
+
+        symbol = unquote(request.url.path.rsplit("/", 1)[-1])
+        etf = symbol in {"EPU", "EWY", "COLO", "EWT", "GREK"}
+        if etf:
+            body = {
+                "assetProfile": {},
+                "financialData": {},
+                "defaultKeyStatistics": {"fundFamily": "Fixture Fund"},
+                "summaryDetail": {"totalAssets": {"raw": 1_000_000_000}},
+                "price": {"currency": "USD", "quoteType": "ETF", "marketCap": {}},
+                "fundProfile": {
+                    "family": "Fixture Fund",
+                    "feesExpensesInvestment": {
+                        "annualReportExpenseRatio": {"raw": 0.0059},
+                        "totalNetAssets": {"raw": 16214.08},
+                    },
+                },
+            }
+        else:
+            body = {
+                "assetProfile": {"sector": "Technology", "industry": "Semiconductors"},
+                "financialData": {
+                    "financialCurrency": "USD",
+                    "totalRevenue": {"raw": 10_000_000_000},
+                    "profitMargins": {"raw": 0.25},
+                },
+                "defaultKeyStatistics": {
+                    "netIncomeToCommon": {"raw": 2_000_000_000},
+                    "mostRecentQuarter": {"raw": 1792886400},
+                },
+                "summaryDetail": {
+                    "marketCap": {"raw": 50_000_000_000},
+                    "trailingPE": {"raw": 25.5},
+                },
+                "price": {"currency": "USD", "quoteType": "EQUITY"},
+                "fundProfile": {},
+            }
+        return Response(200, json={"quoteSummary": {"result": [body], "error": None}})
+
+    router.get("https://fc.yahoo.com").mock(return_value=Response(200, text="ok"))
+    router.get("https://query1.finance.yahoo.com/v1/test/getcrumb").mock(
+        return_value=Response(200, text="test-crumb")
+    )
+    router.get(
+        url__regex=r"https://query1\.finance\.yahoo\.com/v10/finance/quoteSummary/.*"
+    ).mock(side_effect=quote_summary_side_effect)
+
     blocked = Response(403, text="blocked")
     router.get(BLS_ICS).mock(return_value=blocked)
     router.get(url__regex=r"https://www\.bls\.gov/schedule/.*").mock(return_value=blocked)

@@ -1,4 +1,4 @@
-"""Sector watchlists with price, volume, and 20-day relative volume."""
+"""Sector watchlists with price, volume, relative volume, MACD, and volume-price."""
 
 from __future__ import annotations
 
@@ -27,8 +27,10 @@ from macro_pulse.constants import (
     TECH_TICKERS,
 )
 from macro_pulse.http import FetchError
+from macro_pulse.indicators import compute_trading_indicators
 from macro_pulse.markets import resolve_watchlist
 from macro_pulse.models import TechRow, TechSnapshot, WarningItem
+from macro_pulse.profiles import load_company_profiles
 from macro_pulse.watchlist import (
     label_for_symbol,
     normalize_preset,
@@ -106,6 +108,11 @@ async def load_tech(
             series = await fetch_yahoo_chart(client, symbol)
             stats = compute_returns(series)
             volume = compute_volume_stats(series, window=REL_VOLUME_WINDOW)
+            signals = compute_trading_indicators(
+                series,
+                stats["change_1d_pct"],
+                volume["volume"],
+            )
             row = TechRow(
                 symbol=symbol,
                 label=label,
@@ -120,6 +127,11 @@ async def load_tech(
                 volume=volume["volume"],
                 avg_volume_20d=volume["avg_volume_20d"],
                 rel_volume=volume["rel_volume"],
+                macd=signals.macd,
+                macd_signal=signals.macd_signal,
+                macd_histogram=signals.macd_histogram,
+                macd_state=signals.macd_state,
+                volume_price=signals.volume_price,
             )
             if row.price is None:
                 return row, WarningItem(
@@ -137,13 +149,22 @@ async def load_tech(
         *[_one(sector, symbol, label) for sector, symbol, label in watchlist]
     )
     rows = [row for row, _ in results]
+    profiles, profile_warning = await load_company_profiles(
+        client,
+        [symbol for _, symbol, _ in watchlist],
+        rows,
+    )
+    warnings = [
+        *custom_warnings,
+        *[warning for _, warning in results if warning is not None],
+    ]
+    if profile_warning is not None:
+        warnings.append(profile_warning)
     return TechSnapshot(
         rows=rows,
         sectors=group_rows_by_sector(rows),
         preset=resolved_preset,
         custom_tickers=custom_symbols,
-        warnings=[
-            *custom_warnings,
-            *[warning for _, warning in results if warning is not None],
-        ],
+        profiles=profiles,
+        warnings=warnings,
     )

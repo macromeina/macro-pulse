@@ -21,6 +21,11 @@ YAHOO_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
 # Public model catalog. No API key. Standard prompt/completion rates live on each base id.
 OPENROUTER_MODELS_URL = "https://openrouter.ai/api/v1/models"
 OPENROUTER_MODELS_PAGE = "https://openrouter.ai/models"
+# quoteSummary is fetched only while the page is built. The chart endpoint does not
+# include market cap, revenue, earnings, or fund size, and it is not called from the browser.
+YAHOO_QUOTE_SUMMARY_URL = "https://query1.finance.yahoo.com/v10/finance/quoteSummary/{symbol}"
+YAHOO_CRUMB_URL = "https://query1.finance.yahoo.com/v1/test/getcrumb"
+YAHOO_FC_URL = "https://fc.yahoo.com"
 
 BLS_SCHEDULE_URL = "https://www.bls.gov/schedule/"
 BLS_SCHEDULE_YEAR_URL = "https://www.bls.gov/schedule/{year}/"

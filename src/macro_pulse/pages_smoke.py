@@ -40,6 +40,10 @@ INDEX_REQUIRED = (
     'data-i18n="section.liquidity"',
     'data-i18n="section.markets"',
     'data-i18n="section.tech"',
+    'data-i18n="th.macd"',
+    'data-i18n="th.vol_price"',
+    'data-i18n="th.volume"',
+    'data-i18n="th.rel_vol"',
     'data-i18n="section.highlights"',
     'data-i18n="section.calendar"',
     "data-preset-select",
@@ -47,6 +51,12 @@ INDEX_REQUIRED = (
     "https://proxy.cors.dev/",
     "https://www.youtube.com/@MacroMeina",
     "https://www.youtube.com/@MacroMeinaCN",
+    "https://buymeacoffee.com/macromeina",
+    'class="tip-btn"',
+    'target="_blank"',
+    'rel="noopener noreferrer"',
+    "Buy me a book",
+    "给我买本书",
     "WALCL - WTREGEN - RRPONTSYD",
 )
 

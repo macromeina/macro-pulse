@@ -11,6 +11,7 @@ from macro_pulse.ai_prices import display_rows, format_fetched_at, format_usd_pe
 from macro_pulse.calc import (
     format_date,
     format_listing_price,
+    format_macd,
     format_number,
     format_rel_volume,
     format_signed,
@@ -55,6 +56,7 @@ from macro_pulse.i18n import (
     translate_status,
     translate_tech,
 )
+from macro_pulse.indicators import macd_tone, volume_price_tone
 from macro_pulse.models import (
     AiPriceRow,
     LiquidityComponent,
@@ -64,6 +66,7 @@ from macro_pulse.models import (
     WarningItem,
     YieldRow,
 )
+from macro_pulse.profiles import dashboard_profile_map
 from macro_pulse.render import format_highlight_item
 from macro_pulse.tech import group_rows_by_sector
 
@@ -85,6 +88,7 @@ YOUTUBE_CN_URL = "https://www.youtube.com/@MacroMeinaCN"
 X_URL = "https://x.com/MacroMeina"
 INSTAGRAM_URL = "https://www.instagram.com/macromeina"
 LINKTREE_URL = "https://linktr.ee/macromeina"
+BUY_ME_A_COFFEE_URL = "https://buymeacoffee.com/macromeina"
 CURVE_TENORS = ("DGS3MO", "DGS2", "DGS10", "DGS30")
 CHANNEL_LINKS = (
     ("YouTube", YOUTUBE_EN_URL),
@@ -100,6 +104,18 @@ YOUTUBE_ICON = (
     'A3 3 0 0 0 .5 6.2 31.5 31.5 0 0 0 0 12a31.5 31.5 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 '
     '9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.5 31.5 0 0 0 24 12a31.5 31.5 0 0 0-.5-5.8z"/>'
     '<path fill="#fff" d="M9.75 15.5v-7l6.5 3.5-6.5 3.5z"/>'
+    "</svg>"
+)
+COFFEE_ICON = (
+    '<svg class="tip-icon" viewBox="0 0 24 24" width="16" height="16" '
+    'aria-hidden="true" focusable="false">'
+    '<path fill="none" stroke="currentColor" stroke-width="1.8" '
+    'stroke-linecap="round" stroke-linejoin="round" d="M6 3.2v2.1M10 2.6v2.1M14 3.2v2.1"/>'
+    '<path fill="none" stroke="currentColor" stroke-width="1.8" '
+    'stroke-linecap="round" stroke-linejoin="round" '
+    'd="M4.5 8.2h12.2v6.1a3.6 3.6 0 0 1-3.6 3.6H8.1a3.6 3.6 0 0 1-3.6-3.6z"/>'
+    '<path fill="none" stroke="currentColor" stroke-width="1.8" '
+    'stroke-linecap="round" stroke-linejoin="round" d="M16.7 9.6h1.2a2.4 2.4 0 0 1 0 4.8h-1.2"/>'
     "</svg>"
 )
 
@@ -280,6 +296,18 @@ def _avatar_link(lang: Lang) -> str:
     )
 
 
+def _tip_button(lang: Lang) -> str:
+    label = t(lang, "tip.coffee")
+    return (
+        f'<a class="tip-btn" href="{_e(BUY_ME_A_COFFEE_URL)}" target="_blank" '
+        f'rel="noopener noreferrer"{_i18n_aria("tip.coffee")} '
+        f'aria-label="{_e(label)}">'
+        f"{COFFEE_ICON}"
+        f"<span{_i18n_attr('tip.coffee')}>{_e(label)}</span>"
+        "</a>"
+    )
+
+
 def _about_section(lang: Lang) -> str:
     links = (
         ("about.link.youtube", YOUTUBE_EN_URL),
@@ -294,7 +322,10 @@ def _about_section(lang: Lang) -> str:
     return (
         f'<section class="card about" id="about"{_i18n_aria("about.title")} '
         f'aria-label="{_e(t(lang, "about.title"))}">'
+        '<div class="about-head">'
         f'<h2{_i18n_attr("about.title")}>{_e(t(lang, "about.title"))}</h2>'
+        f"{_tip_button(lang)}"
+        "</div>"
         f'<p{_i18n_attr("about.body")}>{_e(t(lang, "about.body"))}</p>'
         f'<nav class="about-links"{_i18n_aria("about.links")} '
         f'aria-label="{_e(t(lang, "about.links"))}">{anchors}</nav>'
@@ -653,6 +684,45 @@ def _markets_section(brief: MorningBrief, lang: Lang) -> str:
     )
 
 
+def _profile_button(symbol: str, i18n_key: str | None, label_html: str, as_of) -> str:
+    stamp = "" if as_of is None else as_of.isoformat()
+    return (
+        f'<button type="button" class="name-tip" data-symbol="{_e(symbol)}"'
+        f' data-quote-as-of="{_e(stamp)}"'
+        ' aria-haspopup="dialog" aria-expanded="false" aria-controls="company-popover">'
+        f"<span{_i18n_attr(i18n_key)}>{label_html}</span></button>"
+    )
+
+
+def _macd_cell(row, lang: Lang) -> str:
+    state = row.macd_state
+    if row.macd_histogram is None or state is None:
+        return '<td class="num">N/A</td>'
+    tone = macd_tone(state)
+    key = f"macd.{state}"
+    detail = (
+        f"MACD {format_macd(row.macd)}, signal {format_macd(row.macd_signal)}, "
+        f"histogram {format_macd(row.macd_histogram)}"
+    )
+    return (
+        f'<td class="num {tone} ind" title="{_e(detail)}">'
+        f"{_e(format_macd(row.macd_histogram))}"
+        f'<span class="ind-tag"{_i18n_attr(key)}>{_e(t(lang, key))}</span>'
+        "</td>"
+    )
+
+
+def _volume_price_cell(row, lang: Lang) -> str:
+    state = row.volume_price
+    if not state:
+        return '<td class="num">N/A</td>'
+    key = f"vp.{state}"
+    tone = volume_price_tone(state)
+    return (
+        f'<td class="num {tone} vp"{_i18n_attr(key)}>{_e(t(lang, key))}</td>'
+    )
+
+
 def _tech_table(rows: list, lang: Lang) -> str:
     body = []
     for row in rows:
@@ -667,7 +737,7 @@ def _tech_table(rows: list, lang: Lang) -> str:
             f' data-watch-row="1" data-sector="{_e(row.sector)}"'
             f' data-symbol="{_e(row.symbol)}" data-label="{_e(row.label)}"'
             f' data-change-1d="{_e(change_attr)}" data-rel-volume="{_e(rel_attr)}">'
-            f"<td{_i18n_attr(key)}>{_e(label)}</td>"
+            f"<td>{_profile_button(row.symbol, key, _e(label), row.as_of)}</td>"
             f"<td><code>{_e(row.symbol)}</code></td>"
             f'<td class="num">{_e(format_listing_price(row.price, row.currency, row.symbol))}</td>'
             f"{_delta_td(row.change_1d_pct, 2, '%')}"
@@ -676,6 +746,8 @@ def _tech_table(rows: list, lang: Lang) -> str:
             f"{_delta_td(row.change_ytd_pct, 2, '%')}"
             f'<td class="num">{_e(format_volume(row.volume))}</td>'
             f'<td class="{rel_class}">{_e(format_rel_volume(row.rel_volume))}</td>'
+            f"{_macd_cell(row, lang)}"
+            f"{_volume_price_cell(row, lang)}"
             "</tr>"
         )
     return (
@@ -690,6 +762,8 @@ def _tech_table(rows: list, lang: Lang) -> str:
         f'<th{_i18n_attr("th.ytd")}>{_e(t(lang, "th.ytd"))}</th>'
         f'<th{_i18n_attr("th.volume")}>{_e(t(lang, "th.volume"))}</th>'
         f'<th{_i18n_attr("th.rel_vol")}>{_e(t(lang, "th.rel_vol"))}</th>'
+        f'<th{_i18n_attr("th.macd")}>{_e(t(lang, "th.macd"))}</th>'
+        f'<th{_i18n_attr("th.vol_price")}>{_e(t(lang, "th.vol_price"))}</th>'
         "</tr></thead>"
         f"<tbody>{''.join(body)}</tbody></table></div>"
     )
@@ -1097,7 +1171,21 @@ header.hero {
 .kpi-detail { color: var(--muted); font-size: 0.88rem; }
 .card { padding: 18px; margin-bottom: 16px; min-width: 0; max-width: 100%; }
 .card h2 { margin: 0 0 12px; font-size: 1.15rem; }
+.about-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px 14px; flex-wrap: wrap; margin: 0 0 12px;
+}
+.about-head h2 { margin: 0; }
 .about p { margin: 0; max-width: 46rem; }
+.tip-btn {
+  display: inline-flex; align-items: center; gap: 7px; flex: 0 0 auto;
+  min-height: 36px; border: 1px solid #b8860b; border-radius: 999px;
+  padding: 6px 13px 6px 11px; background: #d4a017; color: #fff;
+  font-size: 0.84rem; font-weight: 700; line-height: 1.2; white-space: nowrap;
+}
+.tip-btn:hover { border-color: #9a7209; background: #c4920a; color: #fff; text-decoration: none; }
+.tip-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tip-icon { display: block; flex: 0 0 auto; color: #fff; }
 .about-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .about-links a {
   border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px;
@@ -1130,12 +1218,70 @@ th {
   letter-spacing: 0.05em;
 }
 td.num, th:nth-child(n+3) { text-align: right; }
+#tech th, #tech td { padding-left: 7px; padding-right: 7px; }
+.name-tip {
+  appearance: none; background: none; border: 0; padding: 0; margin: 0;
+  color: inherit; font: inherit; text-align: left; cursor: pointer;
+  text-decoration: underline dotted; text-underline-offset: 3px;
+  text-decoration-color: var(--muted);
+}
+.name-tip:hover, .name-tip:focus-visible {
+  color: var(--accent); text-decoration-color: var(--accent);
+}
+.name-tip:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px;
+}
+.company-pop {
+  position: fixed; z-index: 80; box-sizing: border-box;
+  width: min(520px, calc(100vw - 16px));
+  max-height: min(70vh, 520px);
+  overflow-x: hidden; overflow-y: auto;
+  background-color: var(--card); color: var(--text); opacity: 1;
+  border: 1px solid var(--line); border-radius: 14px;
+  box-shadow: var(--shadow); padding: 14px 16px 16px;
+  white-space: normal; overflow-wrap: anywhere; word-break: break-word;
+}
+.company-pop[hidden] { display: none; }
+.company-pop-head {
+  display: flex; justify-content: space-between; gap: 8px; align-items: flex-start;
+}
+.company-pop-title {
+  margin: 0; font-weight: 700; line-height: 1.3;
+  min-width: 0; white-space: normal; overflow-wrap: anywhere;
+}
+.company-pop-close {
+  flex: 0 0 auto;
+  border: 1px solid var(--line); background-color: var(--card); color: var(--text);
+  border-radius: 8px; min-width: 32px; min-height: 32px; cursor: pointer; font: inherit;
+}
+.company-pop-desc {
+  margin: 8px 0 10px; line-height: 1.45;
+  white-space: normal; overflow-wrap: anywhere; word-break: break-word;
+}
+.company-pop-facts {
+  display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+  gap: 6px 12px; margin: 0; min-width: 0;
+}
+.company-pop-facts dt {
+  margin: 0; color: var(--muted); white-space: normal; overflow-wrap: anywhere;
+}
+.company-pop-facts dd {
+  margin: 0; min-width: 0; text-align: right;
+  white-space: normal; overflow-wrap: anywhere; word-break: break-word;
+  font-variant-numeric: tabular-nums;
+}
+.company-pop-note {
+  margin: 10px 0 0; line-height: 1.4;
+  white-space: normal; overflow-wrap: anywhere; word-break: break-word;
+}
 #calendar td, #calendar th { white-space: normal; }
 #calendar td:nth-child(2) { min-width: 12rem; }
 .up { color: var(--up); font-weight: 650; }
 .down { color: var(--down); font-weight: 650; }
 .flat { color: var(--flat); }
 .rel-hot { color: var(--accent); font-weight: 700; }
+.ind-tag { margin-left: 0.4em; font-size: 0.78rem; font-weight: 650; }
+td.vp { font-size: 0.82rem; font-weight: 650; }
 .watchlist-controls {
   display: grid; grid-template-columns: minmax(180px, 240px) 1fr; gap: 12px;
   margin: 0 0 14px; align-items: end;
@@ -1269,6 +1415,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
   .split { grid-template-columns: 1fr; }
 }
 @media (max-width: 560px) {
+  .company-pop { width: calc(100vw - 16px); max-height: min(60vh, 420px); }
   .wrap { padding: 20px 12px 36px; }
   .kpi-grid, .delta-grid { grid-template-columns: 1fr; }
   .brand h1 { font-size: 1.6rem; }
@@ -1276,6 +1423,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
   .card { padding: 14px; }
   .header-aside { align-items: stretch; width: 100%; }
   .lang-switch { align-self: flex-end; }
+  .about-head { align-items: flex-start; }
   .watchlist-controls { grid-template-columns: 1fr; }
   .custom-row, .custom-privacy { flex-basis: 100%; }
   .custom-row input { flex-basis: 100%; }
@@ -1446,6 +1594,7 @@ def _watchlist_script(brief: MorningBrief) -> str:
         "maxCustom": MAX_CUSTOM_TICKERS,
         "relHot": REL_VOLUME_HOT,
         "bakedRows": baked_rows,
+        "profiles": dashboard_profile_map(brief.tech.profiles),
         "macroHighlights": [
             item.model_dump(mode="json")
             for item in highlights_for(brief).items
@@ -1512,6 +1661,18 @@ def render_brief_html(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
       <div{_i18n_attr("footer")}>{_e(t(resolved, "footer"))}</div>
       {_channel_pills(resolved)}
     </footer>
+  </div>
+  <div id="company-popover" class="company-pop" role="dialog" aria-modal="false" hidden
+       aria-labelledby="company-popover-title">
+    <div class="company-pop-head">
+      <p id="company-popover-title" class="company-pop-title"></p>
+      <button type="button" class="company-pop-close" data-pop-close
+              {_i18n_aria("profile.close")}
+              aria-label="{_e(t(resolved, "profile.close"))}">×</button>
+    </div>
+    <p class="company-pop-desc" data-pop-desc></p>
+    <dl class="company-pop-facts" data-pop-facts></dl>
+    <p class="company-pop-note note" data-pop-note></p>
   </div>
   <script>{_i18n_script(resolved)}</script>
   <script>{_watchlist_script(brief)}</script>

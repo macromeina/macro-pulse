@@ -1,0 +1,177 @@
+{
+  "NVDA": {
+    "kind": "equity",
+    "en": "NVIDIA designs graphics processors and AI computing systems used in data centers, gaming, and automotive products.",
+    "zh": "英伟达设计图形处理器和人工智能计算系统，用于数据中心、游戏和汽车相关产品。"
+  },
+  "AAPL": {
+    "kind": "equity",
+    "en": "Apple designs consumer electronics, including the iPhone, Mac, and wearables, and sells related software and services.",
+    "zh": "苹果设计 iPhone、Mac 和可穿戴设备等消费电子产品，并销售配套软件与服务。"
+  },
+  "MSFT": {
+    "kind": "equity",
+    "en": "Microsoft sells operating systems, productivity software, and Azure cloud services to consumers and businesses.",
+    "zh": "微软向个人和企业销售操作系统、办公软件，以及 Azure 云计算服务。"
+  },
+  "AMZN": {
+    "kind": "equity",
+    "en": "Amazon runs online retail and advertising, and operates the Amazon Web Services cloud business.",
+    "zh": "亚马逊经营在线零售和广告业务，并运营云计算部门 Amazon Web Services。"
+  },
+  "GOOGL": {
+    "kind": "equity",
+    "en": "Alphabet is the parent of Google. Most of its business is search and YouTube advertising, plus Google Cloud.",
+    "zh": "Alphabet 是谷歌的母公司。业务主要是搜索和 YouTube 广告，以及谷歌云。"
+  },
+  "META": {
+    "kind": "equity",
+    "en": "Meta runs Facebook, Instagram, and WhatsApp and sells advertising on those apps. It also builds virtual-reality hardware.",
+    "zh": "Meta 运营 Facebook、Instagram 和 WhatsApp，并在这些平台上销售广告，同时研发虚拟现实硬件。"
+  },
+  "TSLA": {
+    "kind": "equity",
+    "en": "Tesla makes electric vehicles and energy generation and storage products.",
+    "zh": "特斯拉生产电动汽车，以及能源发电和储能产品。"
+  },
+  "AVGO": {
+    "kind": "equity",
+    "en": "Broadcom designs semiconductors and infrastructure software used in networking, broadband, and data centers.",
+    "zh": "博通设计用于网络、宽带和数据中心的半导体与基础设施软件。"
+  },
+  "TSM": {
+    "kind": "equity",
+    "en": "TSMC manufactures semiconductors for other companies and is the largest independent chip foundry.",
+    "zh": "台积电为其他公司代工制造半导体，是最大的独立芯片代工厂。"
+  },
+  "9984.T": {
+    "kind": "equity",
+    "en": "SoftBank Group is a Japanese holding company that invests in technology businesses and also runs telecom and AI-computing operations.",
+    "zh": "软银集团是日本控股公司，投资科技企业，并从事电信和人工智能计算业务。"
+  },
+  "000660.KS": {
+    "kind": "equity",
+    "en": "SK Hynix is a South Korean semiconductor company that makes DRAM and NAND memory chips.",
+    "zh": "SK 海力士是韩国半导体制造商，主要生产 DRAM 和 NAND 存储芯片。"
+  },
+  "AMD": {
+    "kind": "equity",
+    "en": "AMD designs processors and graphics chips for PCs, gaming, and data centers, including AI accelerators.",
+    "zh": "AMD 设计用于个人电脑、游戏和数据中心的处理器与图形芯片，包括人工智能加速器。"
+  },
+  "PLTR": {
+    "kind": "equity",
+    "en": "Palantir builds data-analysis software used by government agencies and commercial customers.",
+    "zh": "Palantir 开发数据分析软件，客户包括政府机构和商业公司。"
+  },
+  "ORCL": {
+    "kind": "equity",
+    "en": "Oracle sells database software, enterprise applications, and cloud infrastructure.",
+    "zh": "甲骨文销售数据库软件、企业应用和云基础设施。"
+  },
+  "LLY": {
+    "kind": "equity",
+    "en": "Eli Lilly discovers and sells medicines, including treatments for diabetes, obesity, and other diseases.",
+    "zh": "礼来研发并销售药品，包括糖尿病、肥胖症等领域的疗法。"
+  },
+  "UNH": {
+    "kind": "equity",
+    "en": "UnitedHealth Group is a US health insurer through UnitedHealthcare and a health-services company through Optum.",
+    "zh": "联合健康集团通过 UnitedHealthcare 经营美国医疗保险，并通过 Optum 提供健康服务。"
+  },
+  "JNJ": {
+    "kind": "equity",
+    "en": "Johnson & Johnson develops medicines and medical devices.",
+    "zh": "强生研发药品和医疗器械。"
+  },
+  "PANW": {
+    "kind": "equity",
+    "en": "Palo Alto Networks sells cybersecurity software and services for networks, cloud, and security operations.",
+    "zh": "Palo Alto Networks 销售面向网络、云和安全运营的网络安全软件与服务。"
+  },
+  "CRWD": {
+    "kind": "equity",
+    "en": "CrowdStrike sells cloud cybersecurity software that protects endpoints, identity, and cloud workloads.",
+    "zh": "CrowdStrike 销售云端网络安全软件，用于保护终端、身份和云工作负载。"
+  },
+  "FTNT": {
+    "kind": "equity",
+    "en": "Fortinet sells firewalls and other network-security hardware and software.",
+    "zh": "Fortinet 销售防火墙等网络安全硬件和软件。"
+  },
+  "0700.HK": {
+    "kind": "equity",
+    "en": "Tencent runs WeChat, games, fintech, and cloud services, mainly in China.",
+    "zh": "腾讯运营微信、游戏、金融科技和云服务，主要业务在中国。"
+  },
+  "9988.HK": {
+    "kind": "equity",
+    "en": "Alibaba runs e-commerce marketplaces and cloud computing, mainly in China.",
+    "zh": "阿里巴巴经营电子商务平台和云计算，主要业务在中国。"
+  },
+  "3690.HK": {
+    "kind": "equity",
+    "en": "Meituan is a Chinese local-services platform, best known for food delivery and in-store services.",
+    "zh": "美团是中国本地生活服务平台，以餐饮外卖和到店服务最为人熟知。"
+  },
+  "1810.HK": {
+    "kind": "equity",
+    "en": "Xiaomi sells smartphones and smart-home devices, and also makes electric vehicles.",
+    "zh": "小米销售智能手机和智能家居设备，并生产电动汽车。"
+  },
+  "1211.HK": {
+    "kind": "equity",
+    "en": "BYD makes electric vehicles, batteries, and handset components.",
+    "zh": "比亚迪生产电动汽车、电池和手机部件。"
+  },
+  "9888.HK": {
+    "kind": "equity",
+    "en": "Baidu runs a Chinese search engine and develops artificial intelligence and autonomous-driving technology.",
+    "zh": "百度运营中文搜索引擎，并研发人工智能和自动驾驶技术。"
+  },
+  "9618.HK": {
+    "kind": "equity",
+    "en": "JD.com is a Chinese online retailer that also operates its own logistics network.",
+    "zh": "京东是中国在线零售商，同时自营物流网络。"
+  },
+  "9999.HK": {
+    "kind": "equity",
+    "en": "NetEase makes online games and also offers music streaming and education services.",
+    "zh": "网易开发网络游戏，并提供音乐流媒体和教育服务。"
+  },
+  "0981.HK": {
+    "kind": "equity",
+    "en": "SMIC is a Chinese contract chip manufacturer. It makes integrated circuits for other companies.",
+    "zh": "中芯国际是中国的芯片代工厂，为其他公司制造集成电路。"
+  },
+  "1024.HK": {
+    "kind": "equity",
+    "en": "Kuaishou runs a Chinese short-video and live-streaming app and sells advertising and e-commerce services on it.",
+    "zh": "快手运营中国短视频和直播应用，并在平台上销售广告和电商服务。"
+  },
+  "EPU": {
+    "kind": "etf",
+    "en": "US-listed iShares ETF that tracks an index of Peruvian equities. Financials and materials companies make up a large share of that index.",
+    "zh": "在美国上市的 iShares ETF，跟踪秘鲁股票指数。指数中金融和原材料公司占比较高。"
+  },
+  "EWY": {
+    "kind": "etf",
+    "en": "US-listed iShares ETF that tracks large- and mid-cap equities in South Korea.",
+    "zh": "在美国上市的 iShares ETF，跟踪韩国大盘和中盘股票。"
+  },
+  "COLO": {
+    "kind": "etf",
+    "en": "US-listed Global X ETF that tracks a broad index of Colombian equities.",
+    "zh": "在美国上市的 Global X ETF，跟踪覆盖面较广的哥伦比亚股票指数。"
+  },
+  "EWT": {
+    "kind": "etf",
+    "en": "US-listed iShares ETF that tracks large- and mid-cap equities in Taiwan.",
+    "zh": "在美国上市的 iShares ETF，跟踪台湾大盘和中盘股票。"
+  },
+  "GREK": {
+    "kind": "etf",
+    "en": "US-listed Global X ETF that tracks a broad index of Greek equities.",
+    "zh": "在美国上市的 Global X ETF，跟踪覆盖面较广的希腊股票指数。"
+  }
+}

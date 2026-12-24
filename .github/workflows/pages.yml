@@ -4,12 +4,13 @@ on:
   push:
     branches: [main]
   schedule:
-    # ~7–8 AM ET pre-market / livestream prep
-    - cron: "0 12 * * 1-5"
-    # ~5–6 PM ET post-close
-    - cron: "0 22 * * 1-5"
-    # Saturday refresh
-    - cron: "0 14 * * 6"
+    # 9:55 AM America/New_York every day, before the 10:00 AM ET livestream.
+    # GitHub interprets this in New York time, including EST/EDT.
+    - cron: "55 9 * * *"
+      timezone: "America/New_York"
+    # 4:15 PM America/New_York every day, shortly after the 4:00 PM ET cash close.
+    - cron: "15 16 * * *"
+      timezone: "America/New_York"
   workflow_dispatch:
 
 permissions:

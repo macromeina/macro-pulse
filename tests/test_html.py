@@ -17,6 +17,7 @@ from macro_pulse.html import (
     render_yield_curve_svg,
 )
 from macro_pulse.models import (
+    CompanyProfile,
     LiquidityComponent,
     LiquidityDelta,
     LiquiditySnapshot,
@@ -40,6 +41,44 @@ class _TagCollector(HTMLParser):
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         self.tags.append(tag)
+
+
+class _TipButtonParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.buttons: list[dict[str, str]] = []
+        self._depth = 0
+        self._parts: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        attr = {key: "" if value is None else value for key, value in attrs}
+        if self._depth == 0 and tag == "a" and "tip-btn" in attr.get("class", "").split():
+            self._depth = 1
+            self._parts = []
+            self.buttons.append(attr)
+            return
+        if self._depth:
+            self._depth += 1
+            if tag == "svg":
+                self.buttons[-1]["svg"] = "1"
+
+    def handle_endtag(self, tag: str) -> None:
+        if not self._depth:
+            return
+        self._depth -= 1
+        if self._depth == 0:
+            self.buttons[-1]["text"] = "".join(self._parts).strip()
+
+    def handle_data(self, data: str) -> None:
+        if self._depth:
+            self._parts.append(data)
+
+
+def _tip_buttons(html: str) -> list[dict[str, str]]:
+    parser = _TipButtonParser()
+    parser.feed(html)
+    parser.close()
+    return parser.buttons
 
 
 def _sample_brief(*, missing: bool = False, hostile: bool = False) -> MorningBrief:
@@ -184,14 +223,25 @@ def _sample_brief(*, missing: bool = False, hostile: bool = False) -> MorningBri
                 volume=None if missing else 182_400_000,
                 avg_volume_20d=None if missing else 128_450_000,
                 rel_volume=None if missing else 1.42,
+                macd=None if missing else 1.24,
+                macd_signal=None if missing else 0.82,
+                macd_histogram=None if missing else 0.42,
+                macd_state=None if missing else "bull",
+                volume_price=None if missing else "price_up_vol_up",
             ),
             TechRow(
                 symbol="AAPL",
                 label="Apple",
                 sector="tech",
                 price=None if missing else 228.0,
+                change_1d_pct=None if missing else -0.4,
                 volume=None if missing else 55_000_000,
                 rel_volume=None if missing else 0.98,
+                macd=None if missing else -0.5,
+                macd_signal=None if missing else -0.32,
+                macd_histogram=None if missing else -0.18,
+                macd_state=None if missing else "bear",
+                volume_price=None if missing else "price_down_vol_up",
             ),
             TechRow(
                 symbol="LLY",
@@ -446,6 +496,43 @@ def test_html_shows_macromeina_avatar_and_about_before_kpis() -> None:
     assert "发开者" not in html
 
 
+def test_html_tip_button_links_to_buy_me_a_coffee() -> None:
+    url = "https://buymeacoffee.com/macromeina"
+    html = render_brief_html(_sample_brief())
+    buttons = _tip_buttons(html)
+    assert len(buttons) == 1
+    button = buttons[0]
+    assert button["href"] == url
+    assert button["target"] == "_blank"
+    assert button["rel"] == "noopener noreferrer"
+    assert button["text"] == "Buy me a book"
+    assert button["aria-label"] == "Buy me a book"
+    assert button.get("data-i18n-aria") == "tip.coffee"
+    assert button.get("svg") == "1"
+    assert 'data-i18n="tip.coffee">Buy me a book</span>' in html
+    assert html.count(url) == 1
+    assert html.index('class="tip-btn"') > html.index('id="about"')
+    assert html.index('class="tip-btn"') < html.index('class="about-links"')
+    assert html.index('class="tip-btn"') < html.index('class="kpi-grid"')
+    assert "stripe.com" not in html.lower()
+    assert "cdn.buymeacoffee.com" not in html
+    assert "buymeacoffee.com/widget" not in html
+    assert "<script src=" not in html
+    assert '"tip.coffee": "Buy me a book"' in html
+    assert '"tip.coffee": "给我买本书"' in html
+    assert "background: #d4a017; color: #fff;" in html
+    assert ".tip-btn:hover { border-color: #9a7209; background: #c4920a; color: #fff;" in html
+    assert ".tip-icon { display: block; flex: 0 0 auto; color: #fff; }" in html
+
+    chinese = _tip_buttons(render_brief_html(_sample_brief(), lang="zh"))
+    assert len(chinese) == 1
+    assert chinese[0]["href"] == url
+    assert chinese[0]["target"] == "_blank"
+    assert chinese[0]["rel"] == "noopener noreferrer"
+    assert chinese[0]["text"] == "给我买本书"
+    assert chinese[0]["aria-label"] == "给我买本书"
+
+
 def test_html_publishes_avatar_beside_output(tmp_path: Path) -> None:
     destination = publish_dashboard_avatar(tmp_path)
     assert destination == tmp_path / "macromeina-avatar.webp"
@@ -512,6 +599,16 @@ def test_html_includes_language_toggle_and_i18n_runtime() -> None:
     assert "医疗健康头部股" in html
     assert "网络安全头部股" in html
     assert "量比" in html
+    assert "量价" in html
+    assert "价涨量增" in html
+    assert 'data-i18n="th.macd"' in html
+    assert 'data-i18n="th.vol_price">Vol/Price</th>' in html
+    assert 'data-i18n="th.volume">Volume</th>' in html
+    assert 'data-i18n="th.rel_vol">Rel Vol</th>' in html
+    assert "+0.420" in html
+    assert 'data-i18n="macd.bull">Bull</span>' in html
+    assert 'data-i18n="vp.price_up_vol_up">Price up, vol up</td>' in html
+    assert 'data-i18n="vp.price_down_vol_up">Price down, vol up</td>' in html
     assert "本周宏观与财报日历" in html
     assert "对比要点" in html
     assert "观察名单预设" in html
@@ -537,17 +634,22 @@ def test_html_lang_zh_bakes_chinese_default_and_keeps_toggle() -> None:
     assert 'data-i18n="section.calendar">本周宏观与财报日历</h2>' in html
     assert 'data-i18n="section.highlights">对比要点</h2>' in html
     assert 'data-i18n="watchlist.preset">观察名单预设</span>' in html
-    assert 'data-i18n="tech.NVDA">英伟达</td>' in html
-    assert 'data-i18n="tech.LLY">礼来</td>' in html
-    assert 'data-i18n="tech.PANW">帕洛阿尔托网络</td>' in html
-    assert 'data-i18n="tech.9984T">软银集团</td>' in html
-    assert 'data-i18n="tech.000660KS">SK 海力士</td>' in html
-    assert 'data-i18n="tech.0700HK">腾讯</td>' in html
-    assert 'data-i18n="tech.EPU">iShares MSCI 秘鲁</td>' in html
+    assert 'data-i18n="tech.NVDA">英伟达</span>' in html
+    assert 'data-i18n="tech.LLY">礼来</span>' in html
+    assert 'data-i18n="tech.PANW">帕洛阿尔托网络</span>' in html
+    assert 'data-i18n="tech.9984T">软银集团</span>' in html
+    assert 'data-i18n="tech.000660KS">SK 海力士</span>' in html
+    assert 'data-i18n="tech.0700HK">腾讯</span>' in html
+    assert 'data-i18n="tech.EPU">iShares MSCI 秘鲁</span>' in html
     assert 'data-i18n="sector.china-tech">中国科技</h3>' in html
     assert 'data-i18n="sector.country-etfs">国家 ETF</h3>' in html
     assert 'data-i18n="preset.china-tech">中国科技</option>' in html
     assert "HK$349.40 HKD" in html
+    assert 'data-i18n="th.macd">MACD</th>' in html
+    assert 'data-i18n="th.vol_price">量价</th>' in html
+    assert 'data-i18n="macd.bull">多头</span>' in html
+    assert 'data-i18n="vp.price_up_vol_up">价涨量增</td>' in html
+    assert 'data-i18n="vp.price_down_vol_up">价跌量增</td>' in html
     assert "医疗健康头部股" in html
     assert "网络安全头部股" in html
     assert "MacroMeina YouTube 每日直播同款宏观与 AI 科技股看板" in html
@@ -650,3 +752,50 @@ def test_cli_brief_markdown_lang_zh(mocked_upstreams) -> None:
 def test_cli_invalid_lang_rejected(mocked_upstreams) -> None:
     result = runner.invoke(app, ["brief", "--format", "markdown", "--lang", "fr"])
     assert result.exit_code != 0
+
+
+def test_watchlist_names_open_a_profile_popover() -> None:
+    html = render_brief_html(_sample_brief())
+    assert 'class="name-tip"' in html
+    assert 'data-symbol="NVDA"' in html
+    assert 'data-symbol="0700.HK"' in html
+    assert 'data-symbol="EPU"' in html
+    assert 'aria-haspopup="dialog"' in html
+    assert 'id="company-popover"' in html
+    assert 'role="dialog"' in html
+    assert "graphics processors and AI computing systems" in html
+    assert "英伟达设计图形处理器和人工智能计算系统" in html
+    assert "Peruvian equities" in html
+    assert "秘鲁股票指数" in html
+    assert "腾讯运营微信" in html
+    assert "Hover, focus, or tap a name" in html
+    assert "将指针悬停、聚焦或点按名称" in html
+
+
+def test_profile_popup_escapes_external_text_and_keeps_missing_figures_null() -> None:
+    brief = _sample_brief(hostile=True)
+    brief.tech.profiles = [
+        CompanyProfile(
+            symbol="NVDA",
+            kind="equity",
+            description_en="Designs chips",
+            description_zh="设计芯片",
+            sector="<script>alert(1)</script>",
+            industry="Semiconductors",
+            price_currency="USD",
+            financial_currency="USD",
+            market_cap=1234.0,
+            revenue=None,
+            net_income=None,
+            profit_margin=0.5,
+            trailing_pe=None,
+        )
+    ]
+    html = render_brief_html(brief)
+    assert "<script>alert(1)</script>" not in html
+    assert "\\u003cscript>alert(1)\\u003c/script>" in html
+    assert '"marketCap": 1234.0' in html
+    assert '"revenue": null' in html
+    assert '"netIncome": null' in html
+    assert '"trailingPe": null' in html
+    assert "NVIDIA &lt;chip&gt;" in html
