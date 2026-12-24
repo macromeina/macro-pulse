@@ -10,6 +10,11 @@ from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
 
+from macro_pulse.ai_prices import (
+    display_rows,
+    format_fetched_at,
+    format_usd_per_million,
+)
 from macro_pulse.calc import (
     format_date,
     format_listing_price,
@@ -36,6 +41,8 @@ from macro_pulse.i18n import (
 )
 from macro_pulse.indicators import macd_tone
 from macro_pulse.models import (
+    AiPriceRow,
+    AiPricesSnapshot,
     CalendarEvent,
     CalendarSnapshot,
     HighlightItem,
@@ -365,6 +372,57 @@ def render_calendar_markdown(snapshot: CalendarSnapshot, lang: str = DEFAULT_LAN
     return "\n".join(lines) + "\n" + _warnings_markdown(snapshot.warnings, resolved)
 
 
+def _ai_price_markdown_cell(amount: str | None, lang: Lang) -> str:
+    shown = format_usd_per_million(amount)
+    if shown is None:
+        return t(lang, "ai.unavailable")
+    return shown
+
+
+def _ai_price_markdown_table(rows: list[AiPriceRow], lang: Lang) -> list[str]:
+    lines = [
+        (
+            f"| {t(lang, 'th.provider')} | {t(lang, 'th.model')} | "
+            f"{t(lang, 'th.input_per_m')} | {t(lang, 'th.output_per_m')} |"
+        ),
+        "| --- | --- | ---: | ---: |",
+    ]
+    for row in rows:
+        input_price = _ai_price_markdown_cell(row.input_usd_per_million, lang)
+        output_price = _ai_price_markdown_cell(row.output_usd_per_million, lang)
+        lines.append(f"| {row.provider} | {row.name} | {input_price} | {output_price} |")
+    return lines
+
+
+def render_ai_prices_markdown(
+    snapshot: AiPricesSnapshot,
+    lang: str = DEFAULT_LANG,
+    tz_name: str = "UTC",
+) -> str:
+    resolved = normalize_lang(lang)
+    rows = display_rows(snapshot)
+    lines = [
+        f"## {t(resolved, 'md.ai_prices')}",
+        "",
+        f"_{t(resolved, 'ai.rank_note')}_",
+        "",
+        f"### {t(resolved, 'md.ai_closed')}",
+        "",
+        *_ai_price_markdown_table([row for row in rows if row.group == "closed"], resolved),
+        "",
+        f"### {t(resolved, 'md.ai_open')}",
+        "",
+        *_ai_price_markdown_table([row for row in rows if row.group == "open"], resolved),
+        "",
+    ]
+    fetched = format_fetched_at(snapshot.fetched_at, tz_name)
+    if fetched is None:
+        lines.append(t(resolved, "md.ai_fetch_failed", url=snapshot.source_url))
+    else:
+        lines.append(t(resolved, "md.ai_fetched", url=snapshot.source_url, stamp=fetched))
+    return "\n".join(lines) + "\n" + _warnings_markdown(snapshot.warnings, resolved)
+
+
 def render_brief_markdown(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
     resolved = normalize_lang(lang)
     stamp = brief.generated_at.strftime("%Y-%m-%d %H:%M %Z")
@@ -389,6 +447,8 @@ def render_brief_markdown(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
             render_markets_markdown(brief.markets, resolved).rstrip(),
             "",
             render_tech_markdown(brief.tech, resolved).rstrip(),
+            "",
+            render_ai_prices_markdown(brief.ai_prices, resolved, brief.timezone).rstrip(),
         ]
     )
     if brief.calendar is not None:
@@ -568,6 +628,38 @@ def render_tech_table(snapshot: TechSnapshot, console: Console) -> None:
     _print_warnings(console, snapshot.warnings)
 
 
+def render_ai_prices_table(
+    snapshot: AiPricesSnapshot,
+    console: Console,
+    tz_name: str = "UTC",
+) -> None:
+    rows = display_rows(snapshot)
+    titles = {"closed": "Closed-source", "open": "Open-source"}
+    for group in ("closed", "open"):
+        table = Table(title=f"AI Token Prices — {titles[group]}")
+        table.add_column("Provider")
+        table.add_column("Model")
+        table.add_column("Input / 1M", justify="right")
+        table.add_column("Output / 1M", justify="right")
+        for row in rows:
+            if row.group != group:
+                continue
+            table.add_row(
+                row.provider,
+                row.name,
+                format_usd_per_million(row.input_usd_per_million) or "Unavailable",
+                format_usd_per_million(row.output_usd_per_million) or "Unavailable",
+            )
+        console.print(table)
+    fetched = format_fetched_at(snapshot.fetched_at, tz_name)
+    if fetched is None:
+        credit = "Source: OpenRouter. Prices unavailable for this build."
+    else:
+        credit = f"Source: OpenRouter. Fetched {fetched}."
+    console.print(credit)
+    _print_warnings(console, snapshot.warnings)
+
+
 def render_calendar_table(snapshot: CalendarSnapshot, console: Console) -> None:
     table = Table(title="Upcoming Macro & Earnings Calendar")
     table.add_column("When")
@@ -612,6 +704,7 @@ def render_brief_table(brief: MorningBrief, console: Console) -> None:
     render_liquidity_table(brief.liquidity, console)
     render_markets_table(brief.markets, console)
     render_tech_table(brief.tech, console)
+    render_ai_prices_table(brief.ai_prices, console, brief.timezone)
     if brief.calendar is not None:
         render_calendar_table(brief.calendar, console)
     _print_warnings(console, brief.warnings)

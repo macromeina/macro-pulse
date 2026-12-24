@@ -6,6 +6,7 @@ All notable changes to macro-pulse are documented here.
 
 ### Added
 
+- AI token prices on the morning brief and dashboard: five closed-source and five open-weight models ranked by the Artificial Analysis Intelligence Index v5.1, priced from the public OpenRouter models catalog at build time. A failed fetch leaves the rest of the brief intact and shows the section as unavailable.
 - A **Today's top 3 / 今日三大要闻** dashboard section with the day's most important global markets events. Each item shows the headline, one short sentence on what happened, the source, the publication time, and a link to the original report. Stories come from public RSS feeds (BBC Business, CNBC, Google News, Investing.com, Federal Reserve, and ECB) with no API key. A failed feed does not stop the Pages build; the section shows a short note if stories cannot be loaded. Headlines and summaries stay in the source language.
 - A Buy me a coffee button in the About MacroMeina section (中文：请我喝杯咖啡). It opens https://buymeacoffee.com/macromeina in a new tab and follows the EN / 中文 toggle. No payment form or third-party script.
 - Watchlist name popover on the dashboard. Hover, keyboard focus, or tap opens a short English / 中文 description plus sector, market cap, revenue, net income, profit margin, and P/E for companies, or the tracked market, fund size, and expense ratio for ETFs. Descriptions live in the repo. Figures come from Yahoo quoteSummary at build time. Missing figures stay unavailable.
@@ -26,9 +27,6 @@ All notable changes to macro-pulse are documented here.
 - The About MacroMeina tip button label is now **Buy me a book** (中文：给我买本书). The destination remains https://buymeacoffee.com/macromeina.
 - The tip button is yellow with white text so it is easier to see in English and 中文. Placement and the Buy Me a Coffee link are unchanged.
 - Preset `all` now includes China Tech Leaders and Country ETFs after the original three groups. Tech & AI, Healthcare Leaders, and Cybersecurity Leaders, and their members, are unchanged. `all` is what `macro-pulse brief` and the GitHub Pages build fetch, so the new groups are baked into the static dashboard and the in-page preset control filters those rows. Each group stays in its own table or panel. Comparison highlights still rank by percent change and relative volume, capped at the same limits, so HKD prices are not compared with USD prices.
-
-### Changed
-
 - The Pages workflow builds the dashboard with one `macro-pulse dashboard` run, so the published files come from a single fetch. The weekday and Saturday schedule is unchanged.
 - The GitHub Pages dashboard now refreshes every day at 9:55 AM America/New_York and at 4:15 PM America/New_York. The schedule uses GitHub's `timezone: "America/New_York"` field so those local times stay put across EST and EDT.
 

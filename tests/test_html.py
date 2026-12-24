@@ -399,7 +399,8 @@ def test_html_has_valid_structure_and_dashboard_sections() -> None:
     assert "https://github.com/macromeina/macro-pulse" in html
     footer = (
         "Curated by MacroMeina · Open-source under MIT · "
-        "Data from FRED, Yahoo Finance, official release calendars, and public news feeds"
+        "Data from FRED, Yahoo Finance, official release calendars, "
+        "public news feeds, and OpenRouter"
     )
     assert footer in html
     assert "Upcoming Macro &amp; Earnings Calendar" in html

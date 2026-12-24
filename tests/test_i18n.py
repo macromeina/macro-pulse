@@ -50,6 +50,11 @@ def test_translate_dashboard_labels() -> None:
     assert t("zh", "section.news") == "今日三大要闻"
     assert "原文" in t("zh", "news.original_language")
     assert t("zh", "watchlist.preset") == "观察名单预设"
+    assert t("en", "section.ai_prices") == "AI Token Prices"
+    assert t("zh", "ai.group.closed") == "闭源"
+    assert t("zh", "ai.group.open") == "开源"
+    assert t("zh", "ai.unavailable") == "暂无"
+    assert t("en", "warning.ai_prices") == "OpenRouter token prices could not be loaded."
     assert t("en", "byline") == "Built by MacroMeina · Developer"
     assert t("zh", "byline") == "开发者：MacroMeina"
     assert t("en", "about.title") == "About MacroMeina"

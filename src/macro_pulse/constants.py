@@ -18,6 +18,9 @@ FRED_CSV_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv"
 FRED_CSV_FALLBACK_URL = "https://alfred.stlouisfed.org/graph/alfredgraph.csv"
 FRED_API_URL = "https://api.stlouisfed.org/fred/series/observations"
 YAHOO_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
+# Public model catalog. No API key. Standard prompt/completion rates live on each base id.
+OPENROUTER_MODELS_URL = "https://openrouter.ai/api/v1/models"
+OPENROUTER_MODELS_PAGE = "https://openrouter.ai/models"
 # quoteSummary is fetched only while the page is built. The chart endpoint does not
 # include market cap, revenue, earnings, or fund size, and it is not called from the browser.
 YAHOO_QUOTE_SUMMARY_URL = "https://query1.finance.yahoo.com/v10/finance/quoteSummary/{symbol}"

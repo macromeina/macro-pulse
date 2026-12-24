@@ -8,6 +8,8 @@ import pytest
 import respx
 from httpx import Response
 
+from macro_pulse.constants import OPENROUTER_MODELS_URL
+
 FRED_CSV = "https://fred.stlouisfed.org/graph/fredgraph.csv"
 ALFRED_CSV = "https://alfred.stlouisfed.org/graph/alfredgraph.csv"
 YAHOO_CHART = "https://query1.finance.yahoo.com/v8/finance/chart/"
@@ -308,6 +310,7 @@ def mock_all_upstreams(
     *,
     fail_series: str | None = None,
     fail_ticker: str | None = None,
+    fail_openrouter: bool = False,
 ) -> None:
     for series_id, body in {**YIELD_CSV, **LIQUIDITY_CSV, **CALENDAR_FRED}.items():
         status = 500 if series_id == fail_series else 200
@@ -338,6 +341,12 @@ def mock_all_upstreams(
         return Response(200, json=payload)
 
     router.get(url__regex=rf"{YAHOO_CHART}.*").mock(side_effect=yahoo_side_effect)
+
+    openrouter_status = 500 if fail_openrouter else 200
+    openrouter_body = {"error": "unavailable"} if fail_openrouter else {"data": []}
+    router.get(OPENROUTER_MODELS_URL).mock(
+        return_value=Response(openrouter_status, json=openrouter_body)
+    )
 
     def quote_summary_side_effect(request):
         from urllib.parse import unquote

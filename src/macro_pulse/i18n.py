@@ -110,6 +110,23 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "section.liquidity": "Fed Net Liquidity & Funding",
         "section.markets": "Cross-Asset Market Snapshot",
         "section.tech": "Sector Watchlists",
+        "section.ai_prices": "AI Token Prices",
+        "ai.group.closed": "Closed-source",
+        "ai.group.open": "Open-source",
+        "ai.rank_note": (
+            "Top models by the Artificial Analysis Intelligence Index v5.1 "
+            "(best published score for each model, 21 Dec 2026). "
+            "Open-source means downloadable weights. "
+            "Figures are USD per 1 million tokens from OpenRouter's standard rates."
+        ),
+        "ai.source_label": "Source",
+        "ai.fetched": "Fetched",
+        "ai.fetch_failed": "Prices unavailable for this build.",
+        "ai.unavailable": "Unavailable",
+        "th.provider": "Provider",
+        "th.model": "Model",
+        "th.input_per_m": "Input / 1M",
+        "th.output_per_m": "Output / 1M",
         "sector.all": "All",
         "sector.tech": "Tech & AI",
         "sector.healthcare": "Healthcare Leaders",
@@ -199,6 +216,7 @@ STRINGS: dict[Lang, dict[str, str]] = {
             "The live {source} calendar was unavailable; bundled schedule dates were used."
         ),
         "warning.unreadable": "{source} data could not be loaded.",
+        "warning.ai_prices": "OpenRouter token prices could not be loaded.",
         "warning.profiles": (
             "Company fundamentals could not be loaded from Yahoo Finance. "
             "Profiles still include the written description; figures are omitted."
@@ -209,7 +227,8 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "chart_aria": "US Treasury yield curve",
         "footer": (
             "Curated by MacroMeina · Open-source under MIT · "
-            "Data from FRED, Yahoo Finance, official release calendars, and public news feeds"
+            "Data from FRED, Yahoo Finance, official release calendars, "
+            "public news feeds, and OpenRouter"
         ),
         "status.Normal": "Normal",
         "status.Flat": "Flat",
@@ -297,6 +316,13 @@ STRINGS: dict[Lang, dict[str, str]] = {
         ),
         "md.markets": "Cross-Asset Markets",
         "md.tech": "Sector Watchlists",
+        "md.ai_prices": "AI Token Prices",
+        "md.ai_closed": "Closed-source",
+        "md.ai_open": "Open-source",
+        "md.ai_fetched": "Source: [OpenRouter]({url}). Fetched {stamp}.",
+        "md.ai_fetch_failed": (
+            "Source: [OpenRouter]({url}). Prices unavailable for this build."
+        ),
         "md.sector.tech": "Tech & AI Watchlist",
         "md.sector.healthcare": "Healthcare Leaders (Top 3)",
         "md.sector.cybersecurity": "Cybersecurity Leaders (Top 3)",
@@ -433,6 +459,22 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "section.liquidity": "美联储净流动性与资金面",
         "section.markets": "跨资产市场快照",
         "section.tech": "板块头部股追踪",
+        "section.ai_prices": "AI Token 价格",
+        "ai.group.closed": "闭源",
+        "ai.group.open": "开源",
+        "ai.rank_note": (
+            "按 Artificial Analysis Intelligence Index v5.1 排列"
+            "（截至 2026-12-21，每个模型取已公布最高分）。"
+            "开源指权重可下载。数字为每百万 token 的美元价格，取自 OpenRouter 标准费率。"
+        ),
+        "ai.source_label": "来源",
+        "ai.fetched": "获取于",
+        "ai.fetch_failed": "本次构建未能获取价格。",
+        "ai.unavailable": "暂无",
+        "th.provider": "厂商",
+        "th.model": "模型",
+        "th.input_per_m": "输入 / 百万",
+        "th.output_per_m": "输出 / 百万",
         "sector.all": "全部",
         "sector.tech": "热门 AI 与科技股",
         "sector.healthcare": "医疗健康头部股",
@@ -511,6 +553,7 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "warning.earnings_csv": "无法读取财报 CSV。",
         "warning.calendar.recovered": "实时 {source} 日历不可用；已使用内置官方日程。",
         "warning.unreadable": "无法加载 {source} 数据。",
+        "warning.ai_prices": "无法加载 OpenRouter 的 token 价格。",
         "warning.profiles": (
             "未能从 Yahoo Finance 加载公司基本面。简介文字仍会显示，相关数字已省略。"
         ),
@@ -520,7 +563,7 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "chart_aria": "美国国债收益率曲线",
         "footer": (
             "MacroMeina 整理 · MIT 开源 · "
-            "数据来自 FRED、Yahoo Finance、官方发布日历与公开新闻源"
+            "数据来自 FRED、Yahoo Finance、官方发布日历、公开新闻源与 OpenRouter"
         ),
         "status.Normal": "正常",
         "status.Flat": "平坦",
@@ -606,6 +649,11 @@ STRINGS: dict[Lang, dict[str, str]] = {
         ),
         "md.markets": "跨资产市场",
         "md.tech": "板块头部股追踪",
+        "md.ai_prices": "AI Token 价格",
+        "md.ai_closed": "闭源",
+        "md.ai_open": "开源",
+        "md.ai_fetched": "来源：[OpenRouter]({url})。获取于 {stamp}。",
+        "md.ai_fetch_failed": "来源：[OpenRouter]({url})。本次构建未能获取价格。",
         "md.sector.tech": "热门 AI 与科技股追踪",
         "md.sector.healthcare": "医疗健康头部股（前三）",
         "md.sector.cybersecurity": "网络安全头部股（前三）",
