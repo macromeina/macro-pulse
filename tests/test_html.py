@@ -223,14 +223,25 @@ def _sample_brief(*, missing: bool = False, hostile: bool = False) -> MorningBri
                 volume=None if missing else 182_400_000,
                 avg_volume_20d=None if missing else 128_450_000,
                 rel_volume=None if missing else 1.42,
+                macd=None if missing else 1.24,
+                macd_signal=None if missing else 0.82,
+                macd_histogram=None if missing else 0.42,
+                macd_state=None if missing else "bull",
+                volume_price=None if missing else "price_up_vol_up",
             ),
             TechRow(
                 symbol="AAPL",
                 label="Apple",
                 sector="tech",
                 price=None if missing else 228.0,
+                change_1d_pct=None if missing else -0.4,
                 volume=None if missing else 55_000_000,
                 rel_volume=None if missing else 0.98,
+                macd=None if missing else -0.5,
+                macd_signal=None if missing else -0.32,
+                macd_histogram=None if missing else -0.18,
+                macd_state=None if missing else "bear",
+                volume_price=None if missing else "price_down_vol_up",
             ),
             TechRow(
                 symbol="LLY",
@@ -588,6 +599,16 @@ def test_html_includes_language_toggle_and_i18n_runtime() -> None:
     assert "医疗健康头部股" in html
     assert "网络安全头部股" in html
     assert "量比" in html
+    assert "量价" in html
+    assert "价涨量增" in html
+    assert 'data-i18n="th.macd"' in html
+    assert 'data-i18n="th.vol_price">Vol/Price</th>' in html
+    assert 'data-i18n="th.volume">Volume</th>' in html
+    assert 'data-i18n="th.rel_vol">Rel Vol</th>' in html
+    assert "+0.420" in html
+    assert 'data-i18n="macd.bull">Bull</span>' in html
+    assert 'data-i18n="vp.price_up_vol_up">Price up, vol up</td>' in html
+    assert 'data-i18n="vp.price_down_vol_up">Price down, vol up</td>' in html
     assert "本周宏观与财报日历" in html
     assert "对比要点" in html
     assert "观察名单预设" in html
@@ -624,6 +645,11 @@ def test_html_lang_zh_bakes_chinese_default_and_keeps_toggle() -> None:
     assert 'data-i18n="sector.country-etfs">国家 ETF</h3>' in html
     assert 'data-i18n="preset.china-tech">中国科技</option>' in html
     assert "HK$349.40 HKD" in html
+    assert 'data-i18n="th.macd">MACD</th>' in html
+    assert 'data-i18n="th.vol_price">量价</th>' in html
+    assert 'data-i18n="macd.bull">多头</span>' in html
+    assert 'data-i18n="vp.price_up_vol_up">价涨量增</td>' in html
+    assert 'data-i18n="vp.price_down_vol_up">价跌量增</td>' in html
     assert "医疗健康头部股" in html
     assert "网络安全头部股" in html
     assert "MacroMeina YouTube 每日直播同款宏观与 AI 科技股看板" in html

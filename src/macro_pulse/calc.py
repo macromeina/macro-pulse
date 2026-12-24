@@ -101,6 +101,20 @@ def format_rel_volume(value: float | None) -> str:
     return f"{value:.2f}x"
 
 
+def format_macd(value: float | None) -> str:
+    """Signed MACD histogram, with fewer decimals as the value gets larger."""
+    if value is None:
+        return "N/A"
+    magnitude = abs(value)
+    if magnitude >= 100:
+        digits = 1
+    elif magnitude >= 1:
+        digits = 2
+    else:
+        digits = 3
+    return f"{value:+,.{digits}f}"
+
+
 def resolve_currency(symbol: str, currency: str | None) -> str:
     if currency:
         return currency.upper()

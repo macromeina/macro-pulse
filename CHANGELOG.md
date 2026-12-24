@@ -8,6 +8,7 @@ All notable changes to macro-pulse are documented here.
 
 - A Buy me a coffee button in the About MacroMeina section (中文：请我喝杯咖啡). It opens https://buymeacoffee.com/macromeina in a new tab and follows the EN / 中文 toggle. No payment form or third-party script.
 - Watchlist name popover on the dashboard. Hover, keyboard focus, or tap opens a short English / 中文 description plus sector, market cap, revenue, net income, profit margin, and P/E for companies, or the tracked market, fund size, and expense ratio for ETFs. Descriptions live in the repo. Figures come from Yahoo quoteSummary at build time. Missing figures stay unavailable.
+- Sector watchlists show a MACD (12/26/9) histogram and a volume-price reading next to the existing share volume and 20-day relative volume. Relative volume remains the volume multiple (量比 / 量倍) and is not repeated under another column.
 - Post-deploy smoke check of the live Pages index, `brief.json`, `brief.md`, and `calendar.json`, with retries for transient network errors and propagation delay.
 - Execution-level tests for the dashboard EN / 中文 toggle, watchlist presets, and custom tickers loaded through `https://proxy.cors.dev/`.
 - GitHub issue templates, a pull request template, `CODE_OF_CONDUCT.md`, and `SECURITY.md`.

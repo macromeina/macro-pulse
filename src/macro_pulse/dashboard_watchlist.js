@@ -54,6 +54,22 @@
         ytd: "YTD",
         volume: "Volume",
         relvol: "Rel Vol",
+        macd: "MACD",
+        volPrice: "Vol/Price",
+        macd_cross_up: "Cross up",
+        macd_cross_down: "Cross down",
+        macd_bull: "Bull",
+        macd_bear: "Bear",
+        macd_flat: "Flat",
+        price_up_vol_up: "Price up, vol up",
+        price_up_vol_down: "Price up, vol down",
+        price_up_vol_flat: "Price up, vol flat",
+        price_down_vol_up: "Price down, vol up",
+        price_down_vol_down: "Price down, vol down",
+        price_down_vol_flat: "Price down, vol flat",
+        price_flat_vol_up: "Price flat, vol up",
+        price_flat_vol_down: "Price flat, vol down",
+        price_flat_vol_flat: "Price flat, vol flat",
         gainer: "1-day gainer: {label} ({symbol}) {change}",
         loser: "1-day loser: {label} ({symbol}) {change}",
         rel: "Unusual relative volume: {label} ({symbol}) {rel}",
@@ -103,6 +119,22 @@
         ytd: "年初至今",
         volume: "成交量",
         relvol: "量比",
+        macd: "MACD",
+        volPrice: "量价",
+        macd_cross_up: "金叉",
+        macd_cross_down: "死叉",
+        macd_bull: "多头",
+        macd_bear: "空头",
+        macd_flat: "持平",
+        price_up_vol_up: "价涨量增",
+        price_up_vol_down: "价涨量缩",
+        price_up_vol_flat: "价涨量平",
+        price_down_vol_up: "价跌量增",
+        price_down_vol_down: "价跌量缩",
+        price_down_vol_flat: "价跌量平",
+        price_flat_vol_up: "价平量增",
+        price_flat_vol_down: "价平量缩",
+        price_flat_vol_flat: "价平量平",
         gainer: "1日涨幅居前：{label}（{symbol}）{change}",
         loser: "1日跌幅居前：{label}（{symbol}）{change}",
         rel: "量比异常：{label}（{symbol}）{rel}",
@@ -323,6 +355,130 @@
     if (latest == null || prior == null || prior === 0) return null;
     return Math.round((latest / prior - 1) * 100 * 10000) / 10000;
   }
+  var MACD_FAST = 12;
+  var MACD_SLOW = 26;
+  var MACD_SIGNAL = 9;
+  var PRICE_FLAT_PCT = 0.005;
+  function ema(values, period) {
+    var out = [];
+    var index;
+    for (index = 0; index < values.length; index++) out.push(null);
+    if (period < 1 || values.length < period) return out;
+    var smoothing = 2 / (period + 1);
+    var previous = 0;
+    for (index = 0; index < period; index++) previous += values[index];
+    previous = previous / period;
+    out[period - 1] = previous;
+    for (index = period; index < values.length; index++) {
+      previous = values[index] * smoothing + previous * (1 - smoothing);
+      out[index] = previous;
+    }
+    return out;
+  }
+  function macdState(histogram, previous) {
+    if (Math.abs(histogram) < 1e-12) return "flat";
+    if (previous != null && previous <= 0 && histogram > 0) return "cross_up";
+    if (previous != null && previous >= 0 && histogram < 0) return "cross_down";
+    return histogram > 0 ? "bull" : "bear";
+  }
+  function round6(value) {
+    return Math.round(value * 1e6) / 1e6;
+  }
+  function computeMacd(closes) {
+    var empty = { macd: null, signal: null, histogram: null, state: null };
+    if (!closes || closes.length < MACD_SLOW) return empty;
+    var fastEma = ema(closes, MACD_FAST);
+    var slowEma = ema(closes, MACD_SLOW);
+    var macdLine = [];
+    for (var index = 0; index < closes.length; index++) {
+      if (fastEma[index] == null || slowEma[index] == null) continue;
+      macdLine.push(fastEma[index] - slowEma[index]);
+    }
+    if (macdLine.length < MACD_SIGNAL) return empty;
+    var signalLine = ema(macdLine, MACD_SIGNAL);
+    var last = macdLine.length - 1;
+    if (signalLine[last] == null) return empty;
+    var histogram = macdLine[last] - signalLine[last];
+    var previous = null;
+    if (last > 0 && signalLine[last - 1] != null) {
+      previous = macdLine[last - 1] - signalLine[last - 1];
+    }
+    return {
+      macd: round6(macdLine[last]),
+      signal: round6(signalLine[last]),
+      histogram: round6(histogram),
+      state: macdState(histogram, previous)
+    };
+  }
+  function priceDirection(change) {
+    if (change == null || isNaN(change)) return null;
+    if (Math.abs(change) < PRICE_FLAT_PCT) return "flat";
+    return change > 0 ? "up" : "down";
+  }
+  function volumeDirection(latest, prior) {
+    if (latest == null || prior == null || isNaN(latest) || isNaN(prior)) return null;
+    if (latest > prior) return "up";
+    if (latest < prior) return "down";
+    return "flat";
+  }
+  function volumePriceState(change, latest, prior) {
+    var price = priceDirection(change);
+    var volume = volumeDirection(latest, prior);
+    if (!price || !volume) return null;
+    return "price_" + price + "_vol_" + volume;
+  }
+  function lastBarIsCurrent(bars, meta) {
+    if (!bars.length) return false;
+    if (meta.regularMarketTime == null) return true;
+    var marketDay = new Date(Number(meta.regularMarketTime) * 1000).toISOString().slice(0, 10);
+    return bars[bars.length - 1].date === marketDay;
+  }
+  function indicatorCloses(bars, meta) {
+    var closes = bars.map(function (bar) { return bar.close; });
+    var price = meta.regularMarketPrice != null ? Number(meta.regularMarketPrice) : null;
+    if (price == null) return closes;
+    if (!closes.length) return [price];
+    if (lastBarIsCurrent(bars, meta)) {
+      closes[closes.length - 1] = price;
+      return closes;
+    }
+    closes.push(price);
+    return closes;
+  }
+  function priorSessionVolume(bars, meta) {
+    if (!bars.length) return null;
+    var earlier = lastBarIsCurrent(bars, meta) ? bars.slice(0, -1) : bars;
+    for (var index = earlier.length - 1; index >= 0; index--) {
+      if (earlier[index].volume != null) return earlier[index].volume;
+    }
+    return null;
+  }
+  function formatMacd(value) {
+    if (value == null || isNaN(value)) return "N/A";
+    var magnitude = Math.abs(value);
+    var digits = magnitude >= 100 ? 1 : (magnitude >= 1 ? 2 : 3);
+    var sign = value < 0 ? "-" : "+";
+    var parts = Math.abs(value).toFixed(digits).split(".");
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return sign + parts.join(".");
+  }
+  function formatMacdCell(row, copy) {
+    if (row.macd_histogram == null || !row.macd_state) return '<td class="num">N/A</td>';
+    var tone = "flat";
+    if (row.macd_state === "bull" || row.macd_state === "cross_up") tone = "up";
+    else if (row.macd_state === "bear" || row.macd_state === "cross_down") tone = "down";
+    var label = copy["macd_" + row.macd_state] || row.macd_state;
+    return '<td class="num ' + tone + ' ind">' + formatMacd(row.macd_histogram) +
+      '<span class="ind-tag">' + escapeHtml(label) + "</span></td>";
+  }
+  function formatVolumePriceCell(row, copy) {
+    if (!row.volume_price) return '<td class="num">N/A</td>';
+    var tone = "flat";
+    if (row.volume_price === "price_up_vol_up") tone = "up";
+    else if (row.volume_price === "price_down_vol_up") tone = "down";
+    var label = copy[row.volume_price] || row.volume_price;
+    return '<td class="num ' + tone + ' vp">' + escapeHtml(label) + "</td>";
+  }
   function closeOnOrBefore(bars, asOf) {
     var chosen = null;
     for (var i = 0; i < bars.length; i++) {
@@ -386,18 +542,25 @@
       if (latestVol != null && avg) rel = Math.round((latestVol / avg) * 10000) / 10000;
     }
     var currency = listingCurrency(meta.currency, symbol);
+    var change1d = pctChange(price, prior1d);
+    var reading = computeMacd(indicatorCloses(bars, meta));
     return {
       symbol: symbol,
       label: meta.shortName || meta.longName || symbol,
       sector: "custom",
       price: price,
       currency: currency,
-      change_1d_pct: pctChange(price, prior1d),
+      change_1d_pct: change1d,
       change_5d_pct: pctChange(price, prior5d),
       change_1m_pct: pctChange(price, prior1m),
       change_ytd_pct: pctChange(price, priorYtd),
       volume: latestVol,
       rel_volume: rel,
+      macd: reading.macd,
+      macd_signal: reading.signal,
+      macd_histogram: reading.histogram,
+      macd_state: reading.state,
+      volume_price: volumePriceState(change1d, latestVol, priorSessionVolume(bars, meta)),
       quote_as_of: marketTime ? marketTime.toISOString() : null
     };
   }
@@ -439,6 +602,8 @@
         '<td class="num ' + deltaClass(row.change_ytd_pct) + '">' + formatSigned(row.change_ytd_pct, 2, "%") + "</td>" +
         '<td class="num">' + formatVolume(row.volume) + "</td>" +
         '<td class="' + relClass + '">' + (row.rel_volume == null ? "N/A" : row.rel_volume.toFixed(2) + "x") + "</td>" +
+        formatMacdCell(row, copy) +
+        formatVolumePriceCell(row, copy) +
         "</tr>";
     }).join("");
     host.innerHTML = '<div class="table-wrap"><table><thead><tr>' +
@@ -446,6 +611,7 @@
       escapeHtml(copy.last) + "</th><th>" + escapeHtml(copy.d1) + "</th><th>" + escapeHtml(copy.d5) +
       "</th><th>" + escapeHtml(copy.m1) + "</th><th>" + escapeHtml(copy.ytd) + "</th><th>" +
       escapeHtml(copy.volume) + "</th><th>" + escapeHtml(copy.relvol) +
+      "</th><th>" + escapeHtml(copy.macd) + "</th><th>" + escapeHtml(copy.volPrice) +
       "</th></tr></thead><tbody>" + rows + "</tbody></table></div>";
     refreshCompanyPopover();
   }
@@ -536,6 +702,11 @@
       change_ytd_pct: null,
       volume: null,
       rel_volume: null,
+      macd: null,
+      macd_signal: null,
+      macd_histogram: null,
+      macd_state: null,
+      volume_price: null,
       quote_as_of: null
     };
   }
@@ -943,4 +1114,11 @@
     }, true);
   }
   initCompanyPopover();
+  if (typeof process !== "undefined" && process.versions && process.versions.node) {
+    globalThis.__macroPulseIndicators = {
+      computeMacd: computeMacd,
+      volumePriceState: volumePriceState,
+      formatMacd: formatMacd
+    };
+  }
 })();

@@ -461,6 +461,17 @@ const source = fs
 
 vm.runInThisContext(source, { filename: jsPath });
 
+const closes = [];
+for (let index = 0; index < 40; index += 1) closes.push(100 + index * 0.8);
+const reading = global.__macroPulseIndicators.computeMacd(closes);
+assert(reading.histogram != null, "macd histogram missing");
+assert(reading.state === "bull" || reading.state === "bear" || reading.state === "flat" ||
+  reading.state === "cross_up" || reading.state === "cross_down", reading.state);
+assert(global.__macroPulseIndicators.volumePriceState(1.2, 200, 100) === "price_up_vol_up");
+assert(global.__macroPulseIndicators.volumePriceState(0, 200, 100) === "price_flat_vol_up");
+assert(global.__macroPulseIndicators.formatMacd(0.42) === "+0.420");
+console.log(`macd-histogram ${reading.histogram}`);
+
 async function main() {
   assert(input.value === "AMD, SMCI", `input was ${input.value}`);
   assert(clearBtn.disabled === false, "clear should enable once custom tickers exist");
@@ -516,6 +527,9 @@ async function main() {
   zhUrl.searchParams.set("lang", "zh");
   href = zhUrl.toString();
   zhBtn.dispatch("click");
+  assert(customTable.textContent.includes("价涨量增"), customTable.textContent);
+  assert(customTable.textContent.includes("量价"), customTable.textContent);
+  assert(customTable.textContent.includes("N/A"), customTable.textContent);
   assert(removeButtons()[0].textContent === "移除", removeButtons()[0].textContent);
   assert(
     removeButtons()[0].getAttribute("aria-label") === "移除 INTC",
@@ -532,6 +546,8 @@ async function main() {
   enUrl.searchParams.set("lang", "en");
   href = enUrl.toString();
   enBtn.dispatch("click");
+  assert(customTable.textContent.includes("Price up, vol up"), customTable.textContent);
+  assert(customTable.textContent.includes("Vol/Price"), customTable.textContent);
   assert(removeButtons()[0].textContent === "Remove", removeButtons()[0].textContent);
   assert(clearBtn.textContent === "Clear all", clearBtn.textContent);
 

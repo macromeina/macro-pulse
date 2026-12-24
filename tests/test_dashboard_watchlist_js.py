@@ -26,3 +26,12 @@ def test_custom_ticker_remove_and_clear_update_storage_url_and_highlights() -> N
     )
     assert result.returncode == 0, result.stdout + result.stderr
     assert "ok" in result.stdout
+    histogram = next(
+        line.removeprefix("macd-histogram ")
+        for line in result.stdout.splitlines()
+        if line.startswith("macd-histogram ")
+    )
+    from macro_pulse.indicators import compute_macd
+
+    closes = [100 + index * 0.8 for index in range(40)]
+    assert compute_macd(closes).histogram == float(histogram)
