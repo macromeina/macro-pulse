@@ -25,6 +25,18 @@ MARKET_KEYS: dict[str, str] = {
     "S&P 500": "market.SPX",
     "Nasdaq 100": "market.NDX",
     "VIX": "market.VIX",
+    "EUR/USD": "fx.EURUSD",
+    "USD/JPY": "fx.USDJPY",
+    "GBP/USD": "fx.GBPUSD",
+    "USD/CNH": "fx.USDCNH",
+    "AUD/USD": "fx.AUDUSD",
+    "USD/CAD": "fx.USDCAD",
+}
+RISK_KEYS: dict[str, str] = {
+    "Calm": "risk.Calm",
+    "Watch": "risk.Watch",
+    "Elevated": "risk.Elevated",
+    "Stress": "risk.Stress",
 }
 STATUS_KEYS: dict[str, str] = {
     "Normal": "status.Normal",
@@ -109,6 +121,8 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "section.yields": "US Treasury Yield Curve",
         "section.liquidity": "Fed Net Liquidity & Funding",
         "section.markets": "Cross-Asset Market Snapshot",
+        "section.fx": "Major FX Pairs",
+        "section.risk": "Market Risk Thermometer",
         "section.tech": "Sector Watchlists",
         "section.ai_prices": "AI Token Prices",
         "ai.group.closed": "Closed-source",
@@ -191,6 +205,7 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "th.5d": "5D",
         "th.1m": "1M",
         "th.ytd": "YTD",
+        "th.trend": "Trend",
         "window.1w": "1w",
         "window.4w": "4w",
         "change": "change",
@@ -224,7 +239,37 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "profile.close": "Close",
         "chart_unavailable": "Yield curve chart unavailable until at least two tenors print.",
         "chart_unavailable_aria": "Yield curve unavailable",
-        "chart_aria": "US Treasury yield curve",
+        "chart_aria": "US Treasury yield curve with 1-week and 1-month comparison",
+        "chart.latest": "Latest",
+        "chart.1w": "1 week ago",
+        "chart.1m": "1 month ago",
+        "chart.legend": "Yield curve legend",
+        "sparkline_aria": "{label} recent trend",
+        "risk.note": (
+            "Score 0–100 from VIX, the 10Y–2Y curve, S&P 500 5-day return, "
+            "DXY 5-day return, and the 1-week Fed net liquidity change. "
+            "Missing inputs are omitted."
+        ),
+        "risk.unavailable": "Risk thermometer unavailable until at least two inputs print.",
+        "risk.Calm": "Calm",
+        "risk.Watch": "Watch",
+        "risk.Elevated": "Elevated",
+        "risk.Stress": "Stress",
+        "risk.vix": "VIX",
+        "risk.curve": "10Y–2Y curve",
+        "risk.equity": "S&P 500 5D",
+        "risk.dollar": "DXY 5D",
+        "risk.liquidity": "Liquidity 1w",
+        "risk.aria": "Market risk thermometer",
+        "fx.note": "Major pairs from the public Yahoo Finance chart endpoint.",
+        "fx.EURUSD": "EUR/USD",
+        "fx.USDJPY": "USD/JPY",
+        "fx.GBPUSD": "GBP/USD",
+        "fx.USDCNH": "USD/CNH",
+        "fx.AUDUSD": "AUD/USD",
+        "fx.USDCAD": "USD/CAD",
+        "md.fx": "Major FX Pairs",
+        "md.risk": "Market Risk Thermometer",
         "footer": (
             "Curated by MacroMeina · Open-source under MIT · "
             "Data from FRED, Yahoo Finance, official release calendars, "
@@ -458,6 +503,8 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "section.yields": "美国国债收益率曲线",
         "section.liquidity": "美联储净流动性与资金面",
         "section.markets": "跨资产市场快照",
+        "section.fx": "主要汇率",
+        "section.risk": "市场风险温度计",
         "section.tech": "板块头部股追踪",
         "section.ai_prices": "AI Token 价格",
         "ai.group.closed": "闭源",
@@ -536,6 +583,7 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "th.5d": "5日",
         "th.1m": "1月",
         "th.ytd": "年初至今",
+        "th.trend": "走势",
         "window.1w": "1周",
         "window.4w": "4周",
         "change": "变动",
@@ -560,7 +608,36 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "profile.close": "关闭",
         "chart_unavailable": "至少两个期限有数据后才能绘制收益率曲线。",
         "chart_unavailable_aria": "收益率曲线暂不可用",
-        "chart_aria": "美国国债收益率曲线",
+        "chart_aria": "美国国债收益率曲线，含一周前与一月前对比",
+        "chart.latest": "最新",
+        "chart.1w": "一周前",
+        "chart.1m": "一月前",
+        "chart.legend": "收益率曲线图例",
+        "sparkline_aria": "{label} 近期走势",
+        "risk.note": (
+            "0–100 分，综合 VIX、10年–2年曲线、标普 500 五日涨跌、"
+            "美元指数五日涨跌，以及美联储净流动性一周变动。缺数则省略该项。"
+        ),
+        "risk.unavailable": "至少两项输入有数据后才能显示风险温度计。",
+        "risk.Calm": "平静",
+        "risk.Watch": "关注",
+        "risk.Elevated": "升温",
+        "risk.Stress": "高压",
+        "risk.vix": "VIX",
+        "risk.curve": "10年–2年曲线",
+        "risk.equity": "标普 500 五日",
+        "risk.dollar": "美元指数五日",
+        "risk.liquidity": "流动性一周",
+        "risk.aria": "市场风险温度计",
+        "fx.note": "主要货币对来自 Yahoo Finance 公开图表接口。",
+        "fx.EURUSD": "欧元/美元",
+        "fx.USDJPY": "美元/日元",
+        "fx.GBPUSD": "英镑/美元",
+        "fx.USDCNH": "美元/离岸人民币",
+        "fx.AUDUSD": "澳元/美元",
+        "fx.USDCAD": "美元/加元",
+        "md.fx": "主要汇率",
+        "md.risk": "市场风险温度计",
         "footer": (
             "MacroMeina 整理 · MIT 开源 · "
             "数据来自 FRED、Yahoo Finance、官方发布日历、公开新闻源与 OpenRouter"
@@ -824,6 +901,19 @@ def translate_status(lang: Lang, status: str | None) -> str:
         return "N/A"
     key = STATUS_KEYS.get(status)
     return t(lang, key) if key else status
+
+
+def translate_risk_level(lang: Lang, level: str | None) -> str:
+    if not level:
+        return "N/A"
+    key = RISK_KEYS.get(level)
+    return t(lang, key) if key else level
+
+
+def risk_level_i18n_key(level: str | None) -> str | None:
+    if not level:
+        return None
+    return RISK_KEYS.get(level)
 
 
 def translate_component(lang: Lang, series_id: str, fallback: str) -> str:

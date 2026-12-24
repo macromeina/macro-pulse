@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from macro_pulse.constants import OPENROUTER_MODELS_PAGE
 
 CurveStatus = Literal["Normal", "Flat", "Inverted"]
+RiskLevel = Literal["Calm", "Watch", "Elevated", "Stress"]
 OutputFormat = Literal["table", "markdown", "json", "html"]
 
 
@@ -26,6 +27,10 @@ class YieldRow(BaseModel):
     observation_date: date | None = None
     change_1d_bps: float | None = None
     change_5d_bps: float | None = None
+    value_1w: float | None = None
+    value_1m: float | None = None
+    date_1w: date | None = None
+    date_1m: date | None = None
     unit: str = "percent"
 
 
@@ -69,6 +74,7 @@ class LiquiditySnapshot(BaseModel):
     prior_net_liquidity_billions: float | None = None
     prior_change_billions: float | None = None
     prior_change_percent: float | None = None
+    history_billions: list[float] = Field(default_factory=list)
     warnings: list[WarningItem] = Field(default_factory=list)
 
 
@@ -82,11 +88,34 @@ class MarketRow(BaseModel):
     change_5d_pct: float | None = None
     change_1m_pct: float | None = None
     change_ytd_pct: float | None = None
+    sparkline: list[float] = Field(default_factory=list)
 
 
 class MarketsSnapshot(BaseModel):
     rows: list[MarketRow] = Field(default_factory=list)
     warnings: list[WarningItem] = Field(default_factory=list)
+
+
+class FxSnapshot(BaseModel):
+    rows: list[MarketRow] = Field(default_factory=list)
+    warnings: list[WarningItem] = Field(default_factory=list)
+
+
+class RiskComponent(BaseModel):
+    key: str
+    score: float | None = None
+    weight: float = 0.0
+    detail: str | None = None
+
+
+class RiskSnapshot(BaseModel):
+    score: float | None = None
+    level: RiskLevel | None = None
+    components: list[RiskComponent] = Field(default_factory=list)
+    note: str = (
+        "Score 0-100 from VIX, the 10Y-2Y curve, S&P 500 5-day return, "
+        "DXY 5-day return, and the 1-week Fed net liquidity change."
+    )
 
 
 class CompanyProfile(BaseModel):
@@ -251,6 +280,8 @@ class MorningBrief(BaseModel):
     yields: YieldCurveSnapshot
     liquidity: LiquiditySnapshot
     markets: MarketsSnapshot
+    fx: FxSnapshot = Field(default_factory=FxSnapshot)
+    risk: RiskSnapshot = Field(default_factory=RiskSnapshot)
     tech: TechSnapshot = Field(default_factory=TechSnapshot)
     calendar: CalendarSnapshot | None = None
     highlights: HighlightsSnapshot = Field(default_factory=HighlightsSnapshot)
@@ -265,6 +296,7 @@ class MorningBrief(BaseModel):
             *self.yields.warnings,
             *self.liquidity.warnings,
             *self.markets.warnings,
+            *self.fx.warnings,
             *self.tech.warnings,
             *self.ai_prices.warnings,
             *calendar_warnings,

@@ -48,11 +48,13 @@ from macro_pulse.i18n import (
     html_lang_attr,
     market_i18n_key,
     normalize_lang,
+    risk_level_i18n_key,
     status_i18n_key,
     t,
     tech_i18n_key,
     translate_component,
     translate_market,
+    translate_risk_level,
     translate_status,
     translate_tech,
 )
@@ -63,6 +65,7 @@ from macro_pulse.models import (
     LiquidityDelta,
     MarketRow,
     MorningBrief,
+    RiskSnapshot,
     WarningItem,
     YieldRow,
 )
@@ -373,18 +376,41 @@ def _warnings_html(warnings: list[WarningItem], lang: Lang) -> str:
     )
 
 
-def render_yield_curve_svg(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
-    """Plot 3M/2Y/10Y/30Y. Missing points are skipped so SVG math stays valid."""
-    resolved = normalize_lang(lang)
+def _curve_slots(brief: MorningBrief, attr: str) -> list[tuple[str, str, float | None]]:
     by_id = {row.series_id: row for row in brief.yields.rows}
     slots: list[tuple[str, str, float | None]] = []
     for series_id in CURVE_TENORS:
         row = by_id.get(series_id)
         label = row.label if row is not None else series_id
-        value = row.value if row is not None else None
+        value = getattr(row, attr) if row is not None else None
         slots.append((series_id, label, value))
+    return slots
 
-    plotted = [(label, value) for _, label, value in slots if value is not None]
+
+def _curve_polyline(
+    slots: list[tuple[str, str, float | None]],
+    x_at,
+    y_at,
+    css_class: str,
+) -> str:
+    points: list[str] = []
+    for index, (_series_id, _label, value) in enumerate(slots):
+        if value is None:
+            continue
+        points.append(f"{x_at(index):.1f},{y_at(value):.1f}")
+    if len(points) < 2:
+        return ""
+    return f'<polyline class="{css_class}" fill="none" points="{" ".join(points)}" />'
+
+
+def render_yield_curve_svg(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
+    """Plot 3M/2Y/10Y/30Y with optional 1-week and 1-month comparison curves."""
+    resolved = normalize_lang(lang)
+    latest_slots = _curve_slots(brief, "value")
+    week_slots = _curve_slots(brief, "value_1w")
+    month_slots = _curve_slots(brief, "value_1m")
+
+    plotted = [value for _, _, value in latest_slots if value is not None]
     if len(plotted) < 2:
         return (
             f'<div class="chart-empty" role="img"{_i18n_aria("chart_unavailable_aria")} '
@@ -393,30 +419,36 @@ def render_yield_curve_svg(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str
             "</div>"
         )
 
-    width, height = 640.0, 280.0
-    left, right, top, bottom = 52.0, 24.0, 28.0, 44.0
+    history_values = [
+        value
+        for slots in (week_slots, month_slots)
+        for _, _, value in slots
+        if value is not None
+    ]
+    width, height = 640.0, 292.0
+    left, right, top, bottom = 58.0, 22.0, 22.0, 42.0
     plot_w = width - left - right
     plot_h = height - top - bottom
-    values = [value for _, value in plotted]
+    values = [*plotted, *history_values]
     ymin = min(values)
     ymax = max(values)
-    pad = max((ymax - ymin) * 0.18, 0.08)
+    pad = max((ymax - ymin) * 0.22, 0.10)
     ymin -= pad
     ymax += pad
     span = ymax - ymin if ymax > ymin else 1.0
 
     def x_at(index: int) -> float:
-        if len(slots) == 1:
+        if len(latest_slots) == 1:
             return left + plot_w / 2.0
-        return left + (plot_w * index / (len(slots) - 1))
+        return left + (plot_w * index / (len(latest_slots) - 1))
 
     def y_at(value: float) -> float:
         return top + plot_h * (1.0 - ((value - ymin) / span))
 
     grid_lines = []
-    for step in range(5):
-        gy = top + plot_h * step / 4.0
-        tick = ymax - span * step / 4.0
+    for step in range(4):
+        gy = top + plot_h * step / 3.0
+        tick = ymax - span * step / 3.0
         grid_lines.append(
             f'<line class="grid" x1="{left:.1f}" y1="{gy:.1f}" '
             f'x2="{width - right:.1f}" y2="{gy:.1f}" />'
@@ -424,13 +456,12 @@ def render_yield_curve_svg(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str
             f"{tick:.2f}%</text>"
         )
 
-    points: list[str] = []
     markers: list[str] = []
     labels: list[str] = []
-    for index, (_series_id, label, value) in enumerate(slots):
+    for index, (_series_id, label, value) in enumerate(latest_slots):
         x = x_at(index)
         labels.append(
-            f'<text class="tenor" x="{x:.1f}" y="{height - 16:.1f}" text-anchor="middle">'
+            f'<text class="tenor" x="{x:.1f}" y="{height - 14:.1f}" text-anchor="middle">'
             f"{_e(label)}</text>"
         )
         if value is None:
@@ -440,30 +471,95 @@ def render_yield_curve_svg(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str
             )
             continue
         y = y_at(value)
-        points.append(f"{x:.1f},{y:.1f}")
-        markers.append(
-            f'<circle class="pt" cx="{x:.1f}" cy="{y:.1f}" r="5" />'
-            f'<text class="pt-label" x="{x:.1f}" y="{y - 12:.1f}" text-anchor="middle">'
-            f"{value:.2f}%</text>"
+        markers.append(f'<circle class="pt" cx="{x:.1f}" cy="{y:.1f}" r="4.5" />')
+
+    month_line = _curve_polyline(month_slots, x_at, y_at, "curve-1m")
+    week_line = _curve_polyline(week_slots, x_at, y_at, "curve-1w")
+    latest_line = _curve_polyline(latest_slots, x_at, y_at, "curve")
+    has_week = bool(week_line)
+    has_month = bool(month_line)
+    legend_items = [
+        '<span class="legend-item legend-latest">'
+        f'<span{_i18n_attr("chart.latest")}>{_e(t(resolved, "chart.latest"))}</span>'
+        "</span>"
+    ]
+    if has_week:
+        legend_items.append(
+            '<span class="legend-item legend-1w">'
+            f'<span{_i18n_attr("chart.1w")}>{_e(t(resolved, "chart.1w"))}</span>'
+            "</span>"
         )
+    if has_month:
+        legend_items.append(
+            '<span class="legend-item legend-1m">'
+            f'<span{_i18n_attr("chart.1m")}>{_e(t(resolved, "chart.1m"))}</span>'
+            "</span>"
+        )
+    legend = (
+        f'<div class="chart-legend"{_i18n_aria("chart.legend")} '
+        f'aria-label="{_e(t(resolved, "chart.legend"))}">{"".join(legend_items)}</div>'
+    )
 
-    polyline = ""
-    if len(points) >= 2:
-        polyline = f'<polyline class="curve" fill="none" points="{" ".join(points)}" />'
-
-    return (
+    svg = (
         f'<svg class="yield-chart" viewBox="0 0 {width:.0f} {height:.0f}" '
         f'role="img"{_i18n_aria("chart_aria")} aria-label="{_e(t(resolved, "chart_aria"))}">'
-        f"{''.join(grid_lines)}{polyline}{''.join(markers)}{''.join(labels)}"
+        f"{''.join(grid_lines)}{month_line}{week_line}{latest_line}"
+        f"{''.join(markers)}{''.join(labels)}"
+        "</svg>"
+    )
+    return f"{svg}{legend}"
+
+
+def render_sparkline(
+    values: list[float] | None,
+    *,
+    label: str,
+    lang: Lang,
+    css_class: str = "sparkline",
+) -> str:
+    """Compact inline SVG sparkline. Omit the graphic when the series is too short."""
+    series = [float(value) for value in (values or []) if value is not None]
+    if len(series) < 2:
+        return ""
+    width, height = 92.0, 28.0
+    pad_x, pad_y = 2.0, 3.0
+    ymin = min(series)
+    ymax = max(series)
+    span = ymax - ymin if ymax > ymin else 1.0
+    plot_w = width - pad_x * 2
+    plot_h = height - pad_y * 2
+    points: list[str] = []
+    last_x = pad_x
+    last_y = pad_y + plot_h / 2.0
+    for index, value in enumerate(series):
+        x = pad_x + (plot_w * index / (len(series) - 1))
+        y = pad_y + plot_h * (1.0 - ((value - ymin) / span))
+        points.append(f"{x:.1f},{y:.1f}")
+        last_x, last_y = x, y
+    tone = "up" if series[-1] >= series[0] else "down"
+    aria = t(lang, "sparkline_aria", label=label)
+    return (
+        f'<svg class="{css_class} {tone}" viewBox="0 0 {width:.0f} {height:.0f}" '
+        f'role="img" aria-label="{_e(aria)}">'
+        f'<polyline fill="none" points="{" ".join(points)}" />'
+        f'<circle cx="{last_x:.1f}" cy="{last_y:.1f}" r="2.1" />'
         "</svg>"
     )
 
 
-def _kpi_card(title: str, value: str, detail_html: str, i18n_key: str | None = None) -> str:
+def _kpi_card(
+    title: str,
+    value: str,
+    detail_html: str,
+    i18n_key: str | None = None,
+    spark_html: str = "",
+) -> str:
+    spark = f'<div class="kpi-spark">{spark_html}</div>' if spark_html else ""
     return (
         '<article class="kpi">'
         f'<p class="kpi-label"{_i18n_attr(i18n_key)}>{_e(title)}</p>'
         f'<p class="kpi-value">{_e(value)}</p>'
+        f"{spark}"
         f'<div class="kpi-detail">{detail_html}</div>'
         "</article>"
     )
@@ -531,6 +627,11 @@ def _kpi_strip(brief: MorningBrief, lang: Lang) -> str:
             _trillions(brief.liquidity.net_liquidity_trillions),
             liq_detail,
             "kpi.liquidity",
+            render_sparkline(
+                brief.liquidity.history_billions,
+                label=t(lang, "kpi.liquidity"),
+                lang=lang,
+            ),
         ),
         _kpi_card(
             t(lang, "kpi.ten_year"),
@@ -544,8 +645,28 @@ def _kpi_strip(brief: MorningBrief, lang: Lang) -> str:
             spread_detail,
             "kpi.spread",
         ),
-        _kpi_card(t(lang, "kpi.dxy"), _hero_price(dxy), dxy_detail, "kpi.dxy"),
-        _kpi_card(fifth_title, _hero_price(fifth), fifth_detail, fifth_key),
+        _kpi_card(
+            t(lang, "kpi.dxy"),
+            _hero_price(dxy),
+            dxy_detail,
+            "kpi.dxy",
+            render_sparkline(
+                dxy.sparkline if dxy else None,
+                label=t(lang, "kpi.dxy"),
+                lang=lang,
+            ),
+        ),
+        _kpi_card(
+            fifth_title,
+            _hero_price(fifth),
+            fifth_detail,
+            fifth_key,
+            render_sparkline(
+                fifth.sparkline if fifth else None,
+                label=fifth_title,
+                lang=lang,
+            ),
+        ),
     ]
     return (
         f'<section class="kpi-grid"{_i18n_aria("kpi_region")} '
@@ -632,6 +753,13 @@ def _liquidity_section(brief: MorningBrief, lang: Lang) -> str:
         f"<code>{_e(snap.formula)}</code>"
         f'<p class="hero-inline">{_e(_trillions(snap.net_liquidity_trillions))} '
         f"<span>({_e(format_number(snap.net_liquidity_billions, 1, ' B USD'))})</span></p>"
+        + render_sparkline(
+            snap.history_billions,
+            label=t(lang, "kpi.liquidity"),
+            lang=lang,
+            css_class="sparkline sparkline-wide",
+        )
+        +
         f'<p class="note"{_i18n_attr("alignment_note")}>{_e(alignment)}</p>'
         "</div>"
         f'<div class="delta-grid">{"".join(delta_cards)}</div>'
@@ -649,15 +777,44 @@ def _liquidity_section(brief: MorningBrief, lang: Lang) -> str:
     )
 
 
+def _asset_cell(label_html: str, spark_html: str) -> str:
+    spark = f'<div class="asset-spark">{spark_html}</div>' if spark_html else ""
+    return f"<td>{label_html}{spark}</td>"
+
+
+def _fx_price(row: MarketRow) -> str:
+    if row.price is None:
+        return "N/A"
+    digits = 3 if row.label == "USD/JPY" else 4
+    return format_number(row.price, digits)
+
+
+def _quote_table(rows_html: str, lang: Lang) -> str:
+    return (
+        '<div class="table-wrap"><table>'
+        "<thead><tr>"
+        f'<th{_i18n_attr("th.asset")}>{_e(t(lang, "th.asset"))}</th>'
+        f'<th{_i18n_attr("th.symbol")}>{_e(t(lang, "th.symbol"))}</th>'
+        f'<th{_i18n_attr("th.last")}>{_e(t(lang, "th.last"))}</th>'
+        f'<th{_i18n_attr("th.1d")}>{_e(t(lang, "th.1d"))}</th>'
+        f'<th{_i18n_attr("th.5d")}>{_e(t(lang, "th.5d"))}</th>'
+        f'<th{_i18n_attr("th.1m")}>{_e(t(lang, "th.1m"))}</th>'
+        f'<th{_i18n_attr("th.ytd")}>{_e(t(lang, "th.ytd"))}</th>'
+        "</tr></thead>"
+        f"<tbody>{rows_html}</tbody></table></div>"
+    )
+
+
 def _markets_section(brief: MorningBrief, lang: Lang) -> str:
     rows = []
     for row in brief.markets.rows:
         price = format_number(row.price, 2)
         key = market_i18n_key(row.label)
         label = translate_market(lang, row.label)
+        spark = render_sparkline(row.sparkline, label=label, lang=lang)
         rows.append(
             "<tr>"
-            f"<td{_i18n_attr(key)}>{_e(label)}</td>"
+            f"{_asset_cell(f'<span{_i18n_attr(key)}>{_e(label)}</span>', spark)}"
             f"<td><code>{_e(row.symbol)}</code></td>"
             f'<td class="num">{_e(price)}</td>'
             f"{_delta_td(row.change_1d_pct, 2, '%')}"
@@ -669,17 +826,78 @@ def _markets_section(brief: MorningBrief, lang: Lang) -> str:
     return (
         '<section class="card" id="markets">'
         f'<h2{_i18n_attr("section.markets")}>{_e(t(lang, "section.markets"))}</h2>'
-        '<div class="table-wrap"><table>'
-        "<thead><tr>"
-        f'<th{_i18n_attr("th.asset")}>{_e(t(lang, "th.asset"))}</th>'
-        f'<th{_i18n_attr("th.symbol")}>{_e(t(lang, "th.symbol"))}</th>'
-        f'<th{_i18n_attr("th.last")}>{_e(t(lang, "th.last"))}</th>'
-        f'<th{_i18n_attr("th.1d")}>{_e(t(lang, "th.1d"))}</th>'
-        f'<th{_i18n_attr("th.5d")}>{_e(t(lang, "th.5d"))}</th>'
-        f'<th{_i18n_attr("th.1m")}>{_e(t(lang, "th.1m"))}</th>'
-        f'<th{_i18n_attr("th.ytd")}>{_e(t(lang, "th.ytd"))}</th>'
-        "</tr></thead>"
-        f"<tbody>{''.join(rows)}</tbody></table></div>"
+        f"{_quote_table(''.join(rows), lang)}"
+        "</section>"
+    )
+
+
+def _fx_section(brief: MorningBrief, lang: Lang) -> str:
+    rows = []
+    for row in brief.fx.rows:
+        key = market_i18n_key(row.label)
+        label = translate_market(lang, row.label)
+        spark = render_sparkline(row.sparkline, label=label, lang=lang)
+        rows.append(
+            "<tr>"
+            f"{_asset_cell(f'<span{_i18n_attr(key)}>{_e(label)}</span>', spark)}"
+            f"<td><code>{_e(row.symbol)}</code></td>"
+            f'<td class="num">{_e(_fx_price(row))}</td>'
+            f"{_delta_td(row.change_1d_pct, 2, '%')}"
+            f"{_delta_td(row.change_5d_pct, 2, '%')}"
+            f"{_delta_td(row.change_1m_pct, 2, '%')}"
+            f"{_delta_td(row.change_ytd_pct, 2, '%')}"
+            "</tr>"
+        )
+    return (
+        '<section class="card" id="fx">'
+        f'<h2{_i18n_attr("section.fx")}>{_e(t(lang, "section.fx"))}</h2>'
+        f"{_quote_table(''.join(rows), lang)}"
+        f'<p class="note"{_i18n_attr("fx.note")}>{_e(t(lang, "fx.note"))}</p>'
+        "</section>"
+    )
+
+
+def _risk_section(brief: MorningBrief, lang: Lang) -> str:
+    snap: RiskSnapshot = brief.risk
+    if snap.score is None or snap.level is None:
+        body = (
+            f'<p class="note"{_i18n_attr("risk.unavailable")}>'
+            f"{_e(t(lang, 'risk.unavailable'))}</p>"
+        )
+    else:
+        marker = max(0.0, min(100.0, snap.score))
+        level_key = risk_level_i18n_key(snap.level)
+        chips = []
+        for item in snap.components:
+            key = f"risk.{item.key}"
+            detail = item.detail or "N/A"
+            chips.append(
+                '<li class="risk-chip">'
+                f'<span class="risk-chip-label"{_i18n_attr(key)}>{_e(t(lang, key))}</span>'
+                f'<span class="risk-chip-value">{_e(detail)}</span>'
+                "</li>"
+            )
+        body = (
+            '<div class="risk-readout">'
+            f'<p class="risk-score">{snap.score:.0f}</p>'
+            f'<p class="risk-level"{_i18n_attr(level_key)}>'
+            f"{_e(translate_risk_level(lang, snap.level))}</p>"
+            "</div>"
+            f'<div class="risk-track" role="img"{_i18n_aria("risk.aria")} '
+            f'aria-label="{_e(t(lang, "risk.aria"))}">'
+            '<div class="risk-fill"></div>'
+            f'<div class="risk-marker" style="left:{marker:.1f}%"></div>'
+            "</div>"
+            '<div class="risk-scale" aria-hidden="true">'
+            "<span>0</span><span>25</span><span>50</span><span>75</span><span>100</span>"
+            "</div>"
+            f'<ul class="risk-chips">{"".join(chips)}</ul>'
+        )
+    return (
+        '<section class="card" id="risk">'
+        f'<h2{_i18n_attr("section.risk")}>{_e(t(lang, "section.risk"))}</h2>'
+        f"{body}"
+        f'<p class="note"{_i18n_attr("risk.note")}>{_e(t(lang, "risk.note"))}</p>'
         "</section>"
     )
 
@@ -1255,12 +1473,72 @@ header.hero {
 .yield-chart { width: 100%; max-width: 100%; height: auto; display: block; }
 .yield-chart .grid { stroke: var(--line); stroke-width: 1; }
 .yield-chart .axis, .yield-chart .tenor, .yield-chart .missing {
-  fill: var(--muted); font-size: 11px;
+  fill: var(--muted); font-size: 12px;
 }
-.yield-chart .curve { stroke: var(--accent); stroke-width: 2.5; }
+.yield-chart .curve { stroke: var(--accent); stroke-width: 2.6; }
+.yield-chart .curve-1w {
+  stroke: var(--muted); stroke-width: 1.8; stroke-dasharray: 6 4;
+}
+.yield-chart .curve-1m {
+  stroke: #94a3b8; stroke-width: 1.6; stroke-dasharray: 2 5; opacity: 0.9;
+}
 .yield-chart .pt { fill: var(--bg-elev); stroke: var(--accent); stroke-width: 2.5; }
-.yield-chart .pt-label { fill: var(--text); font-size: 11px; font-weight: 650; }
+.yield-chart .pt-label { fill: var(--text); font-size: 12px; font-weight: 650; }
+.chart-legend {
+  display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 8px 4px 2px;
+  color: var(--muted); font-size: 0.82rem;
+}
+.legend-item { display: inline-flex; align-items: center; gap: 7px; }
+.legend-item::before {
+  content: ""; width: 22px; height: 0; border-top: 2.5px solid var(--accent);
+}
+.legend-1w::before { border-top: 2px dashed var(--muted); }
+.legend-1m::before { border-top: 2px dotted #94a3b8; }
 .chart-empty { color: var(--muted); padding: 48px 16px; text-align: center; }
+.sparkline { width: 92px; height: 28px; display: block; }
+.sparkline polyline { fill: none; stroke-width: 1.8; }
+.sparkline.up polyline, .sparkline.up circle { stroke: var(--up); }
+.sparkline.down polyline, .sparkline.down circle { stroke: var(--down); }
+.sparkline.up circle { fill: var(--up); }
+.sparkline.down circle { fill: var(--down); }
+.sparkline-wide { width: min(220px, 100%); height: 36px; margin: 8px 0 4px; }
+.kpi-spark { margin: 2px 0 6px; min-height: 28px; }
+.asset-spark { margin-top: 4px; }
+.asset-spark .sparkline { width: 84px; height: 24px; }
+.risk-readout {
+  display: flex; align-items: baseline; gap: 12px; margin: 0 0 10px;
+}
+.risk-score { margin: 0; font-size: 2rem; font-weight: 750; letter-spacing: -0.04em; }
+.risk-level { margin: 0; color: var(--muted); font-size: 1rem; font-weight: 650; }
+.risk-track {
+  position: relative; height: 14px; border-radius: 999px; overflow: visible;
+  background: var(--bg-elev); border: 1px solid var(--line);
+}
+.risk-fill {
+  height: 100%; border-radius: 999px;
+  background: linear-gradient(90deg, #34d399 0%, #fbbf24 50%, #f87171 100%);
+}
+.risk-marker {
+  position: absolute; top: 50%; width: 12px; height: 12px; margin-left: -6px;
+  border-radius: 50%; background: var(--text); border: 2px solid var(--card);
+  transform: translateY(-50%);
+}
+.risk-scale {
+  display: flex; justify-content: space-between; color: var(--muted);
+  font-size: 0.75rem; margin: 6px 0 12px;
+}
+.risk-chips {
+  list-style: none; margin: 0 0 10px; padding: 0;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px;
+}
+.risk-chip {
+  background: var(--bg-elev); border: 1px solid var(--line); border-radius: 12px;
+  padding: 8px 10px; min-width: 0;
+}
+.risk-chip-label {
+  display: block; color: var(--muted); font-size: 0.75rem; margin-bottom: 2px;
+}
+.risk-chip-value { display: block; font-weight: 650; font-variant-numeric: tabular-nums; }
 .table-wrap { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 th, td {
@@ -1484,11 +1762,13 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 @media (max-width: 980px) {
   .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .split { grid-template-columns: 1fr; }
+  .risk-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 560px) {
   .company-pop { width: calc(100vw - 16px); max-height: min(60vh, 420px); }
   .wrap { padding: 20px 12px 36px; }
-  .kpi-grid, .delta-grid { grid-template-columns: 1fr; }
+  .kpi-grid, .delta-grid, .risk-chips { grid-template-columns: 1fr; }
+  .sparkline { width: 76px; height: 24px; }
   .brand h1 { font-size: 1.6rem; }
   .avatar { width: 64px; height: 64px; }
   .card { padding: 14px; }
@@ -1722,10 +2002,12 @@ def render_brief_html(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
     {_warnings_html(warnings, resolved)}
     {_news_section(brief, resolved)}
     {_kpi_strip(brief, resolved)}
+    {_risk_section(brief, resolved)}
     {_highlights_section(brief, resolved)}
     {_yields_section(brief, resolved)}
     {_liquidity_section(brief, resolved)}
     {_markets_section(brief, resolved)}
+    {_fx_section(brief, resolved)}
     {_tech_section(brief, resolved)}
     {_ai_prices_section(brief, resolved)}
     {_calendar_section(brief, resolved)}

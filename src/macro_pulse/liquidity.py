@@ -12,7 +12,7 @@ from macro_pulse.calc import (
     lookback_date,
     net_liquidity_billions,
 )
-from macro_pulse.constants import LIQUIDITY_SERIES
+from macro_pulse.constants import LIQUIDITY_HISTORY_POINTS, LIQUIDITY_SERIES
 from macro_pulse.fred import Observation, fetch_fred_series, latest_observation, to_billions
 from macro_pulse.http import FetchError
 from macro_pulse.models import LiquidityComponent, LiquidityDelta, LiquiditySnapshot, WarningItem
@@ -118,8 +118,26 @@ async def load_liquidity(client: httpx.AsyncClient) -> LiquiditySnapshot:
         prior_net_liquidity_billions=prior_net,
         prior_change_billions=prior_change,
         prior_change_percent=prior_pct,
+        history_billions=_net_liquidity_history(
+            series_map.get("WALCL", []),
+            series_map.get("WTREGEN", []),
+            series_map.get("RRPONTSYD", []),
+        ),
         warnings=warnings,
     )
+
+
+def _net_liquidity_history(walcl: list, tga: list, rrp: list) -> list[float]:
+    """Recent aligned net-liquidity prints for the dashboard sparkline."""
+    dates = sorted({obs.date for obs in rrp})
+    values: list[float] = []
+    for as_of in dates:
+        value = aligned_net_liquidity(walcl, tga, rrp, as_of)
+        if value is not None:
+            values.append(round(value, 3))
+    if len(values) > LIQUIDITY_HISTORY_POINTS:
+        return values[-LIQUIDITY_HISTORY_POINTS:]
+    return values
 
 
 def _prior_aligned_reading(

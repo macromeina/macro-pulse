@@ -96,8 +96,9 @@ CALENDAR_FRED = {
 }
 
 
-def yield_rows(latest: float, days: int = 8) -> list[tuple[str, str]]:
-    start = date(2026, 12, 8)
+def yield_rows(latest: float, days: int = 45) -> list[tuple[str, str]]:
+    end = date(2026, 12, 15)
+    start = end - timedelta(days=days - 1)
     rows: list[tuple[str, str]] = []
     for i in range(days):
         day = start + timedelta(days=i)
@@ -113,6 +114,7 @@ YIELD_CSV = {
     "DGS10": fred_csv(
         "DGS10",
         [
+            *[row for row in yield_rows(4.09, days=40) if row[0] < "2026-12-08"],
             ("2026-12-08", "4.10"),
             ("2026-12-09", "4.12"),
             ("2026-12-10", "."),
@@ -226,6 +228,12 @@ MARKET_PAYLOADS = {
     "^GSPC": yahoo_chart_payload("^GSPC", default_market_closes(), price=7300.0),
     "^NDX": yahoo_chart_payload("^NDX", default_market_closes(), price=25000.0),
     "^VIX": yahoo_chart_payload("^VIX", default_market_closes(), price=14.5),
+    "EURUSD=X": yahoo_chart_payload("EURUSD=X", default_market_closes(), price=1.0842),
+    "USDJPY=X": yahoo_chart_payload("USDJPY=X", default_market_closes(), price=157.25),
+    "GBPUSD=X": yahoo_chart_payload("GBPUSD=X", default_market_closes(), price=1.2711),
+    "USDCNH=X": yahoo_chart_payload("USDCNH=X", default_market_closes(), price=7.2456),
+    "AUDUSD=X": yahoo_chart_payload("AUDUSD=X", default_market_closes(), price=0.6621),
+    "USDCAD=X": yahoo_chart_payload("USDCAD=X", default_market_closes(), price=1.3844),
 }
 
 

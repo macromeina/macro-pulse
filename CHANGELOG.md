@@ -6,6 +6,10 @@ All notable changes to macro-pulse are documented here.
 
 ### Added
 
+- US Treasury yield curve chart now overlays 1-week and 1-month comparison curves from the FRED history already fetched, with a bilingual legend. The existing tenor table stays beside the chart.
+- Compact inline SVG sparklines for Fed net liquidity, the cross-asset snapshot, KPI cards, and major FX pairs. Short or missing series omit the sparkline.
+- Market risk thermometer (市场风险温度计): a 0–100 reading from VIX, the 10Y–2Y curve, S&P 500 5-day return, DXY 5-day return, and the 1-week Fed net liquidity change. Missing inputs are omitted.
+- Major FX pairs (主要汇率): EUR/USD, USD/JPY, GBP/USD, USD/CNH, AUD/USD, and USD/CAD from the public Yahoo Finance chart endpoint.
 - AI token prices on the morning brief and dashboard: five closed-source and five open-weight models ranked by the Artificial Analysis Intelligence Index v5.1, priced from the public OpenRouter models catalog at build time. A failed fetch leaves the rest of the brief intact and shows the section as unavailable.
 - A **Today's top 3 / 今日三大要闻** dashboard section with the day's most important global markets events. Each item shows the headline, one short sentence on what happened, the source, the publication time, and a link to the original report. Stories come from public RSS feeds (BBC Business, CNBC, Google News, Investing.com, Federal Reserve, and ECB) with no API key. A failed feed does not stop the Pages build; the section shows a short note if stories cannot be loaded. Headlines and summaries stay in the source language.
 - A Buy me a coffee button in the About MacroMeina section (中文：请我喝杯咖啡). It opens https://buymeacoffee.com/macromeina in a new tab and follows the EN / 中文 toggle. No payment form or third-party script.

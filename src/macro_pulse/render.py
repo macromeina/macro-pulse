@@ -36,6 +36,7 @@ from macro_pulse.i18n import (
     t,
     translate_component,
     translate_market,
+    translate_risk_level,
     translate_status,
     translate_tech,
 )
@@ -45,11 +46,13 @@ from macro_pulse.models import (
     AiPricesSnapshot,
     CalendarEvent,
     CalendarSnapshot,
+    FxSnapshot,
     HighlightItem,
     LiquiditySnapshot,
     MarketsSnapshot,
     MorningBrief,
     OutputFormat,
+    RiskSnapshot,
     TechSnapshot,
     WarningItem,
     YieldCurveSnapshot,
@@ -163,6 +166,52 @@ def render_liquidity_markdown(snapshot: LiquiditySnapshot, lang: str = DEFAULT_L
     lines.append("")
     lines.append(f"_{t(resolved, 'md.conversion_note')}_")
     return "\n".join(lines) + "\n" + _warnings_markdown(snapshot.warnings, resolved)
+
+
+def render_fx_markdown(snapshot: FxSnapshot, lang: str = DEFAULT_LANG) -> str:
+    resolved = normalize_lang(lang)
+    lines = [
+        f"## {t(resolved, 'md.fx')}",
+        "",
+        (
+            f"| {t(resolved, 'md.th.asset')} | {t(resolved, 'md.th.symbol')} | "
+            f"{t(resolved, 'md.th.last')} | {t(resolved, 'th.1d')} | {t(resolved, 'th.5d')} | "
+            f"{t(resolved, 'th.1m')} | {t(resolved, 'th.ytd')} |"
+        ),
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for row in snapshot.rows:
+        digits = 3 if row.label == "USD/JPY" else 4
+        lines.append(
+            "| {label} | `{symbol}` | {price} | {d1} | {d5} | {m1} | {ytd} |".format(
+                label=translate_market(resolved, row.label),
+                symbol=row.symbol,
+                price=format_number(row.price, digits),
+                d1=format_signed(row.change_1d_pct, 2, "%"),
+                d5=format_signed(row.change_5d_pct, 2, "%"),
+                m1=format_signed(row.change_1m_pct, 2, "%"),
+                ytd=format_signed(row.change_ytd_pct, 2, "%"),
+            )
+        )
+    return "\n".join(lines) + "\n" + _warnings_markdown(snapshot.warnings, resolved)
+
+
+def render_risk_markdown(snapshot: RiskSnapshot, lang: str = DEFAULT_LANG) -> str:
+    resolved = normalize_lang(lang)
+    if snapshot.score is None or snapshot.level is None:
+        body = t(resolved, "risk.unavailable")
+    else:
+        body = (
+            f"**{snapshot.score:.0f}** · {translate_risk_level(resolved, snapshot.level)}"
+        )
+    lines = [
+        f"## {t(resolved, 'md.risk')}",
+        "",
+        f"- {body}",
+        f"- {t(resolved, 'risk.note')}",
+        "",
+    ]
+    return "\n".join(lines)
 
 
 def render_markets_markdown(snapshot: MarketsSnapshot, lang: str = DEFAULT_LANG) -> str:
@@ -440,11 +489,15 @@ def render_brief_markdown(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
         parts.extend([highlights_md, ""])
     parts.extend(
         [
+            render_risk_markdown(brief.risk, resolved).rstrip(),
+            "",
             render_yields_markdown(brief.yields, resolved).rstrip(),
             "",
             render_liquidity_markdown(brief.liquidity, resolved).rstrip(),
             "",
             render_markets_markdown(brief.markets, resolved).rstrip(),
+            "",
+            render_fx_markdown(brief.fx, resolved).rstrip(),
             "",
             render_tech_markdown(brief.tech, resolved).rstrip(),
             "",

@@ -18,6 +18,7 @@ from macro_pulse.html import (
 )
 from macro_pulse.models import (
     CompanyProfile,
+    FxSnapshot,
     LiquidityComponent,
     LiquidityDelta,
     LiquiditySnapshot,
@@ -26,6 +27,8 @@ from macro_pulse.models import (
     MorningBrief,
     NewsItem,
     NewsSnapshot,
+    RiskComponent,
+    RiskSnapshot,
     TechRow,
     TechSnapshot,
     WarningItem,
@@ -92,12 +95,16 @@ def _sample_brief(*, missing: bool = False, hostile: bool = False) -> MorningBri
                 label="3M",
                 value=None if missing else 4.20,
                 change_1d_bps=None if missing else 1.0,
+                value_1w=None if missing else 4.18,
+                value_1m=None if missing else 4.12,
             ),
             YieldRow(
                 series_id="DGS2",
                 label="2Y",
                 value=None if missing else 4.10,
                 change_1d_bps=None if missing else -2.0,
+                value_1w=None if missing else 4.08,
+                value_1m=None if missing else 4.02,
             ),
             YieldRow(
                 series_id="DGS10",
@@ -105,12 +112,16 @@ def _sample_brief(*, missing: bool = False, hostile: bool = False) -> MorningBri
                 value=None if missing else 4.25,
                 change_1d_bps=None if missing else 5.0,
                 change_5d_bps=None if missing else 8.0,
+                value_1w=None if missing else 4.16,
+                value_1m=None if missing else 4.05,
             ),
             YieldRow(
                 series_id="DGS30",
                 label="30Y",
                 value=None if missing else 4.50,
                 change_1d_bps=None if missing else 3.0,
+                value_1w=None if missing else 4.44,
+                value_1m=None if missing else 4.30,
             ),
             YieldRow(series_id="T10Y2Y", label="10Y-2Y", value=None if missing else 0.15),
             YieldRow(series_id="T10Y3M", label="10Y-3M", value=None if missing else 0.05),
@@ -165,6 +176,7 @@ def _sample_brief(*, missing: bool = False, hostile: bool = False) -> MorningBri
         ],
         net_liquidity_billions=None if missing else 5_890.0,
         net_liquidity_trillions=None if missing else 5.89,
+        history_billions=[] if missing else [5800.0, 5820.0, 5855.0, 5890.0],
         deltas=[
             LiquidityDelta(
                 window="1w",
@@ -186,6 +198,7 @@ def _sample_brief(*, missing: bool = False, hostile: bool = False) -> MorningBri
                 label="DXY",
                 price=None if missing else 106.44,
                 change_1d_pct=None if missing else 0.37,
+                sparkline=[] if missing else [105.1, 105.4, 105.8, 106.2, 106.44],
             ),
             MarketRow(
                 symbol="GC=F",
@@ -198,6 +211,7 @@ def _sample_brief(*, missing: bool = False, hostile: bool = False) -> MorningBri
                 label="BTC <spot>" if hostile else "BTC",
                 price=None if missing else 98000.0,
                 change_1d_pct=None if missing else 3.20,
+                sparkline=[] if missing else [95000.0, 96200.0, 97100.0, 98000.0],
             ),
             MarketRow(
                 symbol="^GSPC",
@@ -338,6 +352,42 @@ def _sample_brief(*, missing: bool = False, hostile: bool = False) -> MorningBri
         yields=yields,
         liquidity=liquidity,
         markets=markets,
+        fx=FxSnapshot(
+            rows=[
+                MarketRow(
+                    symbol="EURUSD=X",
+                    label="EUR/USD",
+                    price=None if missing else 1.0842,
+                    change_1d_pct=None if missing else 0.12,
+                    sparkline=[] if missing else [1.0801, 1.0815, 1.0830, 1.0842],
+                ),
+                MarketRow(
+                    symbol="USDJPY=X",
+                    label="USD/JPY",
+                    price=None if missing else 157.25,
+                    change_1d_pct=None if missing else -0.20,
+                    sparkline=[] if missing else [1.0],
+                ),
+            ]
+        ),
+        risk=RiskSnapshot(
+            score=None if missing else 18.0,
+            level=None if missing else "Calm",
+            components=[
+                RiskComponent(
+                    key="vix",
+                    score=None if missing else 7.0,
+                    weight=40.0,
+                    detail="14.82",
+                ),
+                RiskComponent(
+                    key="curve",
+                    score=None if missing else 0.0,
+                    weight=20.0,
+                    detail="0.15%",
+                ),
+            ],
+        ),
         tech=tech,
         news=news,
     )
@@ -446,8 +496,12 @@ def test_svg_yield_curve_renders_points_and_handles_missing_series() -> None:
     full = render_yield_curve_svg(_sample_brief())
     assert '<svg class="yield-chart"' in full
     assert "polyline" in full
-    assert "4.25%" in full
+    assert "curve-1w" in full
+    assert "curve-1m" in full
+    assert "1 week ago" in full
+    assert "1 month ago" in full
     assert "3M" in full and "30Y" in full
+    assert "4.25%" not in full
 
     partial_brief = _sample_brief()
     thirty = next(row for row in partial_brief.yields.rows if row.series_id == "DGS30")
@@ -460,6 +514,16 @@ def test_svg_yield_curve_renders_points_and_handles_missing_series() -> None:
     empty = render_yield_curve_svg(_sample_brief(missing=True))
     assert "Yield curve chart unavailable" in empty
     assert "<svg" not in empty
+
+    no_history = _sample_brief()
+    for row in no_history.yields.rows:
+        row.value_1w = None
+        row.value_1m = None
+    latest_only = render_yield_curve_svg(no_history)
+    assert '<svg class="yield-chart"' in latest_only
+    assert "curve-1w" not in latest_only
+    assert "curve-1m" not in latest_only
+    assert "Latest" in latest_only
 
 
 def test_html_missing_series_keeps_layout_and_na() -> None:
@@ -674,8 +738,8 @@ def test_html_lang_zh_bakes_chinese_default_and_keeps_toggle() -> None:
     assert 'data-i18n="component.WTREGEN">财政部 TGA 账户</td>' in html
     assert 'data-i18n="component.RRPONTSYD">隔夜逆回购</td>' in html
     assert 'data-i18n="component.EFFR">有效联邦基金利率</td>' in html
-    assert 'data-i18n="market.Gold">黄金</td>' in html
-    assert 'data-i18n="market.SPX">标普 500</td>' in html
+    assert 'data-i18n="market.Gold">黄金</span>' in html
+    assert 'data-i18n="market.SPX">标普 500</span>' in html
     assert 'data-i18n="section.tech">板块头部股追踪</h2>' in html
     assert 'data-i18n="section.calendar">本周宏观与财报日历</h2>' in html
     assert 'data-i18n="section.highlights">对比要点</h2>' in html
