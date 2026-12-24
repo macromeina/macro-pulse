@@ -10,6 +10,7 @@ from pathlib import Path
 from macro_pulse.ai_prices import display_rows, format_fetched_at, format_usd_per_million
 from macro_pulse.calc import (
     format_date,
+    format_fx_price,
     format_listing_price,
     format_macd,
     format_number,
@@ -394,7 +395,7 @@ def render_yield_curve_svg(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str
         )
 
     width, height = 640.0, 280.0
-    left, right, top, bottom = 52.0, 24.0, 28.0, 44.0
+    left, right, top, bottom = 58.0, 28.0, 32.0, 44.0
     plot_w = width - left - right
     plot_h = height - top - bottom
     values = [value for _, value in plotted]
@@ -441,10 +442,27 @@ def render_yield_curve_svg(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str
             continue
         y = y_at(value)
         points.append(f"{x:.1f},{y:.1f}")
+        # Keep tenor labels off the y-axis ticks and inside the plot.
+        label_x = x
+        anchor = "middle"
+        if index == 0:
+            label_x = x + 8.0
+            anchor = "start"
+        elif index == len(slots) - 1:
+            label_x = x - 8.0
+            anchor = "end"
+        label_y = y - 12.0
+        # A rising curve crosses a label placed above the first tenor.
+        if index == 0 or label_y < top + 10.0:
+            label_y = y + 18.0
+        for step in range(5):
+            grid_y = top + plot_h * step / 4.0
+            if abs((label_y - 4.0) - grid_y) < 7.0:
+                label_y = grid_y - 8.0 if label_y <= y else grid_y + 14.0
         markers.append(
             f'<circle class="pt" cx="{x:.1f}" cy="{y:.1f}" r="5" />'
-            f'<text class="pt-label" x="{x:.1f}" y="{y - 12:.1f}" text-anchor="middle">'
-            f"{value:.2f}%</text>"
+            f'<text class="pt-label" x="{label_x:.1f}" y="{label_y:.1f}" '
+            f'text-anchor="{anchor}">{value:.2f}%</text>'
         )
 
     polyline = ""
@@ -680,6 +698,52 @@ def _markets_section(brief: MorningBrief, lang: Lang) -> str:
         f'<th{_i18n_attr("th.ytd")}>{_e(t(lang, "th.ytd"))}</th>'
         "</tr></thead>"
         f"<tbody>{''.join(rows)}</tbody></table></div>"
+        "</section>"
+    )
+
+
+def _fx_section(brief: MorningBrief, lang: Lang) -> str:
+    rows = []
+    for row in brief.fx.rows:
+        price = format_fx_price(row.price, row.label)
+        rows.append(
+            "<tr>"
+            f"<td>{_e(row.label)}</td>"
+            f"<td><code>{_e(row.symbol)}</code></td>"
+            f'<td class="num">{_e(price)}</td>'
+            f"{_delta_td(row.change_1d_pct, 2, '%')}"
+            f"{_delta_td(row.change_5d_pct, 2, '%')}"
+            f"{_delta_td(row.change_1m_pct, 2, '%')}"
+            f"{_delta_td(row.change_ytd_pct, 2, '%')}"
+            "</tr>"
+        )
+    body = (
+        '<div class="table-wrap"><table>'
+        "<thead><tr>"
+        f'<th{_i18n_attr("th.pair")}>{_e(t(lang, "th.pair"))}</th>'
+        f'<th{_i18n_attr("th.symbol")}>{_e(t(lang, "th.symbol"))}</th>'
+        f'<th{_i18n_attr("th.last")}>{_e(t(lang, "th.last"))}</th>'
+        f'<th{_i18n_attr("th.1d")}>{_e(t(lang, "th.1d"))}</th>'
+        f'<th{_i18n_attr("th.5d")}>{_e(t(lang, "th.5d"))}</th>'
+        f'<th{_i18n_attr("th.1m")}>{_e(t(lang, "th.1m"))}</th>'
+        f'<th{_i18n_attr("th.ytd")}>{_e(t(lang, "th.ytd"))}</th>'
+        "</tr></thead>"
+        f"<tbody>{''.join(rows)}</tbody></table></div>"
+        if rows
+        else f'<p class="note"{_i18n_attr("fx.unavailable")}>{_e(t(lang, "fx.unavailable"))}</p>'
+    )
+    fallback = ""
+    if brief.fx.cny_fallback_used:
+        fallback = (
+            f'<p class="note"{_i18n_attr("fx.fallback_note")}>'
+            f"{_e(t(lang, 'fx.fallback_note'))}</p>"
+        )
+    return (
+        '<section class="card" id="fx">'
+        f'<h2{_i18n_attr("section.fx")}>{_e(t(lang, "section.fx"))}</h2>'
+        f"{body}"
+        f'<p class="note"{_i18n_attr("fx.note")}>{_e(t(lang, "fx.note"))}</p>'
+        f"{fallback}"
         "</section>"
     )
 
@@ -1259,10 +1323,18 @@ header.hero {
 }
 .yield-chart .curve { stroke: var(--accent); stroke-width: 2.5; }
 .yield-chart .pt { fill: var(--bg-elev); stroke: var(--accent); stroke-width: 2.5; }
-.yield-chart .pt-label { fill: var(--text); font-size: 11px; font-weight: 650; }
+.yield-chart .pt-label {
+  fill: var(--text); font-size: 11px; font-weight: 650;
+  paint-order: stroke fill; stroke: var(--bg-elev); stroke-width: 3.5px;
+  stroke-linejoin: round;
+}
 .chart-empty { color: var(--muted); padding: 48px 16px; text-align: center; }
 .table-wrap { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+#fx .note, #markets .note {
+  white-space: normal; overflow-wrap: anywhere; word-break: break-word;
+}
+#fx table { min-width: 34rem; }
 th, td {
   padding: 8px 10px; border-bottom: 1px solid var(--line);
   text-align: left; white-space: nowrap;
@@ -1726,6 +1798,7 @@ def render_brief_html(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
     {_yields_section(brief, resolved)}
     {_liquidity_section(brief, resolved)}
     {_markets_section(brief, resolved)}
+    {_fx_section(brief, resolved)}
     {_tech_section(brief, resolved)}
     {_ai_prices_section(brief, resolved)}
     {_calendar_section(brief, resolved)}

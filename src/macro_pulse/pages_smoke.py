@@ -39,6 +39,7 @@ INDEX_REQUIRED = (
     'data-i18n="section.yields"',
     'data-i18n="section.liquidity"',
     'data-i18n="section.markets"',
+    'data-i18n="section.fx"',
     'data-i18n="section.tech"',
     'data-i18n="section.news"',
     'data-i18n="th.macd"',
@@ -66,6 +67,7 @@ _MARKDOWN_ANY = (
     ("## US Treasury Yield Curve", "## 美国国债收益率曲线"),
     ("## Fed Net Liquidity", "## 美联储净流动性"),
     ("## Cross-Asset Markets", "## 跨资产市场"),
+    ("## Major FX Pairs", "## 主要外汇货币对"),
     ("## Sector Watchlists", "## 板块头部股追踪"),
     ("## Upcoming this week", "## 本周关注"),
 )
@@ -82,7 +84,7 @@ _LOCAL_FILES = {
     "brief.md": "brief.md",
     "calendar.json": "calendar.json",
 }
-_BRIEF_KEYS = ("generated_at", "timezone", "yields", "liquidity", "markets", "tech")
+_BRIEF_KEYS = ("generated_at", "timezone", "yields", "liquidity", "markets", "fx", "tech")
 _CALENDAR_KEYS = ("generated_at", "timezone", "start", "end", "events")
 
 
@@ -212,6 +214,7 @@ def validate_brief(payload: dict) -> list[str]:
     yields = payload.get("yields")
     liquidity = payload.get("liquidity")
     markets = payload.get("markets")
+    fx = payload.get("fx")
     tech = payload.get("tech")
     if not isinstance(yields, dict) or not isinstance(yields.get("rows"), list):
         errors.append("brief.json yields.rows must be a list")
@@ -219,6 +222,8 @@ def validate_brief(payload: dict) -> list[str]:
         errors.append("brief.json liquidity.components must be a list")
     if not isinstance(markets, dict) or not isinstance(markets.get("rows"), list):
         errors.append("brief.json markets.rows must be a list")
+    if not isinstance(fx, dict) or not isinstance(fx.get("rows"), list):
+        errors.append("brief.json fx.rows must be a list")
     if not isinstance(tech, dict) or not isinstance(tech.get("rows"), list):
         errors.append("brief.json tech.rows must be a list")
     return errors
@@ -263,7 +268,7 @@ def evaluate(
 
     generated = _parse_timestamp(brief.get("generated_at")) if brief else None
     proven_brief = (
-        brief is not None and {"yields", "liquidity", "markets", "tech"} <= set(brief)
+        brief is not None and {"yields", "liquidity", "markets", "fx", "tech"} <= set(brief)
     )
     fresh = False
     if live:

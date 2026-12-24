@@ -6,6 +6,7 @@ All notable changes to macro-pulse are documented here.
 
 ### Added
 
+- Major FX Pairs on the morning brief and dashboard: USD/JPY (`JPY=X`), USD/CNH (`CNH=X`, falling back to USD/CNY from `CNY=X` when Yahoo has no usable CNH quote), EUR/USD (`EURUSD=X`), and GBP/USD (`GBPUSD=X`). Quotes come from the public Yahoo Finance chart endpoint. Last prints use 2 decimals for USD/JPY and 4 decimals for the other pairs, with 1D / 5D / 1M / YTD percent changes. A bilingual note explains quote direction. A failed pair stays `N/A` and does not stop the rest of the build.
 - AI token prices on the morning brief and dashboard: five closed-source and five open-weight models ranked by the Artificial Analysis Intelligence Index v5.1, priced from the public OpenRouter models catalog at build time. A failed fetch leaves the rest of the brief intact and shows the section as unavailable.
 - A **Today's top 3 / 今日三大要闻** dashboard section with the day's most important global markets events. Each item shows the headline, one short sentence on what happened, the source, the publication time, and a link to the original report. Stories come from public RSS feeds (BBC Business, CNBC, Google News, Investing.com, Federal Reserve, and ECB) with no API key. A failed feed does not stop the Pages build; the section shows a short note if stories cannot be loaded. Headlines and summaries stay in the source language.
 - A Buy me a coffee button in the About MacroMeina section (中文：请我喝杯咖啡). It opens https://buymeacoffee.com/macromeina in a new tab and follows the EN / 中文 toggle. No payment form or third-party script.
@@ -32,6 +33,7 @@ All notable changes to macro-pulse are documented here.
 
 ### Fixed
 
+- Yield-curve point labels no longer sit on top of the y-axis ticks. The first tenor label is drawn to the right of its point, and the last tenor label is drawn to the left.
 - Live BLS (and other official calendar) fetch failures that are recovered from the bundled schedule dated 2026-12-20 no longer appear as dashboard "Partial data warnings". Remaining source warnings are short English and Chinese sentences instead of raw HTTP exception text.
 
 ## [0.2.0] - 2026-12-21

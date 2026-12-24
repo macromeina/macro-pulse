@@ -124,6 +124,19 @@ DEFAULT_TICKERS: list[tuple[str, str]] = [
 
 TICKER_LABELS: dict[str, str] = {symbol: label for symbol, label in DEFAULT_TICKERS}
 
+# Major FX pairs for the livestream dashboard. Yahoo quotes XXX=X as USD/XXX.
+# USD/CNH prefers the offshore CNH=X series and falls back to onshore CNY=X.
+FX_PAIRS: list[tuple[str, str, int]] = [
+    ("JPY=X", "USD/JPY", 2),
+    ("CNH=X", "USD/CNH", 4),
+    ("EURUSD=X", "EUR/USD", 4),
+    ("GBPUSD=X", "GBP/USD", 4),
+]
+FX_CNH_FALLBACK_SYMBOL = "CNY=X"
+FX_CNH_FALLBACK_LABEL = "USD/CNY"
+FX_PAIR_DIGITS: dict[str, int] = {label: digits for _, label, digits in FX_PAIRS}
+FX_PAIR_DIGITS[FX_CNH_FALLBACK_LABEL] = 4
+
 # High-attention tech & AI names for the livestream watchlist.
 TECH_TICKERS: list[tuple[str, str]] = [
     ("NVDA", "NVIDIA"),

@@ -228,6 +228,18 @@ MARKET_PAYLOADS = {
     "^VIX": yahoo_chart_payload("^VIX", default_market_closes(), price=14.5),
 }
 
+FX_PAYLOADS = {
+    "JPY=X": yahoo_chart_payload("JPY=X", default_market_closes(), price=157.42, currency="JPY"),
+    "CNH=X": yahoo_chart_payload("CNH=X", default_market_closes(), price=7.2841, currency="CNH"),
+    "CNY=X": yahoo_chart_payload("CNY=X", default_market_closes(), price=7.2510, currency="CNY"),
+    "EURUSD=X": yahoo_chart_payload(
+        "EURUSD=X", default_market_closes(), price=1.0842, currency="USD"
+    ),
+    "GBPUSD=X": yahoo_chart_payload(
+        "GBPUSD=X", default_market_closes(), price=1.2735, currency="USD"
+    ),
+}
+
 
 def _tech_volumes(*, hot: bool = False) -> list[float]:
     volumes = [100_000_000.0] * 50
@@ -311,6 +323,7 @@ def mock_all_upstreams(
     fail_series: str | None = None,
     fail_ticker: str | None = None,
     fail_openrouter: bool = False,
+    fail_tickers: set[str] | None = None,
 ) -> None:
     for series_id, body in {**YIELD_CSV, **LIQUIDITY_CSV, **CALENDAR_FRED}.items():
         status = 500 if series_id == fail_series else 200
@@ -333,9 +346,14 @@ def mock_all_upstreams(
         from urllib.parse import unquote
 
         symbol = unquote(raw_symbol)
-        if fail_ticker and symbol == fail_ticker:
+        blocked = set(fail_tickers or ())
+        if fail_ticker:
+            blocked.add(fail_ticker)
+        if symbol in blocked:
             return Response(500, json={"error": "boom"})
-        payload = MARKET_PAYLOADS.get(symbol) or TECH_PAYLOADS.get(symbol)
+        payload = (
+            MARKET_PAYLOADS.get(symbol) or FX_PAYLOADS.get(symbol) or TECH_PAYLOADS.get(symbol)
+        )
         if payload is None:
             payload = yahoo_chart_payload(symbol, default_market_closes(), price=50.0)
         return Response(200, json=payload)

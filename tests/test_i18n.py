@@ -50,6 +50,11 @@ def test_translate_dashboard_labels() -> None:
     assert t("zh", "section.news") == "今日三大要闻"
     assert "原文" in t("zh", "news.original_language")
     assert t("zh", "watchlist.preset") == "观察名单预设"
+    assert t("en", "section.fx") == "Major FX Pairs"
+    assert t("zh", "section.fx") == "主要外汇货币对"
+    assert t("zh", "th.pair") == "货币对"
+    assert "USD/JPY" in t("en", "fx.note")
+    assert "报价方向" in t("zh", "fx.note")
     assert t("en", "section.ai_prices") == "AI Token Prices"
     assert t("zh", "ai.group.closed") == "闭源"
     assert t("zh", "ai.group.open") == "开源"
