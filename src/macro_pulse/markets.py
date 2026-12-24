@@ -6,9 +6,9 @@ import asyncio
 
 import httpx
 
-from macro_pulse.constants import DEFAULT_TICKERS, FX_TICKERS, SPARKLINE_POINTS, TICKER_LABELS
+from macro_pulse.constants import DEFAULT_TICKERS, SPARKLINE_POINTS, TICKER_LABELS
 from macro_pulse.http import FetchError
-from macro_pulse.models import FxSnapshot, MarketRow, MarketsSnapshot, WarningItem
+from macro_pulse.models import MarketRow, MarketsSnapshot, WarningItem
 from macro_pulse.yahoo import compute_returns, fetch_yahoo_chart, sparkline_closes
 
 
@@ -64,12 +64,6 @@ async def load_markets(
     tickers: str | None = None,
 ) -> MarketsSnapshot:
     return await load_markets_for(client, resolve_tickers(tickers))
-
-
-async def load_fx(client: httpx.AsyncClient) -> FxSnapshot:
-    """Load major FX pairs with the same Yahoo chart path as the cross-asset snapshot."""
-    snapshot = await load_markets_for(client, FX_TICKERS)
-    return FxSnapshot(rows=snapshot.rows, warnings=snapshot.warnings)
 
 
 async def load_markets_for(

@@ -48,6 +48,12 @@ def test_translate_dashboard_labels() -> None:
     assert t("zh", "section.highlights") == "对比要点"
     assert t("en", "section.news") == "Today's top 3"
     assert t("zh", "section.news") == "今日三大要闻"
+    assert t("en", "section.risk") == "Market Risk Thermometer"
+    assert t("zh", "section.risk") == "市场风险温度计"
+    assert t("en", "risk.tone.risk_on") == "Risk-On"
+    assert t("zh", "risk.tone.risk_off") == "风险规避"
+    assert t("zh", "risk.regime.calm") == "平静"
+    assert t("en", "risk.regime.greed") == "Greed"
     assert "原文" in t("zh", "news.original_language")
     assert t("zh", "watchlist.preset") == "观察名单预设"
     assert t("en", "section.ai_prices") == "AI Token Prices"

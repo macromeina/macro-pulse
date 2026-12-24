@@ -8,7 +8,7 @@ import pytest
 import respx
 from httpx import Response
 
-from macro_pulse.constants import OPENROUTER_MODELS_URL
+from macro_pulse.constants import HY_OAS_SERIES, OPENROUTER_MODELS_URL
 
 FRED_CSV = "https://fred.stlouisfed.org/graph/fredgraph.csv"
 ALFRED_CSV = "https://alfred.stlouisfed.org/graph/alfredgraph.csv"
@@ -130,6 +130,35 @@ YIELD_CSV = {
     "T10Y3M": fred_csv("T10Y3M", yield_rows(0.05)),
 }
 
+HY_OAS_CSV = fred_csv(
+    HY_OAS_SERIES,
+    [
+        ("2026-12-18", "3.71"),
+        ("2026-12-21", "3.57"),
+        ("2026-12-22", "3.58"),
+        ("2026-12-23", "3.55"),
+    ],
+)
+
+FEAR_GREED_PAYLOAD = {
+    "name": "Fear and Greed Index",
+    "data": [
+        {
+            "value": "62",
+            "value_classification": "Greed",
+            "timestamp": "1798070400",
+            "time_until_update": "6205",
+        },
+        {
+            "value": "58",
+            "value_classification": "Greed",
+            "timestamp": "1797984000",
+        },
+    ],
+    "metadata": {"error": None},
+}
+
+
 LIQUIDITY_CSV = {
     "WALCL": fred_csv(
         "WALCL",
@@ -228,12 +257,6 @@ MARKET_PAYLOADS = {
     "^GSPC": yahoo_chart_payload("^GSPC", default_market_closes(), price=7300.0),
     "^NDX": yahoo_chart_payload("^NDX", default_market_closes(), price=25000.0),
     "^VIX": yahoo_chart_payload("^VIX", default_market_closes(), price=14.5),
-    "EURUSD=X": yahoo_chart_payload("EURUSD=X", default_market_closes(), price=1.0842),
-    "USDJPY=X": yahoo_chart_payload("USDJPY=X", default_market_closes(), price=157.25),
-    "GBPUSD=X": yahoo_chart_payload("GBPUSD=X", default_market_closes(), price=1.2711),
-    "USDCNH=X": yahoo_chart_payload("USDCNH=X", default_market_closes(), price=7.2456),
-    "AUDUSD=X": yahoo_chart_payload("AUDUSD=X", default_market_closes(), price=0.6621),
-    "USDCAD=X": yahoo_chart_payload("USDCAD=X", default_market_closes(), price=1.3844),
 }
 
 
@@ -319,10 +342,18 @@ def mock_all_upstreams(
     fail_series: str | None = None,
     fail_ticker: str | None = None,
     fail_openrouter: bool = False,
+    fail_hy_oas: bool = False,
+    fail_fear_greed: bool = False,
 ) -> None:
-    for series_id, body in {**YIELD_CSV, **LIQUIDITY_CSV, **CALENDAR_FRED}.items():
-        status = 500 if series_id == fail_series else 200
-        text = "nope" if series_id == fail_series else body
+    for series_id, body in {
+        **YIELD_CSV,
+        **LIQUIDITY_CSV,
+        **CALENDAR_FRED,
+        HY_OAS_SERIES: HY_OAS_CSV,
+    }.items():
+        failed = series_id == fail_series or (fail_hy_oas and series_id == HY_OAS_SERIES)
+        status = 500 if failed else 200
+        text = "nope" if failed else body
         router.get(FRED_CSV, params={"id": series_id}).mock(
             return_value=Response(status, text=text)
         )
@@ -416,6 +447,11 @@ def mock_all_upstreams(
     router.get(CENSUS_RETAIL).mock(return_value=blocked)
     router.get(url__regex=NEWS_FEED_RE).mock(
         return_value=Response(200, text=news_rss_xml())
+    )
+    fng_status = 500 if fail_fear_greed else 200
+    fng_body = {"error": "unavailable"} if fail_fear_greed else FEAR_GREED_PAYLOAD
+    router.get(url__regex=r"https://api\.alternative\.me/fng/?.*").mock(
+        return_value=Response(fng_status, json=fng_body)
     )
 
 

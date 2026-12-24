@@ -15,10 +15,9 @@ from macro_pulse.constants import DEFAULT_CALENDAR_DAYS, DEFAULT_TZ
 from macro_pulse.highlights import compute_highlights
 from macro_pulse.http import build_async_client
 from macro_pulse.liquidity import load_liquidity
-from macro_pulse.markets import load_fx, load_markets
+from macro_pulse.markets import load_markets
 from macro_pulse.models import (
     CalendarSnapshot,
-    FxSnapshot,
     LiquiditySnapshot,
     MarketsSnapshot,
     MorningBrief,
@@ -28,7 +27,7 @@ from macro_pulse.models import (
     YieldCurveSnapshot,
 )
 from macro_pulse.news import load_news
-from macro_pulse.risk import compute_risk
+from macro_pulse.risk import load_risk_thermometer, unavailable_risk
 from macro_pulse.tech import load_tech
 from macro_pulse.watchlist import normalize_preset
 from macro_pulse.yields import load_yields
@@ -66,16 +65,15 @@ async def load_brief(
             yields_result,
             liquidity_result,
             markets_result,
-            fx_result,
             tech_result,
             calendar_result,
             ai_result,
             news_result,
+            risk_result,
         ) = await asyncio.gather(
             load_yields(http),
             load_liquidity(http),
             load_markets(http, tickers=tickers),
-            load_fx(http),
             load_tech(
                 http,
                 tickers=tech_tickers,
@@ -95,6 +93,7 @@ async def load_brief(
             ),
             load_ai_prices(http, fetched_at=generated),
             load_news(http, now=generated, tz_name=tz_name),
+            load_risk_thermometer(http),
             return_exceptions=True,
         )
     finally:
@@ -120,12 +119,6 @@ async def load_brief(
         markets_snap = MarketsSnapshot()
     else:
         markets_snap = markets_result
-
-    if isinstance(fx_result, Exception):
-        warnings.append(WarningItem(source="fx", message=str(fx_result)))
-        fx_snap = FxSnapshot()
-    else:
-        fx_snap = fx_result
 
     if isinstance(tech_result, Exception):
         warnings.append(WarningItem(source="tech", message=str(tech_result)))
@@ -164,21 +157,25 @@ async def load_brief(
     else:
         news_snap = news_result
 
+    if isinstance(risk_result, Exception):
+        risk_snap = unavailable_risk(failed=True)
+    else:
+        risk_snap = risk_result
+
     brief = MorningBrief(
         generated_at=generated,
         timezone=tz_name,
         yields=yields_snap,
         liquidity=liquidity_snap,
         markets=markets_snap,
-        fx=fx_snap,
         tech=tech_snap,
         calendar=calendar_snap,
         ai_prices=ai_snap,
         news=news_snap,
+        risk=risk_snap,
         warnings=warnings,
     )
     brief.highlights = compute_highlights(brief)
-    brief.risk = compute_risk(brief)
     return brief
 
 

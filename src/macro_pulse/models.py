@@ -10,7 +10,6 @@ from pydantic import BaseModel, Field
 from macro_pulse.constants import OPENROUTER_MODELS_PAGE
 
 CurveStatus = Literal["Normal", "Flat", "Inverted"]
-RiskLevel = Literal["Calm", "Watch", "Elevated", "Stress"]
 OutputFormat = Literal["table", "markdown", "json", "html"]
 
 
@@ -94,28 +93,6 @@ class MarketRow(BaseModel):
 class MarketsSnapshot(BaseModel):
     rows: list[MarketRow] = Field(default_factory=list)
     warnings: list[WarningItem] = Field(default_factory=list)
-
-
-class FxSnapshot(BaseModel):
-    rows: list[MarketRow] = Field(default_factory=list)
-    warnings: list[WarningItem] = Field(default_factory=list)
-
-
-class RiskComponent(BaseModel):
-    key: str
-    score: float | None = None
-    weight: float = 0.0
-    detail: str | None = None
-
-
-class RiskSnapshot(BaseModel):
-    score: float | None = None
-    level: RiskLevel | None = None
-    components: list[RiskComponent] = Field(default_factory=list)
-    note: str = (
-        "Score 0-100 from VIX, the 10Y-2Y curve, S&P 500 5-day return, "
-        "DXY 5-day return, and the 1-week Fed net liquidity change."
-    )
 
 
 class CompanyProfile(BaseModel):
@@ -239,6 +216,31 @@ class NewsSnapshot(BaseModel):
     warnings: list[WarningItem] = Field(default_factory=list)
 
 
+RiskComponentKey = Literal["vix", "hy_oas", "fear_greed"]
+RiskTone = Literal["Risk-On", "Neutral", "Risk-Off"]
+VixHyRegime = Literal["Calm", "Elevated", "Stress"]
+FearGreedRegime = Literal["Fear", "Neutral", "Greed"]
+
+
+class RiskComponent(BaseModel):
+    key: RiskComponentKey
+    value: float | None = None
+    observation_date: date | None = None
+    regime: str | None = None
+    score: float | None = None
+    unit: str = ""
+    source: str = ""
+    available: bool = False
+
+
+class RiskThermometerSnapshot(BaseModel):
+    components: list[RiskComponent] = Field(default_factory=list)
+    composite_score: int | None = None
+    tone: RiskTone | None = None
+    available_count: int = 0
+    warnings: list[WarningItem] = Field(default_factory=list)
+
+
 class CalendarEvent(BaseModel):
     id: str
     kind: str
@@ -280,13 +282,12 @@ class MorningBrief(BaseModel):
     yields: YieldCurveSnapshot
     liquidity: LiquiditySnapshot
     markets: MarketsSnapshot
-    fx: FxSnapshot = Field(default_factory=FxSnapshot)
-    risk: RiskSnapshot = Field(default_factory=RiskSnapshot)
     tech: TechSnapshot = Field(default_factory=TechSnapshot)
     calendar: CalendarSnapshot | None = None
     highlights: HighlightsSnapshot = Field(default_factory=HighlightsSnapshot)
     ai_prices: AiPricesSnapshot = Field(default_factory=AiPricesSnapshot)
     news: NewsSnapshot = Field(default_factory=NewsSnapshot)
+    risk: RiskThermometerSnapshot = Field(default_factory=RiskThermometerSnapshot)
     warnings: list[WarningItem] = Field(default_factory=list)
 
     def all_warnings(self) -> list[WarningItem]:
@@ -296,9 +297,9 @@ class MorningBrief(BaseModel):
             *self.yields.warnings,
             *self.liquidity.warnings,
             *self.markets.warnings,
-            *self.fx.warnings,
             *self.tech.warnings,
             *self.ai_prices.warnings,
+            *self.risk.warnings,
             *calendar_warnings,
         ]
 

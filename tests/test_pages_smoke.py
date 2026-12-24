@@ -49,6 +49,7 @@ def _markdown() -> str:
             "## Cross-Asset Markets",
             "## Sector Watchlists",
             "## Upcoming this week",
+            "## Market Risk Thermometer",
             "",
         ]
     )
@@ -64,6 +65,7 @@ def _chinese_markdown() -> str:
             "## 跨资产市场",
             "## 板块头部股追踪",
             "## 本周关注",
+            "## 市场风险温度计",
             "",
         ]
     )
@@ -78,6 +80,7 @@ def _brief(when: datetime) -> str:
             "liquidity": {"components": []},
             "markets": {"rows": []},
             "tech": {"rows": []},
+            "risk": {"components": []},
         }
     )
 

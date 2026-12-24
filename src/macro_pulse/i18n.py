@@ -25,18 +25,6 @@ MARKET_KEYS: dict[str, str] = {
     "S&P 500": "market.SPX",
     "Nasdaq 100": "market.NDX",
     "VIX": "market.VIX",
-    "EUR/USD": "fx.EURUSD",
-    "USD/JPY": "fx.USDJPY",
-    "GBP/USD": "fx.GBPUSD",
-    "USD/CNH": "fx.USDCNH",
-    "AUD/USD": "fx.AUDUSD",
-    "USD/CAD": "fx.USDCAD",
-}
-RISK_KEYS: dict[str, str] = {
-    "Calm": "risk.Calm",
-    "Watch": "risk.Watch",
-    "Elevated": "risk.Elevated",
-    "Stress": "risk.Stress",
 }
 STATUS_KEYS: dict[str, str] = {
     "Normal": "status.Normal",
@@ -121,8 +109,6 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "section.yields": "US Treasury Yield Curve",
         "section.liquidity": "Fed Net Liquidity & Funding",
         "section.markets": "Cross-Asset Market Snapshot",
-        "section.fx": "Major FX Pairs",
-        "section.risk": "Market Risk Thermometer",
         "section.tech": "Sector Watchlists",
         "section.ai_prices": "AI Token Prices",
         "ai.group.closed": "Closed-source",
@@ -205,7 +191,6 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "th.5d": "5D",
         "th.1m": "1M",
         "th.ytd": "YTD",
-        "th.trend": "Trend",
         "window.1w": "1w",
         "window.4w": "4w",
         "change": "change",
@@ -245,35 +230,10 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "chart.1m": "1 month ago",
         "chart.legend": "Yield curve legend",
         "sparkline_aria": "{label} recent trend",
-        "risk.note": (
-            "Score 0–100 from VIX, the 10Y–2Y curve, S&P 500 5-day return, "
-            "DXY 5-day return, and the 1-week Fed net liquidity change. "
-            "Missing inputs are omitted."
-        ),
-        "risk.unavailable": "Risk thermometer unavailable until at least two inputs print.",
-        "risk.Calm": "Calm",
-        "risk.Watch": "Watch",
-        "risk.Elevated": "Elevated",
-        "risk.Stress": "Stress",
-        "risk.vix": "VIX",
-        "risk.curve": "10Y–2Y curve",
-        "risk.equity": "S&P 500 5D",
-        "risk.dollar": "DXY 5D",
-        "risk.liquidity": "Liquidity 1w",
-        "risk.aria": "Market risk thermometer",
-        "fx.note": "Major pairs from the public Yahoo Finance chart endpoint.",
-        "fx.EURUSD": "EUR/USD",
-        "fx.USDJPY": "USD/JPY",
-        "fx.GBPUSD": "GBP/USD",
-        "fx.USDCNH": "USD/CNH",
-        "fx.AUDUSD": "AUD/USD",
-        "fx.USDCAD": "USD/CAD",
-        "md.fx": "Major FX Pairs",
-        "md.risk": "Market Risk Thermometer",
         "footer": (
             "Curated by MacroMeina · Open-source under MIT · "
             "Data from FRED, Yahoo Finance, official release calendars, "
-            "public news feeds, and OpenRouter"
+            "public news feeds, OpenRouter, and Alternative.me"
         ),
         "status.Normal": "Normal",
         "status.Flat": "Flat",
@@ -421,6 +381,54 @@ STRINGS: dict[Lang, dict[str, str]] = {
             "when a free official figure is unavailable. Earnings dates are listed "
             "only when confirmed by the company."
         ),
+        "section.risk": "Market Risk Thermometer",
+        "risk.lede": (
+            "A 3-second read of today's risk-on versus risk-off tone, "
+            "from VIX, US high-yield credit spreads, and crypto Fear & Greed."
+        ),
+        "risk.composite": "Composite",
+        "risk.tone.risk_on": "Risk-On",
+        "risk.tone.neutral": "Neutral",
+        "risk.tone.risk_off": "Risk-Off",
+        "risk.tone.unavailable": "Unavailable",
+        "risk.vix": "VIX",
+        "risk.hy_oas": "US HY credit spread",
+        "risk.fear_greed": "Crypto Fear & Greed",
+        "risk.regime.calm": "Calm",
+        "risk.regime.elevated": "Elevated",
+        "risk.regime.stress": "Stress",
+        "risk.regime.fear": "Fear",
+        "risk.regime.neutral": "Neutral",
+        "risk.regime.greed": "Greed",
+        "risk.unavailable": "Unavailable",
+        "risk.as_of": "As of",
+        "risk.method_summary": "How this is computed",
+        "risk.method": (
+            "Each source is mapped to a 0–100 risk-on score. "
+            "VIX maps 12 to 100 and 32 to 0. "
+            "The US high-yield OAS (FRED BAMLH0A0HYM2) maps 2.50% to 100 and 7.50% to 0. "
+            "Crypto Fear & Greed uses the published 0–100 index, where higher is greed. "
+            "The composite is the equal-weight average of the sources that printed. "
+            "60 or higher is Risk-On, below 40 is Risk-Off, otherwise Neutral. "
+            "VIX below 16 is Calm, 16 to 25 is Elevated, and 25 or higher is Stress. "
+            "HY OAS below 3.50% is Calm, 3.50% to 5.50% is Elevated, "
+            "and 5.50% or higher is Stress. "
+            "Fear & Greed at 44 or below is Fear, 45 to 55 is Neutral, and 56 or higher is Greed. "
+            "A missing source is dropped from the average."
+        ),
+        "risk.scale.off": "Risk-Off",
+        "risk.scale.neutral": "Neutral",
+        "risk.scale.on": "Risk-On",
+        "risk.partial": "The composite uses the sources that printed. A missing source is omitted.",
+        "risk.gauge_aria": "Market risk gauge from Risk-Off to Risk-On",
+        "risk.source.vix": "Yahoo Finance ^VIX",
+        "risk.source.hy_oas": "FRED BAMLH0A0HYM2",
+        "risk.source.fear_greed": "Alternative.me Fear & Greed",
+        "warning.risk.vix": "VIX could not be loaded.",
+        "warning.risk.hy_oas": "The US high-yield credit spread could not be loaded.",
+        "warning.risk.fear_greed": "The Crypto Fear & Greed Index could not be loaded.",
+        "warning.risk.all": "Market risk readings could not be loaded.",
+        "md.risk": "Market Risk Thermometer",
         "section.news": "Today's top 3",
         "news.note": (
             "The day's most important global markets events: central banks, rates, "
@@ -503,8 +511,6 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "section.yields": "美国国债收益率曲线",
         "section.liquidity": "美联储净流动性与资金面",
         "section.markets": "跨资产市场快照",
-        "section.fx": "主要汇率",
-        "section.risk": "市场风险温度计",
         "section.tech": "板块头部股追踪",
         "section.ai_prices": "AI Token 价格",
         "ai.group.closed": "闭源",
@@ -583,7 +589,6 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "th.5d": "5日",
         "th.1m": "1月",
         "th.ytd": "年初至今",
-        "th.trend": "走势",
         "window.1w": "1周",
         "window.4w": "4周",
         "change": "变动",
@@ -614,33 +619,9 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "chart.1m": "一月前",
         "chart.legend": "收益率曲线图例",
         "sparkline_aria": "{label} 近期走势",
-        "risk.note": (
-            "0–100 分，综合 VIX、10年–2年曲线、标普 500 五日涨跌、"
-            "美元指数五日涨跌，以及美联储净流动性一周变动。缺数则省略该项。"
-        ),
-        "risk.unavailable": "至少两项输入有数据后才能显示风险温度计。",
-        "risk.Calm": "平静",
-        "risk.Watch": "关注",
-        "risk.Elevated": "升温",
-        "risk.Stress": "高压",
-        "risk.vix": "VIX",
-        "risk.curve": "10年–2年曲线",
-        "risk.equity": "标普 500 五日",
-        "risk.dollar": "美元指数五日",
-        "risk.liquidity": "流动性一周",
-        "risk.aria": "市场风险温度计",
-        "fx.note": "主要货币对来自 Yahoo Finance 公开图表接口。",
-        "fx.EURUSD": "欧元/美元",
-        "fx.USDJPY": "美元/日元",
-        "fx.GBPUSD": "英镑/美元",
-        "fx.USDCNH": "美元/离岸人民币",
-        "fx.AUDUSD": "澳元/美元",
-        "fx.USDCAD": "美元/加元",
-        "md.fx": "主要汇率",
-        "md.risk": "市场风险温度计",
         "footer": (
             "MacroMeina 整理 · MIT 开源 · "
-            "数据来自 FRED、Yahoo Finance、官方发布日历、公开新闻源与 OpenRouter"
+            "数据来自 FRED、Yahoo Finance、官方发布日历、公开新闻源、OpenRouter 与 Alternative.me"
         ),
         "status.Normal": "正常",
         "status.Flat": "平坦",
@@ -779,6 +760,53 @@ STRINGS: dict[Lang, dict[str, str]] = {
             "时间默认 America/New_York（美东）。没有免费官方一致预期时显示 —。"
             "财报日期仅在公司确认后列出。"
         ),
+        "section.risk": "市场风险温度计",
+        "risk.lede": (
+            "用三秒看清当天偏风险偏好还是偏避险："
+            "综合 VIX、美国高收益债信用利差和加密恐惧贪婪指数。"
+        ),
+        "risk.composite": "综合读数",
+        "risk.tone.risk_on": "风险偏好",
+        "risk.tone.neutral": "中性",
+        "risk.tone.risk_off": "风险规避",
+        "risk.tone.unavailable": "暂无",
+        "risk.vix": "VIX",
+        "risk.hy_oas": "美国高收益债利差",
+        "risk.fear_greed": "加密恐惧贪婪",
+        "risk.regime.calm": "平静",
+        "risk.regime.elevated": "升温",
+        "risk.regime.stress": "承压",
+        "risk.regime.fear": "恐惧",
+        "risk.regime.neutral": "中性",
+        "risk.regime.greed": "贪婪",
+        "risk.unavailable": "暂无",
+        "risk.as_of": "截至",
+        "risk.method_summary": "如何计算",
+        "risk.method": (
+            "每个来源先映射到 0–100 的风险偏好分数。"
+            "VIX 从 12 对应 100、32 对应 0。"
+            "美国高收益债期权调整利差（FRED BAMLH0A0HYM2）从 2.50% 对应 100、7.50% 对应 0。"
+            "加密恐惧贪婪指数直接使用公布的 0–100 读数，越高越偏贪婪。"
+            "综合读数是已成功获取来源的等权平均。"
+            "60 及以上为风险偏好，低于 40 为风险规避，其余为中性。"
+            "VIX 低于 16 为平静，16 至 25 为升温，25 及以上为承压。"
+            "高收益债利差低于 3.50% 为平静，3.50% 至 5.50% 为升温，5.50% 及以上为承压。"
+            "恐惧贪婪指数 44 及以下为恐惧，45 至 55 为中性，56 及以上为贪婪。"
+            "缺失的来源不计入平均。"
+        ),
+        "risk.scale.off": "风险规避",
+        "risk.scale.neutral": "中性",
+        "risk.scale.on": "风险偏好",
+        "risk.partial": "综合读数只使用已获取的来源，缺失项会省略。",
+        "risk.gauge_aria": "从风险规避到风险偏好的市场风险刻度",
+        "risk.source.vix": "Yahoo Finance ^VIX",
+        "risk.source.hy_oas": "FRED BAMLH0A0HYM2",
+        "risk.source.fear_greed": "Alternative.me 恐惧贪婪指数",
+        "warning.risk.vix": "无法加载 VIX。",
+        "warning.risk.hy_oas": "无法加载美国高收益债信用利差。",
+        "warning.risk.fear_greed": "无法加载加密恐惧贪婪指数。",
+        "warning.risk.all": "无法加载市场风险读数。",
+        "md.risk": "市场风险温度计",
         "section.news": "今日三大要闻",
         "news.note": (
             "当天最重要的全球市场事件：央行、利率、通胀、汇率、大宗商品，"
@@ -901,19 +929,6 @@ def translate_status(lang: Lang, status: str | None) -> str:
         return "N/A"
     key = STATUS_KEYS.get(status)
     return t(lang, key) if key else status
-
-
-def translate_risk_level(lang: Lang, level: str | None) -> str:
-    if not level:
-        return "N/A"
-    key = RISK_KEYS.get(level)
-    return t(lang, key) if key else level
-
-
-def risk_level_i18n_key(level: str | None) -> str | None:
-    if not level:
-        return None
-    return RISK_KEYS.get(level)
 
 
 def translate_component(lang: Lang, series_id: str, fallback: str) -> str:

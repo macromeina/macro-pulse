@@ -21,6 +21,12 @@ YAHOO_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
 # Public model catalog. No API key. Standard prompt/completion rates live on each base id.
 OPENROUTER_MODELS_URL = "https://openrouter.ai/api/v1/models"
 OPENROUTER_MODELS_PAGE = "https://openrouter.ai/models"
+# ICE BofA US High Yield Index option-adjusted spread, published by FRED in percent.
+HY_OAS_SERIES = "BAMLH0A0HYM2"
+# Alternative.me Crypto Fear & Greed Index. Public JSON, no API key.
+FEAR_GREED_URL = "https://api.alternative.me/fng/"
+FEAR_GREED_PAGE = "https://alternative.me/crypto/fear-and-greed-index/"
+VIX_SYMBOL = "^VIX"
 # quoteSummary is fetched only while the page is built. The chart endpoint does not
 # include market cap, revenue, earnings, or fund size, and it is not called from the browser.
 YAHOO_QUOTE_SUMMARY_URL = "https://query1.finance.yahoo.com/v10/finance/quoteSummary/{symbol}"
@@ -123,18 +129,6 @@ DEFAULT_TICKERS: list[tuple[str, str]] = [
 ]
 
 TICKER_LABELS: dict[str, str] = {symbol: label for symbol, label in DEFAULT_TICKERS}
-
-# Major FX pairs from the same public Yahoo chart endpoint. Kept separate from
-# the cross-asset watchlist so --tickers does not drop these livestream quotes.
-FX_TICKERS: list[tuple[str, str]] = [
-    ("EURUSD=X", "EUR/USD"),
-    ("USDJPY=X", "USD/JPY"),
-    ("GBPUSD=X", "GBP/USD"),
-    ("USDCNH=X", "USD/CNH"),
-    ("AUDUSD=X", "AUD/USD"),
-    ("USDCAD=X", "USD/CAD"),
-]
-FX_TICKER_LABELS: dict[str, str] = {symbol: label for symbol, label in FX_TICKERS}
 
 SPARKLINE_POINTS = 30
 YIELD_LOOKBACK_1W_DAYS = 7
