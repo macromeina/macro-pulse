@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from html.parser import HTMLParser
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -26,6 +26,8 @@ from macro_pulse.models import (
     MorningBrief,
     NewsItem,
     NewsSnapshot,
+    RiskComponent,
+    RiskThermometerSnapshot,
     TechRow,
     TechSnapshot,
     WarningItem,
@@ -302,6 +304,43 @@ def _sample_brief(*, missing: bool = False, hostile: bool = False) -> MorningBri
         ],
         warnings=[WarningItem(source="Yahoo:NVDA", message=warning_message)] if missing else [],
     )
+    risk = RiskThermometerSnapshot(
+        components=[
+            RiskComponent(
+                key="vix",
+                value=None if missing else 14.50,
+                observation_date=None if missing else date(2026, 12, 23),
+                regime=None if missing else "Calm",
+                score=None if missing else 87.5,
+                unit="index",
+                source="Yahoo Finance",
+                available=not missing,
+            ),
+            RiskComponent(
+                key="hy_oas",
+                value=None if missing else 3.55,
+                observation_date=None if missing else date(2026, 12, 23),
+                regime=None if missing else "Elevated",
+                score=None if missing else 79.0,
+                unit="percent",
+                source="FRED",
+                available=not missing,
+            ),
+            RiskComponent(
+                key="fear_greed",
+                value=None if missing else 62,
+                observation_date=None if missing else date(2026, 12, 24),
+                regime=None if missing else "Greed",
+                score=None if missing else 62.0,
+                unit="index",
+                source="Alternative.me",
+                available=not missing,
+            ),
+        ],
+        composite_score=None if missing else 76,
+        tone=None if missing else "Risk-On",
+        available_count=0 if missing else 3,
+    )
     news = NewsSnapshot(
         items=[
             NewsItem(
@@ -340,6 +379,7 @@ def _sample_brief(*, missing: bool = False, hostile: bool = False) -> MorningBri
         markets=markets,
         tech=tech,
         news=news,
+        risk=risk,
     )
 
 
@@ -400,7 +440,7 @@ def test_html_has_valid_structure_and_dashboard_sections() -> None:
     footer = (
         "Curated by MacroMeina · Open-source under MIT · "
         "Data from FRED, Yahoo Finance, official release calendars, "
-        "public news feeds, and OpenRouter"
+        "public news feeds, OpenRouter, and Alternative.me"
     )
     assert footer in html
     assert "Upcoming Macro &amp; Earnings Calendar" in html
@@ -412,6 +452,16 @@ def test_html_has_valid_structure_and_dashboard_sections() -> None:
     assert 'id="news"' in html
     assert html.index('id="about"') < html.index('id="news"')
     assert html.index('id="news"') < html.index('class="kpi-grid"')
+    assert html.index('class="kpi-grid"') < html.index('id="risk"')
+    assert html.index('id="risk"') < html.index('id="highlights"')
+    assert 'data-i18n="section.risk"' in html
+    assert "Market Risk Thermometer" in html
+    assert "Risk-On" in html
+    assert "3.55%" in html
+    assert 'data-risk-component="vix"' in html
+    assert 'data-risk-component="hy_oas"' in html
+    assert 'data-risk-component="fear_greed"' in html
+    assert "How this is computed" in html
     assert "Chip stocks fall after export-control bill" in html
     assert "Dollar steadies ahead of US inflation data" in html
     assert "Tankers hit in latest Gulf escalation" in html
@@ -539,6 +589,7 @@ def test_html_shows_macromeina_avatar_and_about_before_kpis() -> None:
     assert "https://x.com/MacroMeina" in html
     assert html.index('id="about"') < html.index('id="news"')
     assert html.index('id="news"') < html.index('class="kpi-grid"')
+    assert html.index('class="kpi-grid"') < html.index('id="risk"')
     assert "发开者" not in html
 
 
@@ -680,6 +731,9 @@ def test_html_lang_zh_bakes_chinese_default_and_keeps_toggle() -> None:
     assert 'data-i18n="section.calendar">本周宏观与财报日历</h2>' in html
     assert 'data-i18n="section.highlights">对比要点</h2>' in html
     assert 'data-i18n="section.news">今日三大要闻</h2>' in html
+    assert 'data-i18n="section.risk">市场风险温度计</h2>' in html
+    assert 'data-i18n="risk.tone.risk_on">风险偏好</span>' in html
+    assert "如何计算" in html
     assert "标题和摘要保持原文，避免翻译改动原意。" in html
     assert 'data-i18n="watchlist.preset">观察名单预设</span>' in html
     assert 'data-i18n="tech.NVDA">英伟达</span>' in html

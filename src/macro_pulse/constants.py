@@ -21,6 +21,12 @@ YAHOO_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
 # Public model catalog. No API key. Standard prompt/completion rates live on each base id.
 OPENROUTER_MODELS_URL = "https://openrouter.ai/api/v1/models"
 OPENROUTER_MODELS_PAGE = "https://openrouter.ai/models"
+# ICE BofA US High Yield Index option-adjusted spread, published by FRED in percent.
+HY_OAS_SERIES = "BAMLH0A0HYM2"
+# Alternative.me Crypto Fear & Greed Index. Public JSON, no API key.
+FEAR_GREED_URL = "https://api.alternative.me/fng/"
+FEAR_GREED_PAGE = "https://alternative.me/crypto/fear-and-greed-index/"
+VIX_SYMBOL = "^VIX"
 # quoteSummary is fetched only while the page is built. The chart endpoint does not
 # include market cap, revenue, earnings, or fund size, and it is not called from the browser.
 YAHOO_QUOTE_SUMMARY_URL = "https://query1.finance.yahoo.com/v10/finance/quoteSummary/{symbol}"
