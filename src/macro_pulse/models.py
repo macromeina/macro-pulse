@@ -26,6 +26,10 @@ class YieldRow(BaseModel):
     observation_date: date | None = None
     change_1d_bps: float | None = None
     change_5d_bps: float | None = None
+    value_1w: float | None = None
+    value_1m: float | None = None
+    date_1w: date | None = None
+    date_1m: date | None = None
     unit: str = "percent"
 
 
@@ -69,6 +73,7 @@ class LiquiditySnapshot(BaseModel):
     prior_net_liquidity_billions: float | None = None
     prior_change_billions: float | None = None
     prior_change_percent: float | None = None
+    history_billions: list[float] = Field(default_factory=list)
     warnings: list[WarningItem] = Field(default_factory=list)
 
 
@@ -82,6 +87,7 @@ class MarketRow(BaseModel):
     change_5d_pct: float | None = None
     change_1m_pct: float | None = None
     change_ytd_pct: float | None = None
+    sparkline: list[float] = Field(default_factory=list)
 
 
 class MarketsSnapshot(BaseModel):

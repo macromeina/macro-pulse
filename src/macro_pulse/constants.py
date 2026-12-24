@@ -143,6 +143,11 @@ FX_CNH_FALLBACK_LABEL = "USD/CNY"
 FX_PAIR_DIGITS: dict[str, int] = {label: digits for _, label, digits in FX_PAIRS}
 FX_PAIR_DIGITS[FX_CNH_FALLBACK_LABEL] = 4
 
+SPARKLINE_POINTS = 30
+YIELD_LOOKBACK_1W_DAYS = 7
+YIELD_LOOKBACK_1M_DAYS = 30
+LIQUIDITY_HISTORY_POINTS = 40
+
 # High-attention tech & AI names for the livestream watchlist.
 TECH_TICKERS: list[tuple[str, str]] = [
     ("NVDA", "NVIDIA"),

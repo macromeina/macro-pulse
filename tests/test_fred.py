@@ -28,7 +28,10 @@ def test_parse_fred_value_treats_dot_and_blank_as_missing() -> None:
 
 def test_parse_fred_csv_skips_missing_and_sorts() -> None:
     observations = parse_fred_csv(YIELD_CSV["DGS10"])
-    assert [obs.date.isoformat() for obs in observations] == [
+    dates = [obs.date.isoformat() for obs in observations]
+    assert dates == sorted(dates)
+    assert "2026-12-10" not in dates
+    assert dates[-7:] == [
         "2026-12-08",
         "2026-12-09",
         "2026-12-11",
