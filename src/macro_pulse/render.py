@@ -255,6 +255,28 @@ def format_highlight_item(item: HighlightItem, lang: Lang) -> str:
     )
 
 
+def render_news_markdown(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
+    resolved = normalize_lang(lang)
+    snapshot = brief.news
+    lines = [f"## {t(resolved, 'section.news')}", ""]
+    if not snapshot.items:
+        lines.append(t(resolved, "news.unavailable"))
+        lines.append("")
+        return "\n".join(lines)
+    for index, item in enumerate(snapshot.items, start=1):
+        stamp = f" · {item.published_display}" if item.published_display else ""
+        lines.append(f"{index}. **{item.headline}**")
+        lines.append(f"   {item.summary}")
+        lines.append(f"   {item.source}{stamp} · {item.url}")
+        lines.append("")
+    if snapshot.incomplete or len(snapshot.items) < 3:
+        lines.append(f"_{t(resolved, 'news.incomplete')}_")
+        lines.append("")
+    lines.append(f"_{t(resolved, 'news.original_language')}_")
+    lines.append("")
+    return "\n".join(lines)
+
+
 def render_highlights_markdown(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
     resolved = normalize_lang(lang)
     snapshot = highlights_for(brief)
@@ -352,6 +374,9 @@ def render_brief_markdown(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
         f"_{t(resolved, 'md.generated', stamp=stamp, tz=brief.timezone)}_",
         "",
     ]
+    news_md = render_news_markdown(brief, resolved).rstrip()
+    if news_md:
+        parts.extend([news_md, ""])
     highlights_md = render_highlights_markdown(brief, resolved).rstrip()
     if highlights_md:
         parts.extend([highlights_md, ""])

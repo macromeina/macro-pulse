@@ -831,6 +831,60 @@ def _calendar_section(brief: MorningBrief, lang: Lang) -> str:
     )
 
 
+def _news_section(brief: MorningBrief, lang: Lang) -> str:
+    snapshot = brief.news
+    items_html = []
+    for index, item in enumerate(snapshot.items, start=1):
+        stamp = item.published_display or ""
+        items_html.append(
+            '<li class="news-item">'
+            f'<p class="news-rank">{index}</p>'
+            '<div class="news-copy">'
+            f'<h3 class="news-headline"><a href="{_e(item.url)}" rel="noopener noreferrer" '
+            f'target="_blank">{_e(item.headline)}</a></h3>'
+            f'<p class="news-summary">{_e(item.summary)}</p>'
+            '<p class="news-meta">'
+            f'<span{_i18n_attr("news.source")}>{_e(t(lang, "news.source"))}</span> '
+            f"{_e(item.source)}"
+            + (
+                f' · <span{_i18n_attr("news.published")}>{_e(t(lang, "news.published"))}</span> '
+                f"{_e(stamp)}"
+                if stamp
+                else ""
+            )
+            + f' · <a class="news-open" href="{_e(item.url)}" rel="noopener noreferrer" '
+            f'target="_blank"{_i18n_attr("news.open")}>{_e(t(lang, "news.open"))}</a>'
+            "</p></div></li>"
+        )
+    notes = [
+        f'<p class="note"{_i18n_attr("news.note")}>{_e(t(lang, "news.note"))}</p>',
+        (
+            f'<p class="note"{_i18n_attr("news.original_language")}>'
+            f'{_e(t(lang, "news.original_language"))}</p>'
+        ),
+    ]
+    if not snapshot.items:
+        notes.append(
+            f'<p class="note news-status"{_i18n_attr("news.unavailable")}>'
+            f'{_e(t(lang, "news.unavailable"))}</p>'
+        )
+    elif snapshot.incomplete or len(snapshot.items) < 3:
+        notes.append(
+            f'<p class="note news-status"{_i18n_attr("news.incomplete")}>'
+            f'{_e(t(lang, "news.incomplete"))}</p>'
+        )
+    body = (
+        f'<ol class="news-list">{"".join(items_html)}</ol>' if items_html else ""
+    )
+    return (
+        '<section class="card" id="news">'
+        f'<h2{_i18n_attr("section.news")}>{_e(t(lang, "section.news"))}</h2>'
+        f"{body}"
+        f"{''.join(notes)}"
+        "</section>"
+    )
+
+
 def _highlights_section(brief: MorningBrief, lang: Lang) -> str:
     snapshot = highlights_for(brief)
     if not snapshot.items:
@@ -1248,6 +1302,23 @@ td.custom-asset .row-remove { margin-left: 8px; vertical-align: middle; }
 .watchlist-controls .note { grid-column: 1 / -1; margin: 0; }
 .highlight-list { margin: 0; padding-left: 18px; }
 .highlight-list li { margin: 0 0 6px; }
+.news-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.news-item {
+  display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: 10px;
+  padding: 10px 0 2px; border-top: 1px solid var(--line);
+}
+.news-item:first-child { border-top: 0; padding-top: 0; }
+.news-rank {
+  margin: 0; color: var(--accent); font-weight: 750; font-size: 1.05rem; line-height: 1.3;
+}
+.news-copy { min-width: 0; }
+.news-headline { margin: 0 0 6px; font-size: 1.02rem; line-height: 1.35; }
+.news-headline a { color: var(--text); }
+.news-headline a:hover { color: var(--accent); }
+.news-summary { margin: 0 0 6px; }
+.news-meta { margin: 0; color: var(--muted); font-size: 0.86rem; }
+.news-open { white-space: nowrap; }
+.news-status { color: var(--text); }
 .sector-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
 .sector-tab {
   appearance: none; border: 1px solid var(--line); background: var(--bg-elev);
@@ -1530,6 +1601,7 @@ def render_brief_html(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
     </header>
     {_about_section(resolved)}
     {_warnings_html(warnings, resolved)}
+    {_news_section(brief, resolved)}
     {_kpi_strip(brief, resolved)}
     {_highlights_section(brief, resolved)}
     {_yields_section(brief, resolved)}

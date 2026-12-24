@@ -40,6 +40,7 @@ INDEX_REQUIRED = (
     'data-i18n="section.liquidity"',
     'data-i18n="section.markets"',
     'data-i18n="section.tech"',
+    'data-i18n="section.news"',
     'data-i18n="th.macd"',
     'data-i18n="th.vol_price"',
     'data-i18n="th.volume"',

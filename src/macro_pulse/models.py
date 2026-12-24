@@ -173,6 +173,23 @@ class HighlightsSnapshot(BaseModel):
     items: list[HighlightItem] = Field(default_factory=list)
 
 
+class NewsItem(BaseModel):
+    headline: str
+    summary: str
+    source: str
+    url: str
+    published_at: datetime | None = None
+    published_display: str = ""
+
+
+class NewsSnapshot(BaseModel):
+    items: list[NewsItem] = Field(default_factory=list)
+    fetched_feeds: list[str] = Field(default_factory=list)
+    failed_feeds: list[str] = Field(default_factory=list)
+    incomplete: bool = False
+    warnings: list[WarningItem] = Field(default_factory=list)
+
+
 class CalendarEvent(BaseModel):
     id: str
     kind: str
@@ -217,6 +234,7 @@ class MorningBrief(BaseModel):
     tech: TechSnapshot = Field(default_factory=TechSnapshot)
     calendar: CalendarSnapshot | None = None
     highlights: HighlightsSnapshot = Field(default_factory=HighlightsSnapshot)
+    news: NewsSnapshot = Field(default_factory=NewsSnapshot)
     warnings: list[WarningItem] = Field(default_factory=list)
 
     def all_warnings(self) -> list[WarningItem]:
