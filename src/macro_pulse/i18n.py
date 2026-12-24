@@ -224,7 +224,12 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "profile.close": "Close",
         "chart_unavailable": "Yield curve chart unavailable until at least two tenors print.",
         "chart_unavailable_aria": "Yield curve unavailable",
-        "chart_aria": "US Treasury yield curve",
+        "chart_aria": "US Treasury yield curve with 1-week and 1-month comparison",
+        "chart.latest": "Latest",
+        "chart.1w": "1 week ago",
+        "chart.1m": "1 month ago",
+        "chart.legend": "Yield curve legend",
+        "sparkline_aria": "{label} recent trend",
         "footer": (
             "Curated by MacroMeina · Open-source under MIT · "
             "Data from FRED, Yahoo Finance, official release calendars, "
@@ -608,7 +613,12 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "profile.close": "关闭",
         "chart_unavailable": "至少两个期限有数据后才能绘制收益率曲线。",
         "chart_unavailable_aria": "收益率曲线暂不可用",
-        "chart_aria": "美国国债收益率曲线",
+        "chart_aria": "美国国债收益率曲线，含一周前与一月前对比",
+        "chart.latest": "最新",
+        "chart.1w": "一周前",
+        "chart.1m": "一月前",
+        "chart.legend": "收益率曲线图例",
+        "sparkline_aria": "{label} 近期走势",
         "footer": (
             "MacroMeina 整理 · MIT 开源 · "
             "数据来自 FRED、Yahoo Finance、官方发布日历、公开新闻源、OpenRouter 与 Alternative.me"

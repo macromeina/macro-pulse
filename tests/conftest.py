@@ -96,8 +96,9 @@ CALENDAR_FRED = {
 }
 
 
-def yield_rows(latest: float, days: int = 8) -> list[tuple[str, str]]:
-    start = date(2026, 12, 8)
+def yield_rows(latest: float, days: int = 45) -> list[tuple[str, str]]:
+    end = date(2026, 12, 15)
+    start = end - timedelta(days=days - 1)
     rows: list[tuple[str, str]] = []
     for i in range(days):
         day = start + timedelta(days=i)
@@ -113,6 +114,7 @@ YIELD_CSV = {
     "DGS10": fred_csv(
         "DGS10",
         [
+            *[row for row in yield_rows(4.09, days=40) if row[0] < "2026-12-08"],
             ("2026-12-08", "4.10"),
             ("2026-12-09", "4.12"),
             ("2026-12-10", "."),

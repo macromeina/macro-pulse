@@ -171,6 +171,17 @@ def compute_returns(series: ChartSeries) -> dict[str, float | None]:
     }
 
 
+def sparkline_closes(series: ChartSeries, points: int = 30) -> list[float]:
+    """Return the latest daily closes for a compact sparkline. Short series stay short."""
+    closes = [bar.close for bar in series.bars]
+    if series.regular_market_price is not None:
+        if not closes or closes[-1] != series.regular_market_price:
+            closes.append(series.regular_market_price)
+    if points > 0 and len(closes) > points:
+        return closes[-points:]
+    return closes
+
+
 def compute_volume_stats(series: ChartSeries, window: int = 20) -> dict[str, float | None]:
     """Latest daily volume, 20-day average volume, and relative volume."""
     volumes = [bar.volume for bar in series.bars if bar.volume is not None]

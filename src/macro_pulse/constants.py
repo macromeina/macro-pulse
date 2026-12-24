@@ -130,6 +130,11 @@ DEFAULT_TICKERS: list[tuple[str, str]] = [
 
 TICKER_LABELS: dict[str, str] = {symbol: label for symbol, label in DEFAULT_TICKERS}
 
+SPARKLINE_POINTS = 30
+YIELD_LOOKBACK_1W_DAYS = 7
+YIELD_LOOKBACK_1M_DAYS = 30
+LIQUIDITY_HISTORY_POINTS = 40
+
 # High-attention tech & AI names for the livestream watchlist.
 TECH_TICKERS: list[tuple[str, str]] = [
     ("NVDA", "NVIDIA"),

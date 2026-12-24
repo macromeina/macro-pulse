@@ -6,6 +6,8 @@ All notable changes to macro-pulse are documented here.
 
 ### Added
 
+- US Treasury yield curve chart now overlays 1-week and 1-month comparison curves from the FRED history already fetched, with a bilingual legend. The existing tenor table stays beside the chart.
+- Compact inline SVG sparklines for Fed net liquidity, the cross-asset snapshot, and KPI cards. Short or missing series omit the sparkline.
 - A **Market Risk Thermometer / 市场风险温度计** on the dashboard and morning brief. It combines VIX from Yahoo Finance, the US high-yield option-adjusted spread (`BAMLH0A0HYM2` from FRED), and the Alternative.me Crypto Fear & Greed Index. Each source shows its latest value, date, and a plain-language regime, plus an equal-weight Risk-On / Neutral / Risk-Off composite. A failed source is marked unavailable and does not stop the Pages build.
 - AI token prices on the morning brief and dashboard: five closed-source and five open-weight models ranked by the Artificial Analysis Intelligence Index v5.1, priced from the public OpenRouter models catalog at build time. A failed fetch leaves the rest of the brief intact and shows the section as unavailable.
 - A **Today's top 3 / 今日三大要闻** dashboard section with the day's most important global markets events. Each item shows the headline, one short sentence on what happened, the source, the publication time, and a link to the original report. Stories come from public RSS feeds (BBC Business, CNBC, Google News, Investing.com, Federal Reserve, and ECB) with no API key. A failed feed does not stop the Pages build; the section shows a short note if stories cannot be loaded. Headlines and summaries stay in the source language.
