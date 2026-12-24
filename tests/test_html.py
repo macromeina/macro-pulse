@@ -225,14 +225,25 @@ def _sample_brief(*, missing: bool = False, hostile: bool = False) -> MorningBri
                 volume=None if missing else 182_400_000,
                 avg_volume_20d=None if missing else 128_450_000,
                 rel_volume=None if missing else 1.42,
+                macd=None if missing else 1.24,
+                macd_signal=None if missing else 0.82,
+                macd_histogram=None if missing else 0.42,
+                macd_state=None if missing else "bull",
+                volume_price=None if missing else "price_up_vol_up",
             ),
             TechRow(
                 symbol="AAPL",
                 label="Apple",
                 sector="tech",
                 price=None if missing else 228.0,
+                change_1d_pct=None if missing else -0.4,
                 volume=None if missing else 55_000_000,
                 rel_volume=None if missing else 0.98,
+                macd=None if missing else -0.5,
+                macd_signal=None if missing else -0.32,
+                macd_histogram=None if missing else -0.18,
+                macd_state=None if missing else "bear",
+                volume_price=None if missing else "price_down_vol_up",
             ),
             TechRow(
                 symbol="LLY",
@@ -539,11 +550,11 @@ def test_html_tip_button_links_to_buy_me_a_coffee() -> None:
     assert button["href"] == url
     assert button["target"] == "_blank"
     assert button["rel"] == "noopener noreferrer"
-    assert button["text"] == "Buy me a coffee"
-    assert button["aria-label"] == "Buy me a coffee"
+    assert button["text"] == "Buy me a book"
+    assert button["aria-label"] == "Buy me a book"
     assert button.get("data-i18n-aria") == "tip.coffee"
     assert button.get("svg") == "1"
-    assert 'data-i18n="tip.coffee">Buy me a coffee</span>' in html
+    assert 'data-i18n="tip.coffee">Buy me a book</span>' in html
     assert html.count(url) == 1
     assert html.index('class="tip-btn"') > html.index('id="about"')
     assert html.index('class="tip-btn"') < html.index('class="about-links"')
@@ -552,16 +563,19 @@ def test_html_tip_button_links_to_buy_me_a_coffee() -> None:
     assert "cdn.buymeacoffee.com" not in html
     assert "buymeacoffee.com/widget" not in html
     assert "<script src=" not in html
-    assert '"tip.coffee": "Buy me a coffee"' in html
-    assert '"tip.coffee": "请我喝杯咖啡"' in html
+    assert '"tip.coffee": "Buy me a book"' in html
+    assert '"tip.coffee": "给我买本书"' in html
+    assert "background: #d4a017; color: #fff;" in html
+    assert ".tip-btn:hover { border-color: #9a7209; background: #c4920a; color: #fff;" in html
+    assert ".tip-icon { display: block; flex: 0 0 auto; color: #fff; }" in html
 
     chinese = _tip_buttons(render_brief_html(_sample_brief(), lang="zh"))
     assert len(chinese) == 1
     assert chinese[0]["href"] == url
     assert chinese[0]["target"] == "_blank"
     assert chinese[0]["rel"] == "noopener noreferrer"
-    assert chinese[0]["text"] == "请我喝杯咖啡"
-    assert chinese[0]["aria-label"] == "请我喝杯咖啡"
+    assert chinese[0]["text"] == "给我买本书"
+    assert chinese[0]["aria-label"] == "给我买本书"
 
 
 def test_html_publishes_avatar_beside_output(tmp_path: Path) -> None:
@@ -630,6 +644,16 @@ def test_html_includes_language_toggle_and_i18n_runtime() -> None:
     assert "医疗健康头部股" in html
     assert "网络安全头部股" in html
     assert "量比" in html
+    assert "量价" in html
+    assert "价涨量增" in html
+    assert 'data-i18n="th.macd"' in html
+    assert 'data-i18n="th.vol_price">Vol/Price</th>' in html
+    assert 'data-i18n="th.volume">Volume</th>' in html
+    assert 'data-i18n="th.rel_vol">Rel Vol</th>' in html
+    assert "+0.420" in html
+    assert 'data-i18n="macd.bull">Bull</span>' in html
+    assert 'data-i18n="vp.price_up_vol_up">Price up, vol up</td>' in html
+    assert 'data-i18n="vp.price_down_vol_up">Price down, vol up</td>' in html
     assert "本周宏观与财报日历" in html
     assert "对比要点" in html
     assert "观察名单预设" in html
@@ -668,6 +692,11 @@ def test_html_lang_zh_bakes_chinese_default_and_keeps_toggle() -> None:
     assert 'data-i18n="sector.country-etfs">国家 ETF</h3>' in html
     assert 'data-i18n="preset.china-tech">中国科技</option>' in html
     assert "HK$349.40 HKD" in html
+    assert 'data-i18n="th.macd">MACD</th>' in html
+    assert 'data-i18n="th.vol_price">量价</th>' in html
+    assert 'data-i18n="macd.bull">多头</span>' in html
+    assert 'data-i18n="vp.price_up_vol_up">价涨量增</td>' in html
+    assert 'data-i18n="vp.price_down_vol_up">价跌量增</td>' in html
     assert "医疗健康头部股" in html
     assert "网络安全头部股" in html
     assert "MacroMeina YouTube 每日直播同款宏观与 AI 科技股看板" in html

@@ -10,6 +10,7 @@ from pathlib import Path
 from macro_pulse.calc import (
     format_date,
     format_listing_price,
+    format_macd,
     format_number,
     format_rel_volume,
     format_signed,
@@ -53,6 +54,7 @@ from macro_pulse.i18n import (
     translate_status,
     translate_tech,
 )
+from macro_pulse.indicators import macd_tone, volume_price_tone
 from macro_pulse.models import (
     LiquidityComponent,
     LiquidityDelta,
@@ -689,6 +691,35 @@ def _profile_button(symbol: str, i18n_key: str | None, label_html: str, as_of) -
     )
 
 
+def _macd_cell(row, lang: Lang) -> str:
+    state = row.macd_state
+    if row.macd_histogram is None or state is None:
+        return '<td class="num">N/A</td>'
+    tone = macd_tone(state)
+    key = f"macd.{state}"
+    detail = (
+        f"MACD {format_macd(row.macd)}, signal {format_macd(row.macd_signal)}, "
+        f"histogram {format_macd(row.macd_histogram)}"
+    )
+    return (
+        f'<td class="num {tone} ind" title="{_e(detail)}">'
+        f"{_e(format_macd(row.macd_histogram))}"
+        f'<span class="ind-tag"{_i18n_attr(key)}>{_e(t(lang, key))}</span>'
+        "</td>"
+    )
+
+
+def _volume_price_cell(row, lang: Lang) -> str:
+    state = row.volume_price
+    if not state:
+        return '<td class="num">N/A</td>'
+    key = f"vp.{state}"
+    tone = volume_price_tone(state)
+    return (
+        f'<td class="num {tone} vp"{_i18n_attr(key)}>{_e(t(lang, key))}</td>'
+    )
+
+
 def _tech_table(rows: list, lang: Lang) -> str:
     body = []
     for row in rows:
@@ -712,6 +743,8 @@ def _tech_table(rows: list, lang: Lang) -> str:
             f"{_delta_td(row.change_ytd_pct, 2, '%')}"
             f'<td class="num">{_e(format_volume(row.volume))}</td>'
             f'<td class="{rel_class}">{_e(format_rel_volume(row.rel_volume))}</td>'
+            f"{_macd_cell(row, lang)}"
+            f"{_volume_price_cell(row, lang)}"
             "</tr>"
         )
     return (
@@ -726,6 +759,8 @@ def _tech_table(rows: list, lang: Lang) -> str:
         f'<th{_i18n_attr("th.ytd")}>{_e(t(lang, "th.ytd"))}</th>'
         f'<th{_i18n_attr("th.volume")}>{_e(t(lang, "th.volume"))}</th>'
         f'<th{_i18n_attr("th.rel_vol")}>{_e(t(lang, "th.rel_vol"))}</th>'
+        f'<th{_i18n_attr("th.macd")}>{_e(t(lang, "th.macd"))}</th>'
+        f'<th{_i18n_attr("th.vol_price")}>{_e(t(lang, "th.vol_price"))}</th>'
         "</tr></thead>"
         f"<tbody>{''.join(body)}</tbody></table></div>"
     )
@@ -1112,13 +1147,13 @@ header.hero {
 .about p { margin: 0; max-width: 46rem; }
 .tip-btn {
   display: inline-flex; align-items: center; gap: 7px; flex: 0 0 auto;
-  min-height: 36px; border: 1px solid rgba(212, 175, 55, 0.8); border-radius: 999px;
-  padding: 6px 13px 6px 11px; background: var(--bg-elev); color: var(--text);
-  font-size: 0.84rem; font-weight: 650; line-height: 1.2; white-space: nowrap;
+  min-height: 36px; border: 1px solid #b8860b; border-radius: 999px;
+  padding: 6px 13px 6px 11px; background: #d4a017; color: #fff;
+  font-size: 0.84rem; font-weight: 700; line-height: 1.2; white-space: nowrap;
 }
-.tip-btn:hover { border-color: #e0c36a; color: var(--text); text-decoration: none; }
+.tip-btn:hover { border-color: #9a7209; background: #c4920a; color: #fff; text-decoration: none; }
 .tip-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.tip-icon { display: block; flex: 0 0 auto; color: #d4af37; }
+.tip-icon { display: block; flex: 0 0 auto; color: #fff; }
 .about-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .about-links a {
   border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px;
@@ -1151,6 +1186,7 @@ th {
   letter-spacing: 0.05em;
 }
 td.num, th:nth-child(n+3) { text-align: right; }
+#tech th, #tech td { padding-left: 7px; padding-right: 7px; }
 .name-tip {
   appearance: none; background: none; border: 0; padding: 0; margin: 0;
   color: inherit; font: inherit; text-align: left; cursor: pointer;
@@ -1212,6 +1248,8 @@ td.num, th:nth-child(n+3) { text-align: right; }
 .down { color: var(--down); font-weight: 650; }
 .flat { color: var(--flat); }
 .rel-hot { color: var(--accent); font-weight: 700; }
+.ind-tag { margin-left: 0.4em; font-size: 0.78rem; font-weight: 650; }
+td.vp { font-size: 0.82rem; font-weight: 650; }
 .watchlist-controls {
   display: grid; grid-template-columns: minmax(180px, 240px) 1fr; gap: 12px;
   margin: 0 0 14px; align-items: end;

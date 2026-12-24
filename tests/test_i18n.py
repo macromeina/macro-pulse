@@ -54,10 +54,21 @@ def test_translate_dashboard_labels() -> None:
     assert t("zh", "byline") == "开发者：MacroMeina"
     assert t("en", "about.title") == "About MacroMeina"
     assert t("zh", "about.title") == "关于 MacroMeina"
-    assert t("en", "tip.coffee") == "Buy me a coffee"
-    assert t("zh", "tip.coffee") == "请我喝杯咖啡"
+    assert t("en", "tip.coffee") == "Buy me a book"
+    assert t("zh", "tip.coffee") == "给我买本书"
     assert "发开者" not in t("zh", "byline")
     assert "开发者" in t("zh", "about.body")
+    assert t("en", "th.macd") == "MACD"
+    assert t("zh", "th.vol_price") == "量价"
+    assert t("en", "macd.bull") == "Bull"
+    assert t("zh", "macd.cross_up") == "金叉"
+    assert t("en", "vp.price_up_vol_up") == "Price up, vol up"
+    assert t("zh", "vp.price_down_vol_up") == "价跌量增"
+    assert "volume multiple" in t("en", "tech.note")
+    assert "量倍" in t("zh", "tech.note")
+    assert t("en", "th.volume") == "Volume"
+    assert t("zh", "th.volume") == "成交量"
+    assert t("zh", "th.rel_vol") == "量比"
     assert t("en", "sector.china-tech") == "China Tech Leaders"
     assert t("zh", "sector.china-tech") == "中国科技"
     assert t("en", "preset.country-etfs") == "Country ETFs"

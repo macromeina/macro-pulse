@@ -13,6 +13,7 @@ from rich.text import Text
 from macro_pulse.calc import (
     format_date,
     format_listing_price,
+    format_macd,
     format_number,
     format_rel_volume,
     format_signed,
@@ -33,6 +34,7 @@ from macro_pulse.i18n import (
     translate_status,
     translate_tech,
 )
+from macro_pulse.indicators import macd_tone
 from macro_pulse.models import (
     CalendarEvent,
     CalendarSnapshot,
@@ -183,15 +185,28 @@ def render_markets_markdown(snapshot: MarketsSnapshot, lang: str = DEFAULT_LANG)
     return "\n".join(lines) + "\n" + _warnings_markdown(snapshot.warnings, resolved)
 
 
+def _macd_label(row, lang: Lang) -> str:
+    if row.macd_histogram is None or row.macd_state is None:
+        return "N/A"
+    return f"{format_macd(row.macd_histogram)} {t(lang, f'macd.{row.macd_state}')}"
+
+
+def _volume_price_label(row, lang: Lang) -> str:
+    if not row.volume_price:
+        return "N/A"
+    return t(lang, f"vp.{row.volume_price}")
+
+
 def _tech_markdown_table(rows: list, lang: Lang) -> list[str]:
     lines = [
         (
             f"| {t(lang, 'md.th.asset')} | {t(lang, 'md.th.symbol')} | "
             f"{t(lang, 'md.th.last')} | {t(lang, 'th.1d')} | {t(lang, 'th.5d')} | "
             f"{t(lang, 'th.1m')} | {t(lang, 'th.ytd')} | "
-            f"{t(lang, 'md.th.volume')} | {t(lang, 'md.th.rel_vol')} |"
+            f"{t(lang, 'md.th.volume')} | {t(lang, 'md.th.rel_vol')} | "
+            f"{t(lang, 'th.macd')} | {t(lang, 'th.vol_price')} |"
         ),
-        "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
     ]
     for row in rows:
         rel = format_rel_volume(row.rel_volume)
@@ -200,7 +215,7 @@ def _tech_markdown_table(rows: list, lang: Lang) -> list[str]:
         lines.append(
             (
                 "| {label} | `{symbol}` | {price} | {d1} | {d5} | {m1} | "
-                "{ytd} | {vol} | {rel} |"
+                "{ytd} | {vol} | {rel} | {macd} | {vol_price} |"
             ).format(
                 label=translate_tech(lang, row.label),
                 symbol=row.symbol,
@@ -211,6 +226,8 @@ def _tech_markdown_table(rows: list, lang: Lang) -> list[str]:
                 ytd=format_signed(row.change_ytd_pct, 2, "%"),
                 vol=format_volume(row.volume),
                 rel=rel,
+                macd=_macd_label(row, lang),
+                vol_price=_volume_price_label(row, lang),
             )
         )
     return lines
@@ -526,10 +543,14 @@ def render_tech_table(snapshot: TechSnapshot, console: Console) -> None:
         table.add_column("YTD", justify="right")
         table.add_column("Volume", justify="right")
         table.add_column("Rel Vol", justify="right")
+        table.add_column("MACD", justify="right")
+        table.add_column("Vol/Price")
         for row in rows:
             rel = format_rel_volume(row.rel_volume)
             hot = row.rel_volume is not None and row.rel_volume >= REL_VOLUME_HOT
             rel_style = "bold cyan" if hot else ""
+            macd_style = {"up": "green", "down": "red"}.get(macd_tone(row.macd_state), "")
+            macd = _macd_label(row, "en")
             table.add_row(
                 row.label,
                 row.symbol,
@@ -540,6 +561,8 @@ def render_tech_table(snapshot: TechSnapshot, console: Console) -> None:
                 format_signed(row.change_ytd_pct, 2, "%"),
                 format_volume(row.volume),
                 f"[{rel_style}]{rel}[/{rel_style}]" if rel_style else rel,
+                f"[{macd_style}]{macd}[/{macd_style}]" if macd_style else macd,
+                _volume_price_label(row, "en"),
             )
         console.print(table)
     _print_warnings(console, snapshot.warnings)

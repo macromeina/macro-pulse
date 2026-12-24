@@ -131,6 +131,24 @@ class TechRow(BaseModel):
     volume: float | None = None
     avg_volume_20d: float | None = None
     rel_volume: float | None = None
+    macd: float | None = None
+    macd_signal: float | None = None
+    macd_histogram: float | None = None
+    macd_state: Literal["cross_up", "cross_down", "bull", "bear", "flat"] | None = None
+    volume_price: (
+        Literal[
+            "price_up_vol_up",
+            "price_up_vol_down",
+            "price_up_vol_flat",
+            "price_down_vol_up",
+            "price_down_vol_down",
+            "price_down_vol_flat",
+            "price_flat_vol_up",
+            "price_flat_vol_down",
+            "price_flat_vol_flat",
+        ]
+        | None
+    ) = None
 
 
 class TechSnapshot(BaseModel):

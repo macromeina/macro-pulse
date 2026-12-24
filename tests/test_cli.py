@@ -104,6 +104,8 @@ def test_brief_formats_and_output_file(mocked_upstreams, tmp_path: Path) -> None
     assert data["tech"]["rows"][0]["symbol"] == "NVDA"
     assert data["tech"]["rows"][0]["volume"] == 182_400_000
     assert data["tech"]["rows"][0]["rel_volume"] > 1.3
+    assert data["tech"]["rows"][0]["macd"] is not None
+    assert data["tech"]["rows"][0]["volume_price"] is not None
     assert data["highlights"]["items"]
     assert data["liquidity"]["prior_change_billions"] is not None
     assert [row["symbol"] for row in data["tech"]["sectors"]["healthcare"]] == [

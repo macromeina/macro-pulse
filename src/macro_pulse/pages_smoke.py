@@ -41,6 +41,10 @@ INDEX_REQUIRED = (
     'data-i18n="section.markets"',
     'data-i18n="section.tech"',
     'data-i18n="section.news"',
+    'data-i18n="th.macd"',
+    'data-i18n="th.vol_price"',
+    'data-i18n="th.volume"',
+    'data-i18n="th.rel_vol"',
     'data-i18n="section.highlights"',
     'data-i18n="section.calendar"',
     "data-preset-select",
@@ -52,8 +56,8 @@ INDEX_REQUIRED = (
     'class="tip-btn"',
     'target="_blank"',
     'rel="noopener noreferrer"',
-    "Buy me a coffee",
-    "请我喝杯咖啡",
+    "Buy me a book",
+    "给我买本书",
     "WALCL - WTREGEN - RRPONTSYD",
 )
 

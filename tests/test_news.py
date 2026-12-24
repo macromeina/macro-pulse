@@ -90,10 +90,10 @@ def test_html_news_failure_keeps_dashboard_and_shows_note() -> None:
     assert 'id="news"' in html
     assert "Today's top stories could not be loaded." in html
     assert "US Treasury Yield Curve" in html
-    assert "Buy me a coffee" in html
+    assert "Buy me a book" in html
     chinese = render_brief_html(brief, lang="zh")
     assert "今日要闻暂时无法加载。" in chinese
-    assert "请我喝杯咖啡" in chinese
+    assert "给我买本书" in chinese
 
 
 def test_load_news_reads_public_feeds() -> None:
