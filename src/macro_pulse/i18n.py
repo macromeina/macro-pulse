@@ -227,7 +227,8 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "chart_aria": "US Treasury yield curve",
         "footer": (
             "Curated by MacroMeina · Open-source under MIT · "
-            "Data from FRED, Yahoo Finance, official release calendars, and OpenRouter"
+            "Data from FRED, Yahoo Finance, official release calendars, "
+            "public news feeds, and OpenRouter"
         ),
         "status.Normal": "Normal",
         "status.Flat": "Flat",
@@ -374,6 +375,20 @@ STRINGS: dict[Lang, dict[str, str]] = {
             "Times default to America/New_York (ET). Consensus is shown as — "
             "when a free official figure is unavailable. Earnings dates are listed "
             "only when confirmed by the company."
+        ),
+        "section.news": "Today's top 3",
+        "news.note": (
+            "The day's most important global markets events: central banks, rates, "
+            "inflation, currencies, commodities, and major moves in the US, China, "
+            "Europe, and Asia. Each line says what happened. Links go to the original reports."
+        ),
+        "news.source": "Source",
+        "news.published": "Published",
+        "news.open": "Original story",
+        "news.unavailable": "Today's top stories could not be loaded.",
+        "news.incomplete": "Fewer than three market stories were available.",
+        "news.original_language": (
+            "Headlines and summaries stay in the source language so the wording is not changed."
         ),
         "section.highlights": "Comparison highlights",
         "md.highlights": "Comparison highlights",
@@ -548,7 +563,7 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "chart_aria": "美国国债收益率曲线",
         "footer": (
             "MacroMeina 整理 · MIT 开源 · "
-            "数据来自 FRED、Yahoo Finance、官方发布日历与 OpenRouter"
+            "数据来自 FRED、Yahoo Finance、官方发布日历、公开新闻源与 OpenRouter"
         ),
         "status.Normal": "正常",
         "status.Flat": "平坦",
@@ -687,6 +702,18 @@ STRINGS: dict[Lang, dict[str, str]] = {
             "时间默认 America/New_York（美东）。没有免费官方一致预期时显示 —。"
             "财报日期仅在公司确认后列出。"
         ),
+        "section.news": "今日三大要闻",
+        "news.note": (
+            "当天最重要的全球市场事件：央行、利率、通胀、汇率、大宗商品，"
+            "以及美国、中国、欧洲和亚洲的重大市场波动。"
+            "每条用一句话说明发生了什么，并链到原始报道。"
+        ),
+        "news.source": "来源",
+        "news.published": "发布时间",
+        "news.open": "原文",
+        "news.unavailable": "今日要闻暂时无法加载。",
+        "news.incomplete": "今日可用的市场要闻不足三条。",
+        "news.original_language": "标题和摘要保持原文，避免翻译改动原意。",
         "section.highlights": "对比要点",
         "md.highlights": "对比要点",
         "highlights.note": (

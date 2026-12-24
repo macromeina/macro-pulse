@@ -24,6 +24,8 @@ from macro_pulse.models import (
     MarketRow,
     MarketsSnapshot,
     MorningBrief,
+    NewsItem,
+    NewsSnapshot,
     TechRow,
     TechSnapshot,
     WarningItem,
@@ -300,6 +302,36 @@ def _sample_brief(*, missing: bool = False, hostile: bool = False) -> MorningBri
         ],
         warnings=[WarningItem(source="Yahoo:NVDA", message=warning_message)] if missing else [],
     )
+    news = NewsSnapshot(
+        items=[
+            NewsItem(
+                headline="Chip stocks fall after export-control bill"
+                if not hostile
+                else "Chip <stocks> fall & rally",
+                summary="A House bill tightening AI chip export controls hit semiconductor shares.",
+                source="CNBC",
+                url="https://www.cnbc.com/example/chip-export-controls.html",
+                published_display="2026-12-19 10:04 ET",
+            ),
+            NewsItem(
+                headline="Dollar steadies ahead of US inflation data",
+                summary="The dollar held steady as traders waited for the next inflation report.",
+                source="Reuters",
+                url="https://www.reuters.com/example/dollar-inflation.html",
+                published_display="2026-12-19 08:21 ET",
+            ),
+            NewsItem(
+                headline="Tankers hit in latest Gulf escalation",
+                summary=(
+                    "Attacks on tankers near Iraq and the UAE raised concern "
+                    "for Gulf oil shipping."
+                ),
+                source="Investing.com",
+                url="https://www.investing.com/example/gulf-tankers.html",
+                published_display="2026-12-19 09:42 ET",
+            ),
+        ]
+    )
     return MorningBrief(
         generated_at=datetime(2026, 12, 19, 16, 37, tzinfo=ZoneInfo("America/New_York")),
         timezone="America/New_York",
@@ -307,6 +339,7 @@ def _sample_brief(*, missing: bool = False, hostile: bool = False) -> MorningBri
         liquidity=liquidity,
         markets=markets,
         tech=tech,
+        news=news,
     )
 
 
@@ -366,13 +399,23 @@ def test_html_has_valid_structure_and_dashboard_sections() -> None:
     assert "https://github.com/macromeina/macro-pulse" in html
     footer = (
         "Curated by MacroMeina · Open-source under MIT · "
-        "Data from FRED, Yahoo Finance, official release calendars, and OpenRouter"
+        "Data from FRED, Yahoo Finance, official release calendars, "
+        "public news feeds, and OpenRouter"
     )
     assert footer in html
     assert "Upcoming Macro &amp; Earnings Calendar" in html
     assert 'data-i18n="section.calendar"' in html
     assert "Comparison highlights" in html
     assert 'data-i18n="section.highlights"' in html
+    assert "Today&#x27;s top 3" in html or "Today's top 3" in html
+    assert 'data-i18n="section.news"' in html
+    assert 'id="news"' in html
+    assert html.index('id="about"') < html.index('id="news"')
+    assert html.index('id="news"') < html.index('class="kpi-grid"')
+    assert "Chip stocks fall after export-control bill" in html
+    assert "Dollar steadies ahead of US inflation data" in html
+    assert "Tankers hit in latest Gulf escalation" in html
+    assert html.count('class="news-item"') == 3
     assert "data-preset-select" in html
     assert "data-custom-input" in html
     assert "macro_pulse_preset" in html
@@ -395,6 +438,8 @@ def test_html_escapes_untrusted_strings() -> None:
     assert "S&amp;P 500" in html
     assert "NVIDIA &lt;chip&gt;" in html
     assert "10Y &amp; long" in html
+    assert "Chip &lt;stocks&gt; fall &amp; rally" in html
+    assert "Chip <stocks> fall & rally" not in html
 
 
 def test_svg_yield_curve_renders_points_and_handles_missing_series() -> None:
@@ -492,7 +537,8 @@ def test_html_shows_macromeina_avatar_and_about_before_kpis() -> None:
     assert "https://www.youtube.com/@MacroMeina" in html
     assert "https://www.youtube.com/@MacroMeinaCN" in html
     assert "https://x.com/MacroMeina" in html
-    assert html.index('id="about"') < html.index('class="kpi-grid"')
+    assert html.index('id="about"') < html.index('id="news"')
+    assert html.index('id="news"') < html.index('class="kpi-grid"')
     assert "发开者" not in html
 
 
@@ -633,6 +679,8 @@ def test_html_lang_zh_bakes_chinese_default_and_keeps_toggle() -> None:
     assert 'data-i18n="section.tech">板块头部股追踪</h2>' in html
     assert 'data-i18n="section.calendar">本周宏观与财报日历</h2>' in html
     assert 'data-i18n="section.highlights">对比要点</h2>' in html
+    assert 'data-i18n="section.news">今日三大要闻</h2>' in html
+    assert "标题和摘要保持原文，避免翻译改动原意。" in html
     assert 'data-i18n="watchlist.preset">观察名单预设</span>' in html
     assert 'data-i18n="tech.NVDA">英伟达</span>' in html
     assert 'data-i18n="tech.LLY">礼来</span>' in html

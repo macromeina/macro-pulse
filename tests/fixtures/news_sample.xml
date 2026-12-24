@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Fixture markets</title>
+    <item>
+      <title>Chip stocks fall after House passes bill tightening AI export controls - CNBC</title>
+      <description>ASML warned U.S. legislation could limit its ability to service chipmaking tools in China.</description>
+      <link>https://www.cnbc.com/example/chip-export-controls.html</link>
+      <pubDate>Tue, 22 Dec 2026 15:04:08 GMT</pubDate>
+      <source>CNBC</source>
+    </item>
+    <item>
+      <title>Dollar steadies ahead of this week's US inflation data - Reuters</title>
+      <description>The dollar held steady as traders waited for the next U.S. inflation report.</description>
+      <link>https://www.reuters.com/example/dollar-inflation.html</link>
+      <pubDate>Tue, 22 Dec 2026 13:21:44 GMT</pubDate>
+      <source>Reuters</source>
+    </item>
+    <item>
+      <title>Several tankers hit off Iraq and UAE in latest Gulf escalation</title>
+      <description>Attacks on tankers near Iraq and the UAE raised fresh concerns for Gulf oil shipping.</description>
+      <link>https://www.investing.com/example/gulf-tankers.html</link>
+      <pubDate>2026-12-22 14:42:45</pubDate>
+      <source>Investing.com</source>
+    </item>
+    <item>
+      <title>You could have over $400 in unused perks hiding in your subscriptions</title>
+      <description>Time to check whether those recurring charges are worth it.</description>
+      <link>https://www.marketwatch.com/example/perks.html</link>
+      <pubDate>Tue, 22 Dec 2026 14:45:00 GMT</pubDate>
+      <source>MarketWatch</source>
+    </item>
+    <item>
+      <title>Nvidia stock sinks as export bill heads to Trump's desk - Yahoo Finance</title>
+      <description>Chip stocks fell after Congress moved ahead with tighter AI export controls.</description>
+      <link>https://finance.yahoo.com/example/nvidia-export-bill.html</link>
+      <pubDate>Tue, 22 Dec 2026 14:38:17 GMT</pubDate>
+      <source>Yahoo Finance</source>
+    </item>
+  </channel>
+</rss>

@@ -20,6 +20,63 @@ BEA_FULL = "https://www.bea.gov/news/schedule/full"
 BEA_NEXT = "https://www.bea.gov/news/schedule/next-year"
 CENSUS_LIST = "https://www.census.gov/economic-indicators/calendar-listview.html"
 CENSUS_RETAIL = "https://www.census.gov/retail/release_schedule.html"
+NEWS_FEED_RE = (
+    r"https://("
+    r"feeds\.bbci\.co\.uk/news/business/rss\.xml|"
+    r"www\.cnbc\.com/id/100727362/device/rss/rss\.html|"
+    r"search\.cnbc\.com/rs/search/combinedcms/view\.xml\?.*|"
+    r"news\.google\.com/rss/search\?.*|"
+    r"www\.investing\.com/rss/news\.rss|"
+    r"www\.federalreserve\.gov/feeds/press_all\.xml|"
+    r"www\.ecb\.europa\.eu/rss/press\.html"
+    r")"
+)
+
+
+def news_rss_xml(*, published: str | None = None) -> str:
+    stamp = published or datetime.now(timezone.utc).strftime("%a, %d %b %Y %H:%M:%S GMT")
+    items = (
+        (
+            "Chip stocks fall after House passes bill tightening AI export controls",
+            "ASML warned US legislation could limit chip-tool servicing in China.",
+            "https://www.cnbc.com/example/chip-export-controls.html",
+            "CNBC",
+        ),
+        (
+            "Dollar steadies ahead of this week's US inflation data",
+            "The dollar held steady as traders waited for the next U.S. inflation report.",
+            "https://www.reuters.com/example/dollar-inflation.html",
+            "Reuters",
+        ),
+        (
+            "Several tankers hit off Iraq and UAE in latest Gulf escalation",
+            "Attacks on tankers near Iraq and the UAE raised fresh concerns for Gulf oil shipping.",
+            "https://www.investing.com/example/gulf-tankers.html",
+            "Investing.com",
+        ),
+        (
+            "You could have over $400 in unused perks hiding in your subscriptions",
+            "Time to check whether those recurring charges are worth it.",
+            "https://www.marketwatch.com/example/perks.html",
+            "MarketWatch",
+        ),
+    )
+    body = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        "<rss version=\"2.0\"><channel><title>Fixture markets</title>",
+    ]
+    for title, desc, link, source in items:
+        body.append(
+            "<item>"
+            f"<title>{title}</title>"
+            f"<description>{desc}</description>"
+            f"<link>{link}</link>"
+            f"<pubDate>{stamp}</pubDate>"
+            f"<source>{source}</source>"
+            "</item>"
+        )
+    body.append("</channel></rss>")
+    return "".join(body)
 
 
 def fred_csv(series_id: str, rows: list[tuple[str, str]]) -> str:
@@ -349,6 +406,9 @@ def mock_all_upstreams(
     router.get(BEA_NEXT).mock(return_value=blocked)
     router.get(CENSUS_LIST).mock(return_value=blocked)
     router.get(CENSUS_RETAIL).mock(return_value=blocked)
+    router.get(url__regex=NEWS_FEED_RE).mock(
+        return_value=Response(200, text=news_rss_xml())
+    )
 
 
 @pytest.fixture
