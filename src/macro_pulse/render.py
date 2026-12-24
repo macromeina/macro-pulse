@@ -50,6 +50,7 @@ from macro_pulse.models import (
     MarketsSnapshot,
     MorningBrief,
     OutputFormat,
+    RiskThermometerSnapshot,
     TechSnapshot,
     WarningItem,
     YieldCurveSnapshot,
@@ -284,6 +285,74 @@ def render_news_markdown(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
     return "\n".join(lines)
 
 
+def _risk_tone_label(lang: Lang, tone: str | None) -> str:
+    key = {
+        "Risk-On": "risk.tone.risk_on",
+        "Neutral": "risk.tone.neutral",
+        "Risk-Off": "risk.tone.risk_off",
+    }.get(tone or "", "risk.tone.unavailable")
+    return t(lang, key)
+
+
+def _risk_regime_label(lang: Lang, regime: str | None) -> str:
+    key = {
+        "Calm": "risk.regime.calm",
+        "Elevated": "risk.regime.elevated",
+        "Stress": "risk.regime.stress",
+        "Fear": "risk.regime.fear",
+        "Neutral": "risk.regime.neutral",
+        "Greed": "risk.regime.greed",
+    }.get(regime or "")
+    return t(lang, key) if key else t(lang, "risk.unavailable")
+
+
+def _risk_component_label(lang: Lang, key: str) -> str:
+    return t(
+        lang,
+        {"vix": "risk.vix", "hy_oas": "risk.hy_oas", "fear_greed": "risk.fear_greed"}.get(
+            key, "risk.unavailable"
+        ),
+    )
+
+
+def _risk_value_text(component) -> str:
+    if not component.available or component.value is None:
+        return "N/A"
+    if component.key == "hy_oas":
+        return format_number(component.value, 2, "%")
+    if component.key == "fear_greed":
+        return format_number(component.value, 0)
+    return format_number(component.value, 2)
+
+
+def render_risk_markdown(snapshot: RiskThermometerSnapshot, lang: str = DEFAULT_LANG) -> str:
+    resolved = normalize_lang(lang)
+    score = "N/A" if snapshot.composite_score is None else str(snapshot.composite_score)
+    lines = [
+        f"## {t(resolved, 'md.risk')}",
+        "",
+        f"- {t(resolved, 'risk.composite')}: **{_risk_tone_label(resolved, snapshot.tone)}** "
+        f"({score} / 100)",
+        "",
+    ]
+    for component in snapshot.components:
+        regime = (
+            _risk_regime_label(resolved, component.regime)
+            if component.available
+            else t(resolved, "risk.unavailable")
+        )
+        lines.append(
+            f"- {_risk_component_label(resolved, component.key)}: "
+            f"{_risk_value_text(component)} ({format_date(component.observation_date)}) — {regime}"
+        )
+    if 0 < snapshot.available_count < 3:
+        lines.extend(["", f"_{t(resolved, 'risk.partial')}_"])
+    if snapshot.available_count == 0:
+        lines.extend(["", t(resolved, "warning.risk.all")])
+    lines.extend(["", f"_{t(resolved, 'risk.method')}_"])
+    return "\n".join(lines) + "\n" + _warnings_markdown(snapshot.warnings, resolved)
+
+
 def render_highlights_markdown(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
     resolved = normalize_lang(lang)
     snapshot = highlights_for(brief)
@@ -435,6 +504,7 @@ def render_brief_markdown(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
     news_md = render_news_markdown(brief, resolved).rstrip()
     if news_md:
         parts.extend([news_md, ""])
+    parts.extend([render_risk_markdown(brief.risk, resolved).rstrip(), ""])
     highlights_md = render_highlights_markdown(brief, resolved).rstrip()
     if highlights_md:
         parts.extend([highlights_md, ""])
@@ -687,6 +757,30 @@ def render_calendar_table(snapshot: CalendarSnapshot, console: Console) -> None:
     _print_warnings(console, snapshot.warnings)
 
 
+def render_risk_table(snapshot: RiskThermometerSnapshot, console: Console) -> None:
+    table = Table(title="Market Risk Thermometer", show_header=True, header_style="bold")
+    table.add_column("Signal")
+    table.add_column("Last", justify="right")
+    table.add_column("Date")
+    table.add_column("Regime")
+    for component in snapshot.components:
+        table.add_row(
+            _risk_component_label("en", component.key),
+            _risk_value_text(component),
+            format_date(component.observation_date),
+            (
+                _risk_regime_label("en", component.regime)
+                if component.available
+                else "Unavailable"
+            ),
+        )
+    console.print(table)
+    score = "N/A" if snapshot.composite_score is None else str(snapshot.composite_score)
+    tone = snapshot.tone or "Unavailable"
+    console.print(f"Composite: {tone} ({score} / 100)")
+    _print_warnings(console, snapshot.warnings)
+
+
 def render_brief_table(brief: MorningBrief, console: Console) -> None:
     stamp = brief.generated_at.strftime("%Y-%m-%d %H:%M %Z")
     console.print(
@@ -700,6 +794,7 @@ def render_brief_table(brief: MorningBrief, console: Console) -> None:
     if highlights.items:
         body = "\n".join(f"• {format_highlight_item(item, 'en')}" for item in highlights.items)
         console.print(Panel(body, title="Comparison highlights", border_style="cyan"))
+    render_risk_table(brief.risk, console)
     render_yields_table(brief.yields, console)
     render_liquidity_table(brief.liquidity, console)
     render_markets_table(brief.markets, console)

@@ -63,6 +63,7 @@ from macro_pulse.models import (
     LiquidityDelta,
     MarketRow,
     MorningBrief,
+    RiskComponent,
     WarningItem,
     YieldRow,
 )
@@ -888,6 +889,173 @@ def _news_section(brief: MorningBrief, lang: Lang) -> str:
     )
 
 
+def _risk_tone_key(tone: str | None) -> str:
+    return {
+        "Risk-On": "risk.tone.risk_on",
+        "Neutral": "risk.tone.neutral",
+        "Risk-Off": "risk.tone.risk_off",
+    }.get(tone or "", "risk.tone.unavailable")
+
+
+def _risk_regime_key(regime: str | None) -> str | None:
+    return {
+        "Calm": "risk.regime.calm",
+        "Elevated": "risk.regime.elevated",
+        "Stress": "risk.regime.stress",
+        "Fear": "risk.regime.fear",
+        "Neutral": "risk.regime.neutral",
+        "Greed": "risk.regime.greed",
+    }.get(regime or "")
+
+
+def _risk_tone_class(tone: str | None) -> str:
+    return {
+        "Risk-On": "risk-tone-on",
+        "Neutral": "risk-tone-neutral",
+        "Risk-Off": "risk-tone-off",
+    }.get(tone or "", "risk-tone-na")
+
+
+def _risk_regime_class(regime: str | None) -> str:
+    return {
+        "Calm": "risk-regime-calm",
+        "Elevated": "risk-regime-elevated",
+        "Stress": "risk-regime-stress",
+        "Fear": "risk-regime-fear",
+        "Neutral": "risk-regime-neutral",
+        "Greed": "risk-regime-greed",
+    }.get(regime or "", "risk-regime-na")
+
+
+def _risk_component_label_key(key: str) -> str:
+    return {
+        "vix": "risk.vix",
+        "hy_oas": "risk.hy_oas",
+        "fear_greed": "risk.fear_greed",
+    }.get(key, "risk.unavailable")
+
+
+def _risk_source_key(key: str) -> str:
+    return {
+        "vix": "risk.source.vix",
+        "hy_oas": "risk.source.hy_oas",
+        "fear_greed": "risk.source.fear_greed",
+    }.get(key, "risk.unavailable")
+
+
+def _risk_value_text(component: RiskComponent) -> str:
+    if not component.available or component.value is None:
+        return "N/A"
+    if component.key == "hy_oas":
+        return format_number(component.value, 2, "%")
+    if component.key == "fear_greed":
+        return format_number(component.value, 0)
+    return format_number(component.value, 2)
+
+
+def _risk_marker_left(score: int | None) -> str:
+    if score is None:
+        return "50%"
+    clamped = max(0, min(100, score))
+    return f"clamp(10px, {clamped}%, calc(100% - 10px))"
+
+
+def _risk_component_card(component: RiskComponent, lang: Lang) -> str:
+    label_key = _risk_component_label_key(component.key)
+    source_key = _risk_source_key(component.key)
+    value = _risk_value_text(component)
+    date_text = format_date(component.observation_date)
+    if component.available and component.regime:
+        regime_key = _risk_regime_key(component.regime)
+        regime_html = (
+            f'<span class="risk-regime {_risk_regime_class(component.regime)}"'
+            f"{_i18n_attr(regime_key)}>{_e(t(lang, regime_key or 'risk.unavailable'))}</span>"
+        )
+    else:
+        regime_html = (
+            f'<span class="risk-regime risk-regime-na"{_i18n_attr("risk.unavailable")}>'
+            f"{_e(t(lang, 'risk.unavailable'))}</span>"
+        )
+    value_class = "risk-card-value" if component.available else "risk-card-value na"
+    return (
+        f'<article class="risk-card" data-risk-component="{_e(component.key)}">'
+        f'<p class="risk-card-label"{_i18n_attr(label_key)}>{_e(t(lang, label_key))}</p>'
+        f'<p class="{value_class}">{_e(value)}</p>'
+        f'<p class="risk-card-regime">{regime_html}</p>'
+        f'<p class="risk-card-meta">'
+        f'<span{_i18n_attr("risk.as_of")}>{_e(t(lang, "risk.as_of"))}</span> '
+        f"{_e(date_text)}"
+        f"</p>"
+        f'<p class="risk-card-source"{_i18n_attr(source_key)}>{_e(t(lang, source_key))}</p>'
+        "</article>"
+    )
+
+
+def _risk_section(brief: MorningBrief, lang: Lang) -> str:
+    snapshot = brief.risk
+    tone_key = _risk_tone_key(snapshot.tone)
+    tone_label = t(lang, tone_key)
+    score_text = "N/A" if snapshot.composite_score is None else str(snapshot.composite_score)
+    marker = ""
+    if snapshot.composite_score is not None:
+        marker = (
+            '<span class="risk-gauge-marker" '
+            f'style="left: {_risk_marker_left(snapshot.composite_score)}" '
+            'aria-hidden="true"></span>'
+        )
+    cards = "".join(_risk_component_card(item, lang) for item in snapshot.components)
+    if not cards:
+        cards = "".join(
+            _risk_component_card(RiskComponent(key=key), lang)
+            for key in ("vix", "hy_oas", "fear_greed")
+        )
+    partial = ""
+    if 0 < snapshot.available_count < 3:
+        partial = (
+            f'<p class="note risk-partial"{_i18n_attr("risk.partial")}>'
+            f"{_e(t(lang, 'risk.partial'))}</p>"
+        )
+    unavailable = ""
+    if snapshot.available_count == 0:
+        unavailable = (
+            f'<p class="note risk-status"{_i18n_attr("warning.risk.all")}>'
+            f"{_e(t(lang, 'warning.risk.all'))}</p>"
+        )
+    return (
+        f'<section class="card risk" id="risk"{_i18n_aria("section.risk")} '
+        f'aria-label="{_e(t(lang, "section.risk"))}">'
+        '<div class="risk-head">'
+        f'<h2{_i18n_attr("section.risk")}>{_e(t(lang, "section.risk"))}</h2>'
+        f'<span class="risk-tone {_risk_tone_class(snapshot.tone)}"{_i18n_attr(tone_key)}>'
+        f"{_e(tone_label)}</span>"
+        "</div>"
+        f'<p class="risk-lede"{_i18n_attr("risk.lede")}>{_e(t(lang, "risk.lede"))}</p>'
+        '<div class="risk-composite">'
+        f'<p class="risk-composite-label"{_i18n_attr("risk.composite")}>'
+        f"{_e(t(lang, 'risk.composite'))}</p>"
+        f'<p class="risk-composite-score">{_e(score_text)}'
+        '<span class="risk-composite-max"> / 100</span></p>'
+        "</div>"
+        f'<div class="risk-gauge" role="img"{_i18n_aria("risk.gauge_aria")} '
+        f'aria-label="{_e(t(lang, "risk.gauge_aria"))}">'
+        f'<div class="risk-gauge-track">{marker}</div>'
+        "</div>"
+        '<div class="risk-scale">'
+        f'<span{_i18n_attr("risk.scale.off")}>{_e(t(lang, "risk.scale.off"))}</span>'
+        f'<span{_i18n_attr("risk.scale.neutral")}>{_e(t(lang, "risk.scale.neutral"))}</span>'
+        f'<span{_i18n_attr("risk.scale.on")}>{_e(t(lang, "risk.scale.on"))}</span>'
+        "</div>"
+        f"{unavailable}{partial}"
+        f'<div class="risk-grid">{cards}</div>'
+        '<details class="risk-method">'
+        f"<summary{_i18n_attr('risk.method_summary')}>"
+        f"{_e(t(lang, 'risk.method_summary'))}</summary>"
+        f'<p{_i18n_attr("risk.method")}>{_e(t(lang, "risk.method"))}</p>'
+        "</details>"
+        "</section>"
+    )
+
+
 def _highlights_section(brief: MorningBrief, lang: Lang) -> str:
     snapshot = highlights_for(brief)
     if not snapshot.items:
@@ -1405,6 +1573,107 @@ td.custom-asset .row-remove { margin-left: 8px; vertical-align: middle; }
 .news-meta { margin: 0; color: var(--muted); font-size: 0.86rem; }
 .news-open { white-space: nowrap; }
 .news-status { color: var(--text); }
+.risk { overflow: hidden; }
+.risk-head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 10px 14px; flex-wrap: wrap; margin: 0 0 8px;
+}
+.risk-head h2 { margin: 0; min-width: 0; flex: 1 1 12rem; }
+.risk-tone {
+  display: inline-flex; align-items: center; justify-content: center;
+  flex: 0 0 auto; max-width: 100%;
+  border-radius: 999px; padding: 4px 12px;
+  font-size: 0.82rem; font-weight: 750; letter-spacing: 0.03em;
+  line-height: 1.3; white-space: nowrap;
+}
+.risk-tone-on { background: #065f46; color: #ecfdf5; }
+.risk-tone-neutral { background: #854d0e; color: #fffbeb; }
+.risk-tone-off { background: #9f1239; color: #fff1f2; }
+.risk-tone-na { background: #475569; color: #f8fafc; }
+.risk-lede { margin: 0 0 14px; color: var(--muted); max-width: 46rem; }
+.risk-composite {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 8px 16px; flex-wrap: wrap; margin: 0 0 10px;
+}
+.risk-composite-label {
+  margin: 0; color: var(--muted); font-size: 0.78rem; font-weight: 650;
+  text-transform: uppercase; letter-spacing: 0.06em;
+}
+.risk-composite-score {
+  margin: 0; font-size: 1.55rem; font-weight: 750; letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.risk-composite-max { color: var(--muted); font-size: 0.95rem; font-weight: 550; }
+.risk-gauge { margin: 0; padding: 8px 0 2px; }
+.risk-gauge-track {
+  position: relative; height: 14px; border-radius: 999px;
+  background: linear-gradient(90deg, #e11d48 0%, #f59e0b 50%, #10b981 100%);
+}
+.risk-gauge-marker {
+  position: absolute; top: 50%; width: 18px; height: 18px;
+  border-radius: 50%; background: #f8fafc; border: 3px solid #0b1220;
+  box-shadow: 0 0 0 1px rgba(248, 250, 252, 0.55);
+  transform: translate(-50%, -50%);
+}
+.risk-scale {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px; margin: 8px 0 0; color: var(--muted); font-size: 0.78rem; font-weight: 650;
+}
+.risk-scale span { min-width: 0; overflow-wrap: anywhere; line-height: 1.3; }
+.risk-scale span:nth-child(1) { text-align: left; }
+.risk-scale span:nth-child(2) { text-align: center; }
+.risk-scale span:nth-child(3) { text-align: right; }
+.risk-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px; margin: 16px 0 0;
+}
+.risk-card {
+  min-width: 0; background: var(--bg-elev); border: 1px solid var(--line);
+  border-radius: 14px; padding: 12px 14px;
+}
+.risk-card-label {
+  margin: 0; color: var(--muted); font-size: 0.78rem; font-weight: 650;
+  letter-spacing: 0.04em; overflow-wrap: anywhere;
+}
+.risk-card-value {
+  margin: 6px 0 8px; font-size: 1.35rem; font-weight: 750;
+  letter-spacing: -0.03em; font-variant-numeric: tabular-nums;
+}
+.risk-card-value.na { color: var(--muted); font-weight: 600; }
+.risk-card-regime { margin: 0 0 8px; }
+.risk-regime {
+  display: inline-block; max-width: 100%;
+  border-radius: 999px; padding: 2px 8px;
+  font-size: 0.75rem; font-weight: 700; letter-spacing: 0.03em;
+  line-height: 1.35; overflow-wrap: anywhere;
+}
+.risk-regime-calm, .risk-regime-greed { background: #065f46; color: #ecfdf5; }
+.risk-regime-elevated, .risk-regime-neutral { background: #854d0e; color: #fffbeb; }
+.risk-regime-stress, .risk-regime-fear { background: #9f1239; color: #fff1f2; }
+.risk-regime-na { background: #475569; color: #f8fafc; }
+.risk-card-meta, .risk-card-source {
+  margin: 0; color: var(--muted); font-size: 0.8rem; line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.risk-card-source { margin-top: 2px; }
+.risk-partial, .risk-status { margin-top: 12px; }
+.risk-method { margin: 14px 0 0; }
+.risk-method summary {
+  cursor: pointer; color: var(--accent); font-weight: 650; font-size: 0.9rem;
+}
+.risk-method summary:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px;
+}
+.risk-method p {
+  margin: 8px 0 0; color: var(--muted); font-size: 0.88rem; line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+@media (prefers-color-scheme: light) {
+  .risk-tone-on, .risk-regime-calm, .risk-regime-greed { background: #047857; }
+  .risk-tone-neutral, .risk-regime-elevated, .risk-regime-neutral { background: #a16207; }
+  .risk-tone-off, .risk-regime-stress, .risk-regime-fear { background: #be123c; }
+  .risk-gauge-marker { background: #122033; border-color: #ffffff; }
+}
 .sector-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
 .sector-tab {
   appearance: none; border: 1px solid var(--line); background: var(--bg-elev);
@@ -1484,12 +1753,15 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 @media (max-width: 980px) {
   .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .split { grid-template-columns: 1fr; }
+  .risk-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 560px) {
   .company-pop { width: calc(100vw - 16px); max-height: min(60vh, 420px); }
   .wrap { padding: 20px 12px 36px; }
-  .kpi-grid, .delta-grid { grid-template-columns: 1fr; }
+  .kpi-grid, .delta-grid, .risk-grid { grid-template-columns: 1fr; }
   .brand h1 { font-size: 1.6rem; }
+  .risk-tone { white-space: normal; }
+  .risk-scale { font-size: 0.72rem; }
   .avatar { width: 64px; height: 64px; }
   .card { padding: 14px; }
   .header-aside { align-items: stretch; width: 100%; }
@@ -1722,6 +1994,7 @@ def render_brief_html(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
     {_warnings_html(warnings, resolved)}
     {_news_section(brief, resolved)}
     {_kpi_strip(brief, resolved)}
+    {_risk_section(brief, resolved)}
     {_highlights_section(brief, resolved)}
     {_yields_section(brief, resolved)}
     {_liquidity_section(brief, resolved)}

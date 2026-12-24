@@ -41,6 +41,8 @@ INDEX_REQUIRED = (
     'data-i18n="section.markets"',
     'data-i18n="section.tech"',
     'data-i18n="section.news"',
+    'data-i18n="section.risk"',
+    'id="risk"',
     'data-i18n="th.macd"',
     'data-i18n="th.vol_price"',
     'data-i18n="th.volume"',
@@ -68,6 +70,7 @@ _MARKDOWN_ANY = (
     ("## Cross-Asset Markets", "## 跨资产市场"),
     ("## Sector Watchlists", "## 板块头部股追踪"),
     ("## Upcoming this week", "## 本周关注"),
+    ("## Market Risk Thermometer", "## 市场风险温度计"),
 )
 
 _LIVE_PATHS = {
@@ -82,7 +85,7 @@ _LOCAL_FILES = {
     "brief.md": "brief.md",
     "calendar.json": "calendar.json",
 }
-_BRIEF_KEYS = ("generated_at", "timezone", "yields", "liquidity", "markets", "tech")
+_BRIEF_KEYS = ("generated_at", "timezone", "yields", "liquidity", "markets", "tech", "risk")
 _CALENDAR_KEYS = ("generated_at", "timezone", "start", "end", "events")
 
 
@@ -213,6 +216,7 @@ def validate_brief(payload: dict) -> list[str]:
     liquidity = payload.get("liquidity")
     markets = payload.get("markets")
     tech = payload.get("tech")
+    risk = payload.get("risk")
     if not isinstance(yields, dict) or not isinstance(yields.get("rows"), list):
         errors.append("brief.json yields.rows must be a list")
     if not isinstance(liquidity, dict) or not isinstance(liquidity.get("components"), list):
@@ -221,6 +225,10 @@ def validate_brief(payload: dict) -> list[str]:
         errors.append("brief.json markets.rows must be a list")
     if not isinstance(tech, dict) or not isinstance(tech.get("rows"), list):
         errors.append("brief.json tech.rows must be a list")
+    if risk is not None and (
+        not isinstance(risk, dict) or not isinstance(risk.get("components"), list)
+    ):
+        errors.append("brief.json risk.components must be a list")
     return errors
 
 
