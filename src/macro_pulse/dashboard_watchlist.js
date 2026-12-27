@@ -98,7 +98,11 @@
         popCurrencySplit: "Market cap is in {listing}. Revenue and net income are in {reporting}.",
         popListingCurrencyMissing: "Yahoo did not provide the listing currency for market cap.",
         popReportingCurrencyMissing: "Yahoo did not provide the reporting currency for revenue and net income.",
-        popSource: "Description is maintained in macro-pulse. Figures come from Yahoo Finance quoteSummary and are saved when the page is built."
+        popSource: "Description is maintained in macro-pulse. Figures come from Yahoo Finance quoteSummary and are saved when the page is built.",
+        tipRelVolAria: "Explain Rel Vol",
+        tipMacdAria: "Explain MACD",
+        tipVolPriceAria: "Explain Vol/Price",
+        tipMacdCellAria: "Show this row's MACD, signal, and histogram"
       },
       zh: {
         loading: "正在从 Yahoo Finance 加载自定义代码…",
@@ -163,7 +167,11 @@
         popCurrencySplit: "市值以 {listing} 计价。营收和净利润以 {reporting} 计价。",
         popListingCurrencyMissing: "Yahoo 没有提供市值使用的交易货币。",
         popReportingCurrencyMissing: "Yahoo 没有提供营收和净利润使用的报告货币。",
-        popSource: "简介由 macro-pulse 维护。数字来自 Yahoo Finance quoteSummary，在生成页面时写入。"
+        popSource: "简介由 macro-pulse 维护。数字来自 Yahoo Finance quoteSummary，在生成页面时写入。",
+        tipRelVolAria: "解释量比",
+        tipMacdAria: "解释 MACD",
+        tipVolPriceAria: "解释量价",
+        tipMacdCellAria: "查看本行的 MACD、信号线和柱状值"
       }
     };
     return strings[lang] || strings.en;
@@ -468,8 +476,20 @@
     if (row.macd_state === "bull" || row.macd_state === "cross_up") tone = "up";
     else if (row.macd_state === "bear" || row.macd_state === "cross_down") tone = "down";
     var label = copy["macd_" + row.macd_state] || row.macd_state;
-    return '<td class="num ' + tone + ' ind">' + formatMacd(row.macd_histogram) +
+    return '<td class="num ' + tone + ' ind" tabindex="0" data-macd-tip="1"' +
+      ' data-macd-state="' + escapeHtml(row.macd_state) + '"' +
+      ' data-macd="' + escapeHtml(formatMacd(row.macd)) + '"' +
+      ' data-macd-signal="' + escapeHtml(formatMacd(row.macd_signal)) + '"' +
+      ' data-macd-histogram="' + escapeHtml(formatMacd(row.macd_histogram)) + '"' +
+      ' aria-haspopup="dialog" aria-expanded="false" aria-controls="indicator-popover"' +
+      ' aria-label="' + escapeHtml(copy.tipMacdCellAria) + '">' +
+      formatMacd(row.macd_histogram) +
       '<span class="ind-tag">' + escapeHtml(label) + "</span></td>";
+  }
+  function colTipHeader(kind, label, aria) {
+    return '<th><button type="button" class="col-tip" data-col-tip="' + kind +
+      '" aria-haspopup="dialog" aria-expanded="false" aria-controls="indicator-popover"' +
+      ' aria-label="' + escapeHtml(aria) + '">' + escapeHtml(label) + "</button></th>";
   }
   function formatVolumePriceCell(row, copy) {
     if (!row.volume_price) return '<td class="num">N/A</td>';
@@ -610,10 +630,13 @@
       "<th>" + escapeHtml(copy.asset) + "</th><th>" + escapeHtml(copy.symbol) + "</th><th>" +
       escapeHtml(copy.last) + "</th><th>" + escapeHtml(copy.d1) + "</th><th>" + escapeHtml(copy.d5) +
       "</th><th>" + escapeHtml(copy.m1) + "</th><th>" + escapeHtml(copy.ytd) + "</th><th>" +
-      escapeHtml(copy.volume) + "</th><th>" + escapeHtml(copy.relvol) +
-      "</th><th>" + escapeHtml(copy.macd) + "</th><th>" + escapeHtml(copy.volPrice) +
-      "</th></tr></thead><tbody>" + rows + "</tbody></table></div>";
+      escapeHtml(copy.volume) + "</th>" +
+      colTipHeader("rel_vol", copy.relvol, copy.tipRelVolAria) +
+      colTipHeader("macd", copy.macd, copy.tipMacdAria) +
+      colTipHeader("vol_price", copy.volPrice, copy.tipVolPriceAria) +
+      "</tr></thead><tbody>" + rows + "</tbody></table></div>";
     refreshCompanyPopover();
+    refreshIndicatorPopover();
   }
   function visibleRows() {
     var preset = normalizePreset((document.querySelector("[data-preset-select]") || {}).value) || "all";
@@ -803,6 +826,7 @@
       syncClearButton();
       refreshHighlights();
       refreshCompanyPopover();
+      refreshIndicatorPopover();
     });
   }
   var customHost = document.querySelector("[data-custom-table]");
@@ -1006,6 +1030,7 @@
   }
   function showCompanyPopover(button, pin) {
     if (!companyPop || !button) return;
+    hideIndicatorPopover();
     var switched = companyBtn && companyBtn !== button;
     if (switched) companyBtn.setAttribute("aria-expanded", "false");
     if (pin) companyPinned = true;
@@ -1113,7 +1138,205 @@
       if (companyPop && !companyPop.hidden && companyBtn) placeCompanyPopover(companyBtn);
     }, true);
   }
+  var indicatorPop = null;
+  var indicatorTrigger = null;
+  var indicatorPinned = false;
+  var indicatorHovering = false;
+  var indicatorHideTimer = 0;
+  var indicatorIgnoreHoverUntil = 0;
+  function tipCopy(key) {
+    var node = document.querySelector('[data-tip-copy="' + key + '"]');
+    if (!node) return "";
+    return String(node.textContent || "").replace(/\s+/g, " ").trim();
+  }
+  function indicatorTriggerFrom(node) {
+    if (!node || !node.closest) return null;
+    return node.closest("[data-col-tip], [data-macd-tip]");
+  }
+  function renderIndicatorPopover(trigger) {
+    if (!indicatorPop || !trigger) return;
+    var body = indicatorPop.querySelector("[data-indicator-body]");
+    if (!body) return;
+    var kind = trigger.getAttribute("data-col-tip");
+    if (kind) {
+      body.textContent = tipCopy("tip." + kind);
+      return;
+    }
+    var state = trigger.getAttribute("data-macd-state") || "";
+    var heading = tipCopy("macd." + state);
+    var explain = tipCopy("tip.macd." + state);
+    var lines = [];
+    if (heading && explain) lines.push(heading + " — " + explain);
+    else if (explain) lines.push(explain);
+    else if (heading) lines.push(heading);
+    lines.push(tipCopy("tip.macd.line") + " " + (trigger.getAttribute("data-macd") || "N/A"));
+    lines.push(
+      tipCopy("tip.macd.signal") + " " + (trigger.getAttribute("data-macd-signal") || "N/A")
+    );
+    lines.push(
+      tipCopy("tip.macd.hist") + " " + (trigger.getAttribute("data-macd-histogram") || "N/A")
+    );
+    body.textContent = lines.join("\n");
+  }
+  function placeIndicatorPopover(trigger) {
+    if (!indicatorPop || !trigger || typeof trigger.getBoundingClientRect !== "function") return;
+    var rect = trigger.getBoundingClientRect();
+    var margin = 8;
+    var gap = 8;
+    indicatorPop.style.maxHeight = "";
+    var width = indicatorPop.offsetWidth;
+    var left = rect.left;
+    if (left + width > window.innerWidth - margin) left = window.innerWidth - width - margin;
+    if (left < margin) left = margin;
+    var spaceBelow = Math.max(0, window.innerHeight - rect.bottom - gap);
+    var spaceAbove = Math.max(0, rect.top - gap);
+    var openBelow = spaceBelow >= spaceAbove;
+    var available = Math.min(320, openBelow ? spaceBelow : spaceAbove);
+    indicatorPop.style.maxHeight = Math.max(80, available) + "px";
+    var height = indicatorPop.offsetHeight;
+    var top = openBelow ? rect.bottom + gap : rect.top - height - gap;
+    if (top + height > window.innerHeight - margin) top = window.innerHeight - height - margin;
+    if (top < margin) top = margin;
+    indicatorPop.style.left = left + "px";
+    indicatorPop.style.top = top + "px";
+  }
+  function hideIndicatorPopover(fromPointer) {
+    if (!indicatorPop) return;
+    indicatorPop.hidden = true;
+    if (indicatorTrigger) indicatorTrigger.setAttribute("aria-expanded", "false");
+    indicatorTrigger = null;
+    indicatorPinned = false;
+    indicatorHovering = false;
+    if (fromPointer) indicatorIgnoreHoverUntil = Date.now() + 120;
+  }
+  function showIndicatorPopover(trigger, pin) {
+    if (!indicatorPop || !trigger) return;
+    hideCompanyPopover();
+    var switched = indicatorTrigger && indicatorTrigger !== trigger;
+    if (switched) indicatorTrigger.setAttribute("aria-expanded", "false");
+    if (pin) indicatorPinned = true;
+    else if (switched) indicatorPinned = false;
+    indicatorTrigger = trigger;
+    renderIndicatorPopover(trigger);
+    indicatorPop.hidden = false;
+    trigger.setAttribute("aria-expanded", "true");
+    placeIndicatorPopover(trigger);
+  }
+  function scheduleHideIndicatorPopover() {
+    clearTimeout(indicatorHideTimer);
+    indicatorHideTimer = setTimeout(function () {
+      if (indicatorPinned || indicatorHovering) return;
+      var active = document.activeElement;
+      if (active && indicatorPop &&
+          (active === indicatorTrigger || indicatorPop.contains(active))) return;
+      hideIndicatorPopover();
+    }, 160);
+  }
+  function refreshIndicatorPopover() {
+    if (!indicatorPop || indicatorPop.hidden || !indicatorTrigger) return;
+    var host = document.body || document.documentElement;
+    if (host && host.contains && !host.contains(indicatorTrigger)) {
+      hideIndicatorPopover();
+      return;
+    }
+    renderIndicatorPopover(indicatorTrigger);
+    placeIndicatorPopover(indicatorTrigger);
+  }
+  function initIndicatorPopover() {
+    indicatorPop = document.getElementById("indicator-popover");
+    if (!indicatorPop || typeof document.addEventListener !== "function") return;
+    document.addEventListener("mouseover", function (event) {
+      var target = event.target;
+      if (!target || !target.closest) return;
+      if (target.closest("#indicator-popover")) {
+        indicatorHovering = true;
+        clearTimeout(indicatorHideTimer);
+        return;
+      }
+      var trigger = indicatorTriggerFrom(target);
+      if (!trigger) return;
+      if (Date.now() < indicatorIgnoreHoverUntil) return;
+      indicatorHovering = true;
+      clearTimeout(indicatorHideTimer);
+      if (indicatorTrigger !== trigger || indicatorPop.hidden) showIndicatorPopover(trigger, false);
+    });
+    document.addEventListener("mouseout", function (event) {
+      var target = event.target;
+      if (!target || !target.closest) return;
+      var fromTrigger = indicatorTriggerFrom(target);
+      var fromPop = target.closest("#indicator-popover");
+      if (!fromTrigger && !fromPop) return;
+      var next = event.relatedTarget;
+      if (next && next.closest &&
+          (next.closest("#indicator-popover") ||
+            indicatorTriggerFrom(next) === (fromTrigger || indicatorTrigger))) {
+        return;
+      }
+      indicatorHovering = false;
+      scheduleHideIndicatorPopover();
+    });
+    document.addEventListener("focusin", function (event) {
+      var trigger = indicatorTriggerFrom(event.target);
+      if (!trigger) return;
+      showIndicatorPopover(trigger, false);
+    });
+    document.addEventListener("focusout", function (event) {
+      var next = event.relatedTarget;
+      if (next && next.closest &&
+          (indicatorTriggerFrom(next) || next.closest("#indicator-popover"))) return;
+      scheduleHideIndicatorPopover();
+    });
+    document.addEventListener("click", function (event) {
+      var target = event.target;
+      if (!target || !target.closest) return;
+      var trigger = indicatorTriggerFrom(target);
+      if (trigger) {
+        event.preventDefault();
+        if (indicatorPinned && indicatorTrigger === trigger) hideIndicatorPopover(true);
+        else showIndicatorPopover(trigger, true);
+        return;
+      }
+      if (target.closest("#indicator-popover")) return;
+      if (target.closest(".lang-switch")) {
+        refreshIndicatorPopover();
+        return;
+      }
+      if (indicatorPinned) hideIndicatorPopover(true);
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && indicatorPop && !indicatorPop.hidden) {
+        hideIndicatorPopover();
+        return;
+      }
+      if (event.key !== "Enter" && event.key !== " ") return;
+      var trigger = indicatorTriggerFrom(event.target);
+      if (!trigger || trigger.tagName === "BUTTON") return;
+      event.preventDefault();
+      if (indicatorPinned && indicatorTrigger === trigger) hideIndicatorPopover();
+      else showIndicatorPopover(trigger, true);
+    });
+    window.addEventListener("resize", function () {
+      if (indicatorPop && !indicatorPop.hidden && indicatorTrigger) {
+        placeIndicatorPopover(indicatorTrigger);
+      }
+    });
+    window.addEventListener("scroll", function () {
+      if (indicatorPop && !indicatorPop.hidden && indicatorTrigger) {
+        placeIndicatorPopover(indicatorTrigger);
+      }
+    }, true);
+    if (typeof MutationObserver === "function" && document.documentElement) {
+      var langWatch = new MutationObserver(function () {
+        refreshIndicatorPopover();
+      });
+      langWatch.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["lang"]
+      });
+    }
+  }
   initCompanyPopover();
+  initIndicatorPopover();
   if (typeof process !== "undefined" && process.versions && process.versions.node) {
     globalThis.__macroPulseIndicators = {
       computeMacd: computeMacd,

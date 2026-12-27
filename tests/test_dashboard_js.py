@@ -156,6 +156,9 @@ def test_dashboard_scripts_toggle_language_presets_and_custom_tickers() -> None:
     assert "&lt;b&gt;AMD&lt;/b&gt;" in custom["table"]
     assert "150.00" in custom["table"]
     assert "量比" in custom["table"]
+    assert 'data-col-tip="macd"' in custom["table"]
+    assert 'data-col-tip="rel_vol"' in custom["table"]
+    assert 'data-col-tip="vol_price"' in custom["table"]
     assert custom["customHidden"] is False
     assert custom["fetches"][0]["credentials"] == "omit"
     assert _urls(custom) == [f"{PROXY}AMD?range=1y&interval=1d"]

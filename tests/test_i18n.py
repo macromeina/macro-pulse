@@ -78,6 +78,14 @@ def test_translate_dashboard_labels() -> None:
     assert t("zh", "th.vol_price") == "量价"
     assert t("en", "macd.bull") == "Bull"
     assert t("zh", "macd.cross_up") == "金叉"
+    assert "20-day average volume" in t("en", "tip.rel_vol")
+    assert "量比" in t("zh", "tip.rel_vol")
+    assert "MACD(12, 26, 9)" in t("en", "tip.macd")
+    assert "金叉上穿" in t("zh", "tip.macd")
+    assert t("en", "tech.legend_summary") == "How to read Rel Vol, MACD, and Vol/Price"
+    assert t("zh", "tech.legend_summary") == "如何阅读量比、MACD 与量价"
+    assert "prior session" in t("en", "tip.vol_price")
+    assert "量价关系" in t("zh", "tip.vol_price")
     assert t("en", "vp.price_up_vol_up") == "Price up, vol up"
     assert t("zh", "vp.price_down_vol_up") == "价跌量增"
     assert "volume multiple" in t("en", "tech.note")

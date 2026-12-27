@@ -323,8 +323,16 @@ function symbolFrom(url) {
 function chartFor(symbol) {
   const prices = { AMD: [100, 110], SMCI: [100, 80], INTC: [40, 50] };
   const pair = prices[symbol] || [100, 101];
-  const first = Date.parse("2026-12-18T21:00:00Z") / 1000;
-  const second = Date.parse("2026-12-19T21:00:00Z") / 1000;
+  const start = Date.parse("2026-10-20T21:00:00Z") / 1000;
+  const timestamps = [];
+  const closes = [];
+  const volumes = [];
+  for (let index = 0; index < 40; index += 1) {
+    timestamps.push(start + index * 86400);
+    const progress = index / 39;
+    closes.push(pair[0] + (pair[1] - pair[0]) * progress);
+    volumes.push(index === 39 ? 2000000 : 1000000);
+  }
   return {
     chart: {
       result: [
@@ -333,11 +341,11 @@ function chartFor(symbol) {
             shortName: `${symbol} Inc`,
             regularMarketPrice: pair[1],
             currency: "USD",
-            regularMarketTime: second,
+            regularMarketTime: timestamps[timestamps.length - 1],
             regularMarketVolume: 2000000,
           },
-          timestamp: [first, second],
-          indicators: { quote: [{ close: pair, volume: [1000000, 2000000] }] },
+          timestamp: timestamps,
+          indicators: { quote: [{ close: closes, volume: volumes }] },
         },
       ],
     },
@@ -484,6 +492,10 @@ async function main() {
   await settle("SMCI");
   assert(symbols().join() === "AMD,SMCI", `rows ${symbols()}`);
   assert(customPanel.getAttribute("hidden") == null, "custom section stayed hidden");
+  assert(customTable.innerHTML.includes('data-col-tip="macd"'), customTable.innerHTML);
+  assert(customTable.innerHTML.includes('data-macd-tip="1"'), customTable.innerHTML);
+  assert(!customTable.innerHTML.includes("title="), customTable.innerHTML);
+  assert(customTable.innerHTML.includes("data-macd-histogram="), customTable.innerHTML);
   const loadedHighlights = highlights.textContent;
   assert(loadedHighlights.includes("AMD Inc (AMD)"), loadedHighlights);
   assert(loadedHighlights.includes("SMCI Inc (SMCI)"), loadedHighlights);

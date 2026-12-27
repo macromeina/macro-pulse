@@ -879,18 +879,32 @@ def _profile_button(symbol: str, i18n_key: str | None, label_html: str, as_of) -
     )
 
 
+def _col_tip_th(i18n_key: str, tip_kind: str, lang: Lang) -> str:
+    aria_key = f"tip.{tip_kind}_aria"
+    return (
+        "<th>"
+        f'<button type="button" class="col-tip" data-col-tip="{_e(tip_kind)}"'
+        ' aria-haspopup="dialog" aria-expanded="false" aria-controls="indicator-popover"'
+        f'{_i18n_aria(aria_key)} aria-label="{_e(t(lang, aria_key))}">'
+        f"<span{_i18n_attr(i18n_key)}>{_e(t(lang, i18n_key))}</span>"
+        "</button></th>"
+    )
+
+
 def _macd_cell(row, lang: Lang) -> str:
     state = row.macd_state
     if row.macd_histogram is None or state is None:
         return '<td class="num">N/A</td>'
     tone = macd_tone(state)
     key = f"macd.{state}"
-    detail = (
-        f"MACD {format_macd(row.macd)}, signal {format_macd(row.macd_signal)}, "
-        f"histogram {format_macd(row.macd_histogram)}"
-    )
     return (
-        f'<td class="num {tone} ind" title="{_e(detail)}">'
+        f'<td class="num {tone} ind" tabindex="0" data-macd-tip="1"'
+        f' data-macd-state="{_e(state)}"'
+        f' data-macd="{_e(format_macd(row.macd))}"'
+        f' data-macd-signal="{_e(format_macd(row.macd_signal))}"'
+        f' data-macd-histogram="{_e(format_macd(row.macd_histogram))}"'
+        ' aria-haspopup="dialog" aria-expanded="false" aria-controls="indicator-popover"'
+        f'{_i18n_aria("tip.macd_cell_aria")} aria-label="{_e(t(lang, "tip.macd_cell_aria"))}">'
         f"{_e(format_macd(row.macd_histogram))}"
         f'<span class="ind-tag"{_i18n_attr(key)}>{_e(t(lang, key))}</span>'
         "</td>"
@@ -946,9 +960,9 @@ def _tech_table(rows: list, lang: Lang) -> str:
         f'<th{_i18n_attr("th.1m")}>{_e(t(lang, "th.1m"))}</th>'
         f'<th{_i18n_attr("th.ytd")}>{_e(t(lang, "th.ytd"))}</th>'
         f'<th{_i18n_attr("th.volume")}>{_e(t(lang, "th.volume"))}</th>'
-        f'<th{_i18n_attr("th.rel_vol")}>{_e(t(lang, "th.rel_vol"))}</th>'
-        f'<th{_i18n_attr("th.macd")}>{_e(t(lang, "th.macd"))}</th>'
-        f'<th{_i18n_attr("th.vol_price")}>{_e(t(lang, "th.vol_price"))}</th>'
+        f"{_col_tip_th('th.rel_vol', 'rel_vol', lang)}"
+        f"{_col_tip_th('th.macd', 'macd', lang)}"
+        f"{_col_tip_th('th.vol_price', 'vol_price', lang)}"
         "</tr></thead>"
         f"<tbody>{''.join(body)}</tbody></table></div>"
     )
@@ -1354,8 +1368,48 @@ def _tech_section(brief: MorningBrief, lang: Lang) -> str:
         f'<div class="sector-tabs" role="tablist">{"".join(tabs)}</div>'
         f"{''.join(panels)}"
         f'<p class="note"{_i18n_attr("tech.note")}>{_e(t(lang, "tech.note"))}</p>'
+        f"{_tech_legend(lang)}"
+        f"{_indicator_tip_copy(lang)}"
         "</section>"
     )
+
+
+def _tech_legend(lang: Lang) -> str:
+    return (
+        '<details class="tech-legend">'
+        f"<summary{_i18n_attr('tech.legend_summary')}>"
+        f"{_e(t(lang, 'tech.legend_summary'))}</summary>"
+        f'<p{_i18n_attr("tech.legend.macd")}>{_e(t(lang, "tech.legend.macd"))}</p>'
+        f'<p{_i18n_attr("tech.legend.rel_vol")}>{_e(t(lang, "tech.legend.rel_vol"))}</p>'
+        f'<p{_i18n_attr("tech.legend.vol_price")}>{_e(t(lang, "tech.legend.vol_price"))}</p>'
+        "</details>"
+    )
+
+
+def _indicator_tip_copy(lang: Lang) -> str:
+    keys = (
+        "tip.rel_vol",
+        "tip.macd",
+        "tip.vol_price",
+        "tip.macd.cross_up",
+        "tip.macd.cross_down",
+        "tip.macd.bull",
+        "tip.macd.bear",
+        "tip.macd.flat",
+        "tip.macd.line",
+        "tip.macd.signal",
+        "tip.macd.hist",
+        "macd.cross_up",
+        "macd.cross_down",
+        "macd.bull",
+        "macd.bear",
+        "macd.flat",
+    )
+    parts = [
+        f'<span data-tip-copy="{_e(key)}"{_i18n_attr(key)}>{_e(t(lang, key))}</span>'
+        for key in keys
+    ]
+    return f'<div class="tip-copy" hidden>{"".join(parts)}</div>'
 
 
 def _price_value(amount: str | None, lang: Lang) -> str:
@@ -1717,6 +1771,49 @@ td.num, th:nth-child(n+3) { text-align: right; }
 .flat { color: var(--flat); }
 .rel-hot { color: var(--accent); font-weight: 700; }
 .ind-tag { margin-left: 0.4em; font-size: 0.78rem; font-weight: 650; }
+.col-tip {
+  appearance: none; background: none; border: 0; padding: 0; margin: 0;
+  color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit;
+  cursor: pointer; text-align: inherit;
+  text-decoration: underline dotted; text-underline-offset: 3px;
+  text-decoration-color: var(--muted);
+}
+.col-tip:hover, .col-tip:focus-visible,
+td.ind[data-macd-tip]:hover, td.ind[data-macd-tip]:focus-visible {
+  color: var(--accent); text-decoration-color: var(--accent);
+}
+.col-tip:focus-visible, td.ind[data-macd-tip]:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px;
+}
+td.ind[data-macd-tip] {
+  cursor: pointer;
+  text-decoration: underline dotted; text-underline-offset: 3px;
+  text-decoration-color: var(--muted);
+}
+.indicator-pop {
+  position: fixed; z-index: 81; box-sizing: border-box;
+  width: min(360px, calc(100vw - 16px));
+  max-height: min(50vh, 320px);
+  overflow-x: hidden; overflow-y: auto;
+  background-color: var(--card); color: var(--text); opacity: 1;
+  border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: var(--shadow); padding: 10px 12px;
+  white-space: pre-line; overflow-wrap: anywhere; word-break: break-word;
+  font-size: 0.86rem; line-height: 1.45; text-align: left; text-transform: none;
+  letter-spacing: 0; font-weight: 450;
+}
+.indicator-pop[hidden] { display: none; }
+.tech-legend { margin: 10px 0 0; }
+.tech-legend summary {
+  cursor: pointer; color: var(--accent); font-weight: 650; font-size: 0.9rem;
+}
+.tech-legend summary:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px;
+}
+.tech-legend p {
+  margin: 8px 0 0; color: var(--muted); font-size: 0.88rem; line-height: 1.45;
+  overflow-wrap: anywhere;
+}
 td.vp { font-size: 0.82rem; font-weight: 650; }
 .watchlist-controls {
   display: grid; grid-template-columns: minmax(180px, 240px) 1fr; gap: 12px;
@@ -1971,6 +2068,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 }
 @media (max-width: 560px) {
   .company-pop { width: calc(100vw - 16px); max-height: min(60vh, 420px); }
+  .indicator-pop { width: calc(100vw - 16px); max-height: min(50vh, 280px); }
   .wrap { padding: 20px 12px 36px; }
   .kpi-grid, .delta-grid, .risk-grid { grid-template-columns: 1fr; }
   .sparkline { width: 76px; height: 24px; }
@@ -2234,6 +2332,10 @@ def render_brief_html(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
     <p class="company-pop-desc" data-pop-desc></p>
     <dl class="company-pop-facts" data-pop-facts></dl>
     <p class="company-pop-note note" data-pop-note></p>
+  </div>
+  <div id="indicator-popover" class="indicator-pop" role="dialog" aria-modal="false" hidden
+       aria-live="polite">
+    <p class="indicator-pop-body" data-indicator-body></p>
   </div>
   <script>{_i18n_script(resolved)}</script>
   <script>{_watchlist_script(brief)}</script>
