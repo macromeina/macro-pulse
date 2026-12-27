@@ -785,9 +785,9 @@ def test_html_includes_language_toggle_and_i18n_runtime() -> None:
     assert "量价" in html
     assert "价涨量增" in html
     assert 'data-i18n="th.macd"' in html
-    assert 'data-i18n="th.vol_price">Vol/Price</th>' in html
+    assert 'data-i18n="th.vol_price">Vol/Price</span>' in html
     assert 'data-i18n="th.volume">Volume</th>' in html
-    assert 'data-i18n="th.rel_vol">Rel Vol</th>' in html
+    assert 'data-i18n="th.rel_vol">Rel Vol</span>' in html
     assert "+0.420" in html
     assert 'data-i18n="macd.bull">Bull</span>' in html
     assert 'data-i18n="vp.price_up_vol_up">Price up, vol up</td>' in html
@@ -833,8 +833,8 @@ def test_html_lang_zh_bakes_chinese_default_and_keeps_toggle() -> None:
     assert 'data-i18n="sector.country-etfs">国家 ETF</h3>' in html
     assert 'data-i18n="preset.china-tech">中国科技</option>' in html
     assert "HK$349.40 HKD" in html
-    assert 'data-i18n="th.macd">MACD</th>' in html
-    assert 'data-i18n="th.vol_price">量价</th>' in html
+    assert 'data-i18n="th.macd">MACD</span>' in html
+    assert 'data-i18n="th.vol_price">量价</span>' in html
     assert 'data-i18n="macd.bull">多头</span>' in html
     assert 'data-i18n="vp.price_up_vol_up">价涨量增</td>' in html
     assert 'data-i18n="vp.price_down_vol_up">价跌量增</td>' in html
@@ -940,6 +940,35 @@ def test_cli_brief_markdown_lang_zh(mocked_upstreams) -> None:
 def test_cli_invalid_lang_rejected(mocked_upstreams) -> None:
     result = runner.invoke(app, ["brief", "--format", "markdown", "--lang", "fr"])
     assert result.exit_code != 0
+
+
+def test_watchlist_indicator_tooltips_and_legend() -> None:
+    html = render_brief_html(_sample_brief())
+    published = html.partition("<script>")[0]
+    assert 'id="indicator-popover"' in html
+    assert 'data-col-tip="rel_vol"' in published
+    assert 'data-col-tip="macd"' in published
+    assert 'data-col-tip="vol_price"' in published
+    assert 'class="col-tip"' in published
+    legend = 'data-i18n="tech.legend_summary">How to read Rel Vol, MACD, and Vol/Price'
+    assert f"{legend}</summary>" in html
+    assert "MACD line minus signal line" in html
+    assert "MACD 线减去信号线" in html
+    assert 'data-macd-tip="1"' in published
+    assert 'data-macd-state="bull"' in published
+    assert 'data-macd="+1.24"' in published
+    assert 'data-macd-signal="+0.820"' in published
+    assert 'data-macd-histogram="+0.420"' in published
+    assert 'title="MACD ' not in published
+    assert "just flipped from ≤0 to >0" in html
+    assert "金叉上穿" in html
+    assert "死叉下穿" in html
+
+    zh = render_brief_html(_sample_brief(), lang="zh")
+    assert 'data-i18n="tech.legend_summary">如何阅读量比、MACD 与量价</summary>' in zh
+    assert 'aria-label="解释 MACD"' in zh
+    assert 'aria-label="查看本行的 MACD、信号线和柱状值"' in zh
+    assert "量价关系" in zh
 
 
 def test_watchlist_names_open_a_profile_popover() -> None:

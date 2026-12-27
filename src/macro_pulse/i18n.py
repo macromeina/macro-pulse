@@ -162,7 +162,9 @@ STRINGS: dict[Lang, dict[str, str]] = {
             "cross up is the session it turns positive. "
             "Vol/Price pairs the 1-day price move with volume versus the prior session. "
             "A session still in progress can make volume look light. "
-            "Hover, focus, or tap a name for a short profile."
+            "Hover, focus, or tap a name for a short profile. "
+            "Hover, focus, or tap Rel Vol, MACD, or Vol/Price for a short definition, "
+            "or a MACD cell for that row's numbers."
         ),
         "th.volume": "Volume",
         "th.rel_vol": "Rel Vol",
@@ -173,6 +175,44 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "macd.bull": "Bull",
         "macd.bear": "Bear",
         "macd.flat": "Flat",
+        "tip.rel_vol": (
+            "Rel Vol is the volume multiple: latest session volume divided by "
+            "this name's 20-day average volume."
+        ),
+        "tip.macd": (
+            "Daily MACD(12, 26, 9) histogram (MACD line minus signal line) shows "
+            "short-term momentum. Cross up: just flipped from ≤0 to >0. "
+            "Cross down: just flipped from ≥0 to <0. Bull: above 0. Bear: below 0. "
+            "Flat: about 0."
+        ),
+        "tip.vol_price": (
+            "Vol/Price pairs the 1-day price move with latest volume versus the prior session."
+        ),
+        "tip.macd.cross_up": "Cross up: the histogram just flipped from ≤0 to >0.",
+        "tip.macd.cross_down": "Cross down: the histogram just flipped from ≥0 to <0.",
+        "tip.macd.bull": "Bull: the histogram is above 0, so short-term momentum is positive.",
+        "tip.macd.bear": "Bear: the histogram is below 0, so short-term momentum is negative.",
+        "tip.macd.flat": "Flat: the histogram is about 0.",
+        "tip.macd.line": "MACD",
+        "tip.macd.signal": "Signal",
+        "tip.macd.hist": "Histogram",
+        "tip.rel_vol_aria": "Explain Rel Vol",
+        "tip.macd_aria": "Explain MACD",
+        "tip.vol_price_aria": "Explain Vol/Price",
+        "tip.macd_cell_aria": "Show this row's MACD, signal, and histogram",
+        "tech.legend_summary": "How to read Rel Vol, MACD, and Vol/Price",
+        "tech.legend.macd": (
+            "The MACD number is the daily MACD(12, 26, 9) histogram: MACD line minus "
+            "signal line. Cross up means it just flipped from ≤0 to >0. Cross down means "
+            "it just flipped from ≥0 to <0. Bull means the histogram is above 0. Bear means "
+            "it is below 0. Flat means it is about 0."
+        ),
+        "tech.legend.rel_vol": (
+            "Rel Vol is latest session volume divided by the 20-day average volume."
+        ),
+        "tech.legend.vol_price": (
+            "Vol/Price pairs the 1-day price move with latest volume versus the prior session."
+        ),
         "vp.price_up_vol_up": "Price up, vol up",
         "vp.price_up_vol_down": "Price up, vol down",
         "vp.price_up_vol_flat": "Price up, vol flat",
@@ -582,6 +622,8 @@ STRINGS: dict[Lang, dict[str, str]] = {
             "量价把 1 日涨跌和相对上一交易日的成交量放在一起看。"
             "交易尚未收盘时，成交量会显得偏低。"
             "将指针悬停、聚焦或点按名称可查看简短简介。"
+            "将指针悬停、聚焦或点按量比、MACD 或量价可查看简短说明；"
+            "点按某一行的 MACD 可查看该股数字。"
         ),
         "th.volume": "成交量",
         "th.rel_vol": "量比",
@@ -592,6 +634,33 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "macd.bull": "多头",
         "macd.bear": "空头",
         "macd.flat": "持平",
+        "tip.rel_vol": "量比：最新一个交易日的成交量除以该股自己的 20 日均量。",
+        "tip.macd": (
+            "日线 MACD(12, 26, 9) 柱状值（MACD 线减去信号线）用来看短期动能方向。"
+            "金叉：柱刚由 ≤0 转为 >0（金叉上穿）。死叉：柱刚由 ≥0 转为 <0（死叉下穿）。"
+            "多头：柱 >0（偏多）。空头：柱 <0（偏空）。持平：柱 ≈0。"
+        ),
+        "tip.vol_price": "量价关系：把 1 日涨跌和最新成交量相对上一交易日的变化放在一起看。",
+        "tip.macd.cross_up": "金叉上穿：柱刚由 ≤0 转为 >0。",
+        "tip.macd.cross_down": "死叉下穿：柱刚由 ≥0 转为 <0。",
+        "tip.macd.bull": "偏多：柱在零轴上方（>0）。",
+        "tip.macd.bear": "偏空：柱在零轴下方（<0）。",
+        "tip.macd.flat": "持平：柱接近 0（≈0）。",
+        "tip.macd.line": "MACD",
+        "tip.macd.signal": "信号线",
+        "tip.macd.hist": "柱状值",
+        "tip.rel_vol_aria": "解释量比",
+        "tip.macd_aria": "解释 MACD",
+        "tip.vol_price_aria": "解释量价",
+        "tip.macd_cell_aria": "查看本行的 MACD、信号线和柱状值",
+        "tech.legend_summary": "如何阅读量比、MACD 与量价",
+        "tech.legend.macd": (
+            "MACD 数字是日线 MACD(12, 26, 9) 柱状值：MACD 线减去信号线。"
+            "金叉表示柱刚由 ≤0 转为 >0（金叉上穿）。死叉表示柱刚由 ≥0 转为 <0（死叉下穿）。"
+            "多头表示柱在零轴上方（偏多）。空头表示柱在零轴下方（偏空）。持平表示柱接近 0。"
+        ),
+        "tech.legend.rel_vol": "量比是最新一个交易日的成交量除以 20 日均量。",
+        "tech.legend.vol_price": "量价把 1 日涨跌和最新成交量相对上一交易日的变化放在一起看。",
         "vp.price_up_vol_up": "价涨量增",
         "vp.price_up_vol_down": "价涨量缩",
         "vp.price_up_vol_flat": "价涨量平",
