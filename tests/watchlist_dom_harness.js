@@ -478,6 +478,11 @@ assert(reading.state === "bull" || reading.state === "bear" || reading.state ===
 assert(global.__macroPulseIndicators.volumePriceState(1.2, 200, 100) === "price_up_vol_up");
 assert(global.__macroPulseIndicators.volumePriceState(0, 200, 100) === "price_flat_vol_up");
 assert(global.__macroPulseIndicators.formatMacd(0.42) === "+0.420");
+assert(global.__macroPulseIndicators.formatMacdHistPct(0.42, 120.5) === "+0.35%");
+assert(global.__macroPulseIndicators.formatMacdHistPct(-0.18, 228) === "-0.08%");
+assert(global.__macroPulseIndicators.formatMacdHistPct(0.42, 0) === "N/A");
+assert(global.__macroPulseIndicators.formatMacdHistPct(0.42, null) === "N/A");
+assert(global.__macroPulseIndicators.formatMacdHistPct(null, 120.5) === "N/A");
 console.log(`macd-histogram ${reading.histogram}`);
 
 async function main() {
@@ -496,6 +501,8 @@ async function main() {
   assert(customTable.innerHTML.includes('data-macd-tip="1"'), customTable.innerHTML);
   assert(!customTable.innerHTML.includes("title="), customTable.innerHTML);
   assert(customTable.innerHTML.includes("data-macd-histogram="), customTable.innerHTML);
+  assert(customTable.innerHTML.includes("data-macd-hist-pct="), customTable.innerHTML);
+  assert(/data-macd-hist-pct="[+-]\d+\.\d{2}%"/.test(customTable.innerHTML), customTable.innerHTML);
   const loadedHighlights = highlights.textContent;
   assert(loadedHighlights.includes("AMD Inc (AMD)"), loadedHighlights);
   assert(loadedHighlights.includes("SMCI Inc (SMCI)"), loadedHighlights);

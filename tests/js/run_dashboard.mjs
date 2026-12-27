@@ -311,8 +311,8 @@ function chartFor(symbol) {
   const timestamps = [];
   const closes = [];
   const volumes = [];
-  for (let i = 0; i < 30; i += 1) {
-    timestamps.push(now - (29 - i) * 86400);
+  for (let i = 0; i < 40; i += 1) {
+    timestamps.push(now - (39 - i) * 86400);
     closes.push(100 + i);
     volumes.push(1000);
   }

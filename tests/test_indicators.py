@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
-from macro_pulse.calc import format_macd
+from macro_pulse.calc import format_macd, format_macd_hist_pct, macd_histogram_pct
 from macro_pulse.i18n import STRINGS
 from macro_pulse.indicators import (
     MACD_FAST,
@@ -158,6 +158,20 @@ def test_format_macd_scales_decimals() -> None:
     assert format_macd(1.2) == "+1.20"
     assert format_macd(182.46) == "+182.5"
     assert format_macd(1200) == "+1,200.0"
+
+
+def test_macd_histogram_pct_normalizes_by_price() -> None:
+    assert macd_histogram_pct(0.42, 120.5) == pytest.approx(0.42 / 120.5 * 100)
+    assert macd_histogram_pct(-0.18, 228.0) == pytest.approx(-0.18 / 228.0 * 100)
+    assert macd_histogram_pct(None, 120.5) is None
+    assert macd_histogram_pct(0.42, None) is None
+    assert macd_histogram_pct(0.42, 0) is None
+    assert macd_histogram_pct(0.42, -10) is None
+    assert format_macd_hist_pct(None) == "N/A"
+    assert format_macd_hist_pct(macd_histogram_pct(0.42, 120.5)) == "+0.35%"
+    assert format_macd_hist_pct(macd_histogram_pct(-0.18, 228.0)) == "-0.08%"
+    assert format_macd_hist_pct(2.45) == "+2.45%"
+    assert format_macd_hist_pct(-2.45) == "-2.45%"
 
 
 def _series(

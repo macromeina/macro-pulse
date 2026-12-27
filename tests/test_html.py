@@ -959,8 +959,15 @@ def test_watchlist_indicator_tooltips_and_legend() -> None:
     assert 'data-macd="+1.24"' in published
     assert 'data-macd-signal="+0.820"' in published
     assert 'data-macd-histogram="+0.420"' in published
+    assert 'data-macd-hist-pct="+0.35%"' in published
+    assert 'data-macd-hist-pct="-0.08%"' in published
+    assert "+0.420" in published
     assert 'title="MACD ' not in published
     assert "just flipped from ≤0 to >0" in html
+    assert "Histogram (% of price):" in html
+    assert "柱状图占股价:" in html
+    assert "% of price" in html
+    assert "占股价百分比" in html
     assert "金叉上穿" in html
     assert "死叉下穿" in html
 
@@ -969,6 +976,25 @@ def test_watchlist_indicator_tooltips_and_legend() -> None:
     assert 'aria-label="解释 MACD"' in zh
     assert 'aria-label="查看本行的 MACD、信号线和柱状值"' in zh
     assert "量价关系" in zh
+    assert "柱状图占股价:" in zh
+    assert 'data-macd-hist-pct="+0.35%"' in zh
+
+
+def test_macd_hist_pct_is_na_when_price_is_missing_or_zero() -> None:
+    brief = _sample_brief()
+    brief.tech.rows[0].price = None
+    brief.tech.rows[1].price = 0
+    html = render_brief_html(brief)
+    published = html.partition("<script>")[0]
+    assert 'data-macd-histogram="+0.420"' in published
+    assert 'data-macd-hist-pct="N/A"' in published
+    assert "NaN" not in published
+    nvda = published.split('data-symbol="NVDA"', 1)[1].split("</tr>", 1)[0]
+    aapl = published.split('data-symbol="AAPL"', 1)[1].split("</tr>", 1)[0]
+    assert 'data-macd-hist-pct="N/A"' in nvda
+    assert 'data-macd-hist-pct="N/A"' in aapl
+    assert "+0.420" in nvda
+    assert "-0.180" in aapl
 
 
 def test_watchlist_names_open_a_profile_popover() -> None:

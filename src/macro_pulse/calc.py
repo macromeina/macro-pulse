@@ -124,6 +124,20 @@ def format_macd(value: float | None) -> str:
     return f"{value:+,.{digits}f}"
 
 
+def macd_histogram_pct(histogram: float | None, price: float | None) -> float | None:
+    """Histogram as a percent of last price, for names at different price levels."""
+    if histogram is None or price is None or price <= 0:
+        return None
+    return (histogram / price) * 100.0
+
+
+def format_macd_hist_pct(value: float | None) -> str:
+    """Signed histogram percent of price, always two decimal places."""
+    if value is None:
+        return "N/A"
+    return f"{value:+.2f}%"
+
+
 def resolve_currency(symbol: str, currency: str | None) -> str:
     if currency:
         return currency.upper()
