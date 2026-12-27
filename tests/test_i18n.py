@@ -82,6 +82,12 @@ def test_translate_dashboard_labels() -> None:
     assert "量比" in t("zh", "tip.rel_vol")
     assert "MACD(12, 26, 9)" in t("en", "tip.macd")
     assert "金叉上穿" in t("zh", "tip.macd")
+    assert t("en", "tip.macd.hist_pct") == "Histogram (% of price):"
+    assert t("zh", "tip.macd.hist_pct") == "柱状图占股价:"
+    assert "% of price" in t("en", "tip.macd")
+    assert "% of price" in t("en", "tech.legend.macd")
+    assert "占股价百分比" in t("zh", "tip.macd")
+    assert "占股价百分比" in t("zh", "tech.legend.macd")
     assert t("en", "tech.legend_summary") == "How to read Rel Vol, MACD, and Vol/Price"
     assert t("zh", "tech.legend_summary") == "如何阅读量比、MACD 与量价"
     assert "prior session" in t("en", "tip.vol_price")

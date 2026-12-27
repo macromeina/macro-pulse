@@ -470,6 +470,19 @@
     parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
     return sign + parts.join(".");
   }
+  function macdHistPct(histogram, price) {
+    if (histogram == null || price == null) return null;
+    var hist = Number(histogram);
+    var last = Number(price);
+    if (!isFinite(hist) || !isFinite(last) || last <= 0) return null;
+    return (hist / last) * 100;
+  }
+  function formatMacdHistPct(histogram, price) {
+    var pct = macdHistPct(histogram, price);
+    if (pct == null || !isFinite(pct)) return "N/A";
+    var sign = pct < 0 ? "-" : "+";
+    return sign + Math.abs(pct).toFixed(2) + "%";
+  }
   function formatMacdCell(row, copy) {
     if (row.macd_histogram == null || !row.macd_state) return '<td class="num">N/A</td>';
     var tone = "flat";
@@ -481,6 +494,7 @@
       ' data-macd="' + escapeHtml(formatMacd(row.macd)) + '"' +
       ' data-macd-signal="' + escapeHtml(formatMacd(row.macd_signal)) + '"' +
       ' data-macd-histogram="' + escapeHtml(formatMacd(row.macd_histogram)) + '"' +
+      ' data-macd-hist-pct="' + escapeHtml(formatMacdHistPct(row.macd_histogram, row.price)) + '"' +
       ' aria-haspopup="dialog" aria-expanded="false" aria-controls="indicator-popover"' +
       ' aria-label="' + escapeHtml(copy.tipMacdCellAria) + '">' +
       formatMacd(row.macd_histogram) +
@@ -1176,6 +1190,9 @@
     lines.push(
       tipCopy("tip.macd.hist") + " " + (trigger.getAttribute("data-macd-histogram") || "N/A")
     );
+    lines.push(
+      tipCopy("tip.macd.hist_pct") + " " + (trigger.getAttribute("data-macd-hist-pct") || "N/A")
+    );
     body.textContent = lines.join("\n");
   }
   function placeIndicatorPopover(trigger) {
@@ -1341,7 +1358,8 @@
     globalThis.__macroPulseIndicators = {
       computeMacd: computeMacd,
       volumePriceState: volumePriceState,
-      formatMacd: formatMacd
+      formatMacd: formatMacd,
+      formatMacdHistPct: formatMacdHistPct
     };
   }
 })();

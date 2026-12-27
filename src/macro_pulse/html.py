@@ -13,10 +13,12 @@ from macro_pulse.calc import (
     format_fx_price,
     format_listing_price,
     format_macd,
+    format_macd_hist_pct,
     format_number,
     format_rel_volume,
     format_signed,
     format_volume,
+    macd_histogram_pct,
 )
 from macro_pulse.constants import (
     MAX_CUSTOM_TICKERS,
@@ -897,12 +899,14 @@ def _macd_cell(row, lang: Lang) -> str:
         return '<td class="num">N/A</td>'
     tone = macd_tone(state)
     key = f"macd.{state}"
+    hist_pct = format_macd_hist_pct(macd_histogram_pct(row.macd_histogram, row.price))
     return (
         f'<td class="num {tone} ind" tabindex="0" data-macd-tip="1"'
         f' data-macd-state="{_e(state)}"'
         f' data-macd="{_e(format_macd(row.macd))}"'
         f' data-macd-signal="{_e(format_macd(row.macd_signal))}"'
         f' data-macd-histogram="{_e(format_macd(row.macd_histogram))}"'
+        f' data-macd-hist-pct="{_e(hist_pct)}"'
         ' aria-haspopup="dialog" aria-expanded="false" aria-controls="indicator-popover"'
         f'{_i18n_aria("tip.macd_cell_aria")} aria-label="{_e(t(lang, "tip.macd_cell_aria"))}">'
         f"{_e(format_macd(row.macd_histogram))}"
@@ -1399,6 +1403,7 @@ def _indicator_tip_copy(lang: Lang) -> str:
         "tip.macd.line",
         "tip.macd.signal",
         "tip.macd.hist",
+        "tip.macd.hist_pct",
         "macd.cross_up",
         "macd.cross_down",
         "macd.bull",
