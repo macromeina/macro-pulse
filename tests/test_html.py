@@ -178,6 +178,9 @@ def _sample_brief(*, missing: bool = False, hostile: bool = False) -> MorningBri
         net_liquidity_billions=None if missing else 5_890.0,
         net_liquidity_trillions=None if missing else 5.89,
         history_billions=[] if missing else [5800.0, 5820.0, 5855.0, 5890.0],
+        history_dates=[]
+        if missing
+        else [date(2026, 12, 16), date(2026, 12, 17), date(2026, 12, 18), date(2026, 12, 19)],
         deltas=[
             LiquidityDelta(
                 window="1w",
@@ -200,6 +203,15 @@ def _sample_brief(*, missing: bool = False, hostile: bool = False) -> MorningBri
                 price=None if missing else 106.44,
                 change_1d_pct=None if missing else 0.37,
                 sparkline=[] if missing else [105.1, 105.4, 105.8, 106.2, 106.44],
+                sparkline_dates=[]
+                if missing
+                else [
+                    date(2026, 12, 15),
+                    date(2026, 12, 16),
+                    date(2026, 12, 17),
+                    date(2026, 12, 18),
+                    date(2026, 12, 19),
+                ],
             ),
             MarketRow(
                 symbol="GC=F",

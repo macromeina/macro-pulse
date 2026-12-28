@@ -13,7 +13,7 @@ from macro_pulse.yahoo import (
     YahooChartCache,
     compute_returns,
     fetch_yahoo_chart,
-    sparkline_closes,
+    sparkline_series,
 )
 
 
@@ -85,6 +85,7 @@ async def load_markets_for(
                 else await fetch_yahoo_chart(client, symbol)
             )
             stats = compute_returns(series)
+            spark_dates, spark_closes = sparkline_series(series, SPARKLINE_POINTS)
             row = MarketRow(
                 symbol=symbol,
                 label=label,
@@ -95,7 +96,8 @@ async def load_markets_for(
                 change_5d_pct=stats["change_5d_pct"],
                 change_1m_pct=stats["change_1m_pct"],
                 change_ytd_pct=stats["change_ytd_pct"],
-                sparkline=sparkline_closes(series, SPARKLINE_POINTS),
+                sparkline=spark_closes,
+                sparkline_dates=spark_dates,
             )
             if row.price is None:
                 return row, WarningItem(

@@ -191,15 +191,29 @@ def compute_returns(series: ChartSeries) -> dict[str, float | None]:
     }
 
 
-def sparkline_closes(series: ChartSeries, points: int = 30) -> list[float]:
-    """Return the latest daily closes for a compact sparkline. Short series stay short."""
+def sparkline_series(
+    series: ChartSeries, points: int = 30
+) -> tuple[list[date], list[float]]:
+    """Return aligned sparkline dates and closes. Short series stay short."""
+    dates = [bar.date for bar in series.bars]
     closes = [bar.close for bar in series.bars]
     if series.regular_market_price is not None:
         if not closes or closes[-1] != series.regular_market_price:
+            stamp = (
+                series.regular_market_time.date()
+                if series.regular_market_time is not None
+                else (dates[-1] if dates else date.today())
+            )
+            dates.append(stamp)
             closes.append(series.regular_market_price)
     if points > 0 and len(closes) > points:
-        return closes[-points:]
-    return closes
+        return dates[-points:], closes[-points:]
+    return dates, closes
+
+
+def sparkline_closes(series: ChartSeries, points: int = 30) -> list[float]:
+    """Return the latest daily closes for a compact sparkline. Short series stay short."""
+    return sparkline_series(series, points)[1]
 
 
 def compute_volume_stats(series: ChartSeries, window: int = 20) -> dict[str, float | None]:

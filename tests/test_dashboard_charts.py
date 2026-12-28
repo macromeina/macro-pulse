@@ -47,6 +47,7 @@ def test_liquidity_history_supports_sparkline(mocked_upstreams) -> None:
 
     snapshot = asyncio.run(_run())
     assert len(snapshot.history_billions) >= 2
+    assert len(snapshot.history_dates) == len(snapshot.history_billions)
 
 
 def test_sparkline_closes_skips_nulls_and_short_series() -> None:
@@ -73,6 +74,14 @@ def test_sparkline_closes_skips_nulls_and_short_series() -> None:
     assert render_sparkline([], label="DXY", lang="en") == ""
     drawn = render_sparkline([105.0, 106.4], label="DXY", lang="en")
     assert '<svg class="sparkline up"' in drawn
+    dated = render_sparkline(
+        [105.0, 106.4],
+        label="DXY",
+        lang="en",
+        dates=["2026-12-01", "2026-12-02"],
+    )
+    assert "data-spark-data" in dated
+    assert "2026-12-02" in dated
 
 
 def test_html_omits_sparkline_when_series_is_short() -> None:
