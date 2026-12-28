@@ -41,9 +41,11 @@ INDEX_REQUIRED = (
     'data-i18n="section.markets"',
     'data-i18n="section.fx"',
     'data-i18n="section.risk"',
+    'data-i18n="section.gold_cycle"',
     'data-i18n="section.tech"',
     'data-i18n="section.news"',
     'id="risk"',
+    'id="gold-cycle"',
     'data-i18n="th.macd"',
     'data-i18n="th.vol_price"',
     'data-i18n="th.volume"',
@@ -76,6 +78,7 @@ _MARKDOWN_ANY = (
     ("## Sector Watchlists", "## 板块头部股追踪"),
     ("## Upcoming this week", "## 本周关注"),
     ("## Market Risk Thermometer", "## 市场风险温度计"),
+    ("## Gold & Dollar Cycle", "## 黄金与美元周期"),
 )
 
 _LIVE_PATHS = {
@@ -90,7 +93,17 @@ _LOCAL_FILES = {
     "brief.md": "brief.md",
     "calendar.json": "calendar.json",
 }
-_BRIEF_KEYS = ("generated_at", "timezone", "yields", "liquidity", "markets", "fx", "tech", "risk")
+_BRIEF_KEYS = (
+    "generated_at",
+    "timezone",
+    "yields",
+    "liquidity",
+    "markets",
+    "fx",
+    "tech",
+    "risk",
+    "gold_cycle",
+)
 _CALENDAR_KEYS = ("generated_at", "timezone", "start", "end", "events")
 
 
@@ -223,6 +236,7 @@ def validate_brief(payload: dict) -> list[str]:
     fx = payload.get("fx")
     tech = payload.get("tech")
     risk = payload.get("risk")
+    gold_cycle = payload.get("gold_cycle")
     if not isinstance(yields, dict) or not isinstance(yields.get("rows"), list):
         errors.append("brief.json yields.rows must be a list")
     if not isinstance(liquidity, dict) or not isinstance(liquidity.get("components"), list):
@@ -237,6 +251,10 @@ def validate_brief(payload: dict) -> list[str]:
         not isinstance(risk, dict) or not isinstance(risk.get("components"), list)
     ):
         errors.append("brief.json risk.components must be a list")
+    if gold_cycle is not None and (
+        not isinstance(gold_cycle, dict) or not isinstance(gold_cycle.get("history"), list)
+    ):
+        errors.append("brief.json gold_cycle.history must be a list")
     return errors
 
 

@@ -50,6 +50,10 @@ def test_translate_dashboard_labels() -> None:
     assert t("zh", "section.news") == "今日三大要闻"
     assert t("en", "section.risk") == "Market Risk Thermometer"
     assert t("zh", "section.risk") == "市场风险温度计"
+    assert t("en", "section.gold_cycle") == "Gold & Dollar Cycle"
+    assert t("zh", "section.gold_cycle") == "黄金与美元周期"
+    assert "DFII10" in t("en", "gold.method")
+    assert "实际利率" in t("zh", "gold.lede")
     assert t("en", "risk.tone.risk_on") == "Risk-On"
     assert t("zh", "risk.tone.risk_off") == "风险规避"
     assert t("zh", "risk.regime.calm") == "平静"

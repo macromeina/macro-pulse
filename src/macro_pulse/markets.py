@@ -9,7 +9,12 @@ import httpx
 from macro_pulse.constants import DEFAULT_TICKERS, SPARKLINE_POINTS, TICKER_LABELS
 from macro_pulse.http import FetchError
 from macro_pulse.models import MarketRow, MarketsSnapshot, WarningItem
-from macro_pulse.yahoo import compute_returns, fetch_yahoo_chart, sparkline_closes
+from macro_pulse.yahoo import (
+    YahooChartCache,
+    compute_returns,
+    fetch_yahoo_chart,
+    sparkline_closes,
+)
 
 
 def resolve_watchlist(
@@ -62,17 +67,23 @@ def resolve_tickers(tickers: str | None) -> list[tuple[str, str]]:
 async def load_markets(
     client: httpx.AsyncClient,
     tickers: str | None = None,
+    cache: YahooChartCache | None = None,
 ) -> MarketsSnapshot:
-    return await load_markets_for(client, resolve_tickers(tickers))
+    return await load_markets_for(client, resolve_tickers(tickers), cache=cache)
 
 
 async def load_markets_for(
     client: httpx.AsyncClient,
     watchlist: list[tuple[str, str]],
+    cache: YahooChartCache | None = None,
 ) -> MarketsSnapshot:
     async def _one(symbol: str, label: str) -> tuple[MarketRow, WarningItem | None]:
         try:
-            series = await fetch_yahoo_chart(client, symbol)
+            series = (
+                await cache.get(client, symbol)
+                if cache is not None
+                else await fetch_yahoo_chart(client, symbol)
+            )
             stats = compute_returns(series)
             row = MarketRow(
                 symbol=symbol,

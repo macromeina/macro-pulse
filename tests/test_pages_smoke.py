@@ -51,6 +51,7 @@ def _markdown() -> str:
             "## Sector Watchlists",
             "## Upcoming this week",
             "## Market Risk Thermometer",
+            "## Gold & Dollar Cycle",
             "",
         ]
     )
@@ -68,6 +69,7 @@ def _chinese_markdown() -> str:
             "## 板块头部股追踪",
             "## 本周关注",
             "## 市场风险温度计",
+            "## 黄金与美元周期",
             "",
         ]
     )
@@ -84,6 +86,7 @@ def _brief(when: datetime) -> str:
             "fx": {"rows": []},
             "tech": {"rows": []},
             "risk": {"components": []},
+            "gold_cycle": {"history": []},
         }
     )
 
