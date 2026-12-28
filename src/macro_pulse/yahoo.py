@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
@@ -11,6 +12,20 @@ import httpx
 
 from macro_pulse.constants import USER_AGENT, YAHOO_CHART_URL
 from macro_pulse.http import FetchError, get_json
+
+
+class YahooChartCache:
+    """Deduplicate in-flight Yahoo chart fetches for one brief build."""
+
+    def __init__(self) -> None:
+        self._tasks: dict[str, asyncio.Task[ChartSeries]] = {}
+
+    async def get(self, client: httpx.AsyncClient, symbol: str) -> ChartSeries:
+        task = self._tasks.get(symbol)
+        if task is None:
+            task = asyncio.create_task(fetch_yahoo_chart(client, symbol))
+            self._tasks[symbol] = task
+        return await task
 
 
 @dataclass(frozen=True)

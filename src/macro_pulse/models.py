@@ -262,6 +262,54 @@ class RiskThermometerSnapshot(BaseModel):
     warnings: list[WarningItem] = Field(default_factory=list)
 
 
+GoldCycleLegKey = Literal["gold", "real_yield", "dxy"]
+GoldCycleSource = Literal["DFII10", "DGS10-T10YIE", "TIP"]
+GoldCycleRegime = Literal[
+    "unavailable",
+    "gold_up_despite_firm_yields_dxy_tailwind",
+    "gold_up_despite_firm_yields",
+    "gold_up_dxy_tailwind",
+    "gold_down_despite_easier_yields",
+    "classic_inverse",
+    "decoupled_yields",
+    "decoupled_dxy",
+    "mixed",
+]
+
+
+class GoldCycleLeg(BaseModel):
+    key: GoldCycleLegKey
+    last: float | None = None
+    observation_date: date | None = None
+    change_1d: float | None = None
+    change_1w: float | None = None
+    change_1m: float | None = None
+    unit: str = ""
+    available: bool = False
+
+
+class GoldCyclePoint(BaseModel):
+    date: date
+    gold: float | None = None
+    real_yield: float | None = None
+    dxy: float | None = None
+
+
+class GoldCycleSnapshot(BaseModel):
+    gold: GoldCycleLeg = Field(default_factory=lambda: GoldCycleLeg(key="gold", unit="usd"))
+    real_yield: GoldCycleLeg = Field(
+        default_factory=lambda: GoldCycleLeg(key="real_yield", unit="percent")
+    )
+    dxy: GoldCycleLeg = Field(default_factory=lambda: GoldCycleLeg(key="dxy", unit="index"))
+    real_yield_source: GoldCycleSource | None = None
+    history: list[GoldCyclePoint] = Field(default_factory=list)
+    corr_gold_real_yield: float | None = None
+    corr_gold_dxy: float | None = None
+    corr_window: int = 60
+    regime: GoldCycleRegime = "unavailable"
+    warnings: list[WarningItem] = Field(default_factory=list)
+
+
 class CalendarEvent(BaseModel):
     id: str
     kind: str
@@ -310,6 +358,7 @@ class MorningBrief(BaseModel):
     ai_prices: AiPricesSnapshot = Field(default_factory=AiPricesSnapshot)
     news: NewsSnapshot = Field(default_factory=NewsSnapshot)
     risk: RiskThermometerSnapshot = Field(default_factory=RiskThermometerSnapshot)
+    gold_cycle: GoldCycleSnapshot = Field(default_factory=GoldCycleSnapshot)
     warnings: list[WarningItem] = Field(default_factory=list)
 
     def all_warnings(self) -> list[WarningItem]:
@@ -323,6 +372,7 @@ class MorningBrief(BaseModel):
             *self.tech.warnings,
             *self.ai_prices.warnings,
             *self.risk.warnings,
+            *self.gold_cycle.warnings,
             *calendar_warnings,
         ]
 

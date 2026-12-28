@@ -496,6 +496,109 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "warning.risk.fear_greed": "The Crypto Fear & Greed Index could not be loaded.",
         "warning.risk.all": "Market risk readings could not be loaded.",
         "md.risk": "Market Risk Thermometer",
+        "section.gold_cycle": "Gold & Dollar Cycle",
+        "gold.lede": (
+            "Gold against the US 10-year real yield and the dollar. "
+            "Gold usually struggles when real yields or DXY rise."
+        ),
+        "gold.kpi.gold": "Gold",
+        "gold.kpi.real_yield": "US 10Y real yield",
+        "gold.kpi.dxy": "DXY",
+        "gold.1w": "1W",
+        "gold.chart_aria": (
+            "Indexed chart of gold, inverted 10-year real yields, and the US dollar"
+        ),
+        "gold.chart_unavailable": "Need gold history before the cycle chart can be drawn.",
+        "gold.legend.gold": "Gold",
+        "gold.legend.real_yield": "Real yield (inverted)",
+        "gold.legend.tip": "TIP ETF (proxy)",
+        "gold.legend.dxy": "DXY",
+        "gold.axis.index": "Index (start = 100)",
+        "gold.chart_note": (
+            "Each line starts at 100. Real yields are inverted so a rising line is a "
+            "gold-friendly decline in real rates. Hover or tap for the actual prints."
+        ),
+        "gold.chart_note.tip": (
+            "Each line starts at 100. TIP is a price proxy, not a yield: a rising TIP "
+            "line usually means easier real rates. Hover or tap for the actual prints."
+        ),
+        "gold.corr.yields": "Gold vs real yields (60-day corr.)",
+        "gold.corr.dxy": "Gold vs DXY (60-day corr.)",
+        "gold.corr.tip": "Gold vs TIP (60-day corr.)",
+        "gold.takeaway.unavailable": (
+            "Gold, real-yield, or dollar history is incomplete for this build."
+        ),
+        "gold.takeaway.gold_up_despite_firm_yields_dxy_tailwind": (
+            "Gold is rising despite firm real yields. A weaker dollar is providing a tailwind."
+        ),
+        "gold.takeaway.gold_up_despite_firm_yields": (
+            "Gold is rising even as real yields stay firm, a decoupling from the usual rates drag."
+        ),
+        "gold.takeaway.gold_up_dxy_tailwind": (
+            "Gold is rising with a weaker dollar. Real yields are not the main headwind right now."
+        ),
+        "gold.takeaway.gold_down_despite_easier_yields": (
+            "Gold is falling even as real yields ease, a decoupling from the usual rates support."
+        ),
+        "gold.takeaway.classic_inverse": (
+            "Gold is moving inversely with real yields and the dollar, the classic macro pattern."
+        ),
+        "gold.takeaway.decoupled_yields": (
+            "Gold is decoupling from real yields. Watch whether the dollar or other flows "
+            "are driving the move."
+        ),
+        "gold.takeaway.decoupled_dxy": (
+            "Gold is decoupling from the dollar. Real yields may be the stronger driver."
+        ),
+        "gold.takeaway.mixed": (
+            "Gold, real yields, and the dollar are sending a mixed signal. "
+            "Use the 1-month changes and the chart together."
+        ),
+        "gold.source.DFII10": "FRED DFII10 · 10-year TIPS yield",
+        "gold.source.DGS10-T10YIE": "Proxy: FRED DGS10 minus T10YIE",
+        "gold.source.TIP": "Proxy: Yahoo Finance TIP ETF price",
+        "gold.source.missing": "Real-yield source unavailable",
+        "gold.fallback.breakeven": (
+            "DFII10 was unavailable, so the real yield is 10-year Treasury minus 10-year breakeven."
+        ),
+        "gold.fallback.tip": (
+            "TIPS yields were unavailable, so this panel uses the TIP ETF price as a proxy, "
+            "not a yield."
+        ),
+        "gold.unavailable": "Unavailable",
+        "gold.as_of": "As of",
+        "gold.method_summary": "How this is computed",
+        "gold.method": (
+            "Gold is COMEX gold futures (Yahoo GC=F). DXY is the US Dollar Index "
+            "(Yahoo DX-Y.NYB). Both reuse the same Yahoo chart series as the cross-asset snapshot. "
+            "The preferred real yield is the 10-year TIPS yield from FRED DFII10. "
+            "If that print is missing, the panel uses 10-year Treasury (DGS10) minus "
+            "10-year breakeven inflation (T10YIE). If both FRED paths fail, it shows the TIP ETF "
+            "price and labels it as a proxy. 1D is versus the prior session, 1W versus 7 calendar "
+            "days earlier, and 1M versus 30 calendar days earlier. Yield changes are in basis "
+            "points. The 60-day correlation uses daily gold percent changes versus daily "
+            "real-yield "
+            "changes (or TIP percent changes) and versus daily DXY percent changes. "
+            "A missing source is marked unavailable and does not stop the page."
+        ),
+        "gold.tooltip.gold": "Gold",
+        "gold.tooltip.real_yield": "Real yield",
+        "gold.tooltip.tip": "TIP",
+        "gold.tooltip.dxy": "DXY",
+        "warning.gold.gold": "Gold could not be loaded.",
+        "warning.gold.dxy": "DXY could not be loaded.",
+        "warning.gold.real_yield": "The US 10-year real yield could not be loaded.",
+        "warning.gold.dfii10": "FRED DFII10 could not be loaded.",
+        "warning.gold.breakeven": "The 10-year breakeven real-yield proxy could not be loaded.",
+        "warning.gold.breakeven_fallback": (
+            "DFII10 was unavailable; using 10-year Treasury minus 10-year breakeven."
+        ),
+        "warning.gold.tip": "The TIP ETF proxy could not be loaded.",
+        "warning.gold.tip_fallback": (
+            "TIPS yields were unavailable; using the TIP ETF price as a proxy."
+        ),
+        "warning.gold.all": "Gold, real-yield, and dollar readings could not be loaded.",
+        "md.gold_cycle": "Gold & Dollar Cycle",
         "section.news": "Today's top 3",
         "news.note": (
             "The day's most important global markets events: central banks, rates, "
@@ -925,6 +1028,93 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "warning.risk.fear_greed": "无法加载加密恐惧贪婪指数。",
         "warning.risk.all": "无法加载市场风险读数。",
         "md.risk": "市场风险温度计",
+        "section.gold_cycle": "黄金与美元周期",
+        "gold.lede": (
+            "对照黄金、美国 10 年期实际利率和美元。"
+            "实际利率或美元指数上升时，黄金通常承压。"
+        ),
+        "gold.kpi.gold": "黄金",
+        "gold.kpi.real_yield": "美国 10 年期实际利率",
+        "gold.kpi.dxy": "DXY",
+        "gold.1w": "1周",
+        "gold.chart_aria": "黄金、反向 10 年期实际利率与美元的指数化走势图",
+        "gold.chart_unavailable": "黄金历史数据足够后才能绘制周期图。",
+        "gold.legend.gold": "黄金",
+        "gold.legend.real_yield": "实际利率（反向）",
+        "gold.legend.tip": "TIP ETF（代理）",
+        "gold.legend.dxy": "DXY",
+        "gold.axis.index": "指数（起点 = 100）",
+        "gold.chart_note": (
+            "每条线从 100 起步。实际利率取反向，上升表示实际利率下降、对黄金更友好。"
+            "将指针悬停或点按可查看实际读数。"
+        ),
+        "gold.chart_note.tip": (
+            "每条线从 100 起步。TIP 是价格代理，不是收益率：TIP 上升通常表示实际利率更宽松。"
+            "将指针悬停或点按可查看实际读数。"
+        ),
+        "gold.corr.yields": "黄金与实际利率（60 日相关）",
+        "gold.corr.dxy": "黄金与 DXY（60 日相关）",
+        "gold.corr.tip": "黄金与 TIP（60 日相关）",
+        "gold.takeaway.unavailable": "本次构建的黄金、实际利率或美元历史数据不完整。",
+        "gold.takeaway.gold_up_despite_firm_yields_dxy_tailwind": (
+            "实际利率偏坚挺，黄金仍在上涨。美元走弱正在提供顺风。"
+        ),
+        "gold.takeaway.gold_up_despite_firm_yields": (
+            "实际利率仍然偏坚挺，黄金却在上涨，与常见的利率压制出现背离。"
+        ),
+        "gold.takeaway.gold_up_dxy_tailwind": (
+            "美元走弱，黄金同步上涨。实际利率目前不是主要逆风。"
+        ),
+        "gold.takeaway.gold_down_despite_easier_yields": (
+            "实际利率已经回落，黄金却在下跌，与常见的利率支撑出现背离。"
+        ),
+        "gold.takeaway.classic_inverse": (
+            "黄金与实际利率、美元呈反向变动，符合经典宏观形态。"
+        ),
+        "gold.takeaway.decoupled_yields": (
+            "黄金正在与实际利率脱钩。需要观察美元或其他资金流是否在主导走势。"
+        ),
+        "gold.takeaway.decoupled_dxy": "黄金正在与美元脱钩。实际利率可能是更强的驱动。",
+        "gold.takeaway.mixed": (
+            "黄金、实际利率和美元信号并不一致。请结合近 1 个月变动和走势图一起看。"
+        ),
+        "gold.source.DFII10": "FRED DFII10 · 10 年期 TIPS 收益率",
+        "gold.source.DGS10-T10YIE": "代理：FRED DGS10 减 T10YIE",
+        "gold.source.TIP": "代理：Yahoo Finance TIP ETF 价格",
+        "gold.source.missing": "实际利率来源暂无",
+        "gold.fallback.breakeven": (
+            "未能取得 DFII10，实际利率改用 10 年期国债收益率减去 10 年期盈亏平衡通胀。"
+        ),
+        "gold.fallback.tip": "未能取得 TIPS 收益率，本栏改用 TIP ETF 价格作为代理，并非收益率。",
+        "gold.unavailable": "暂无",
+        "gold.as_of": "截至",
+        "gold.method_summary": "如何计算",
+        "gold.method": (
+            "黄金为 COMEX 黄金期货（Yahoo GC=F），DXY 为美元指数（Yahoo DX-Y.NYB），"
+            "二者复用跨资产快照已拉取的同一 Yahoo 图表序列。"
+            "实际利率优先使用 FRED DFII10 的 10 年期 TIPS 收益率。"
+            "若该读数缺失，则改用 10 年期国债（DGS10）减去 10 年期盈亏平衡通胀（T10YIE）。"
+            "若两条 FRED 路径都失败，则显示 TIP ETF 价格并标明为代理。"
+            "1日对比前一交易日，1周对比 7 个日历日前，1月对比 30 个日历日前。"
+            "收益率变动以基点计。60 日相关使用黄金日涨跌幅，分别对照实际利率日变动"
+            "（或 TIP 日涨跌幅）和 DXY 日涨跌幅。某一来源缺失时标记为暂无，不影响其余页面。"
+        ),
+        "gold.tooltip.gold": "黄金",
+        "gold.tooltip.real_yield": "实际利率",
+        "gold.tooltip.tip": "TIP",
+        "gold.tooltip.dxy": "DXY",
+        "warning.gold.gold": "无法加载黄金。",
+        "warning.gold.dxy": "无法加载 DXY。",
+        "warning.gold.real_yield": "无法加载美国 10 年期实际利率。",
+        "warning.gold.dfii10": "无法加载 FRED DFII10。",
+        "warning.gold.breakeven": "无法加载 10 年期盈亏平衡实际利率代理。",
+        "warning.gold.breakeven_fallback": (
+            "未能取得 DFII10，已改用 10 年期国债减去 10 年期盈亏平衡通胀。"
+        ),
+        "warning.gold.tip": "无法加载 TIP ETF 代理。",
+        "warning.gold.tip_fallback": "未能取得 TIPS 收益率，已改用 TIP ETF 价格作为代理。",
+        "warning.gold.all": "无法加载黄金、实际利率与美元读数。",
+        "md.gold_cycle": "黄金与美元周期",
         "section.news": "今日三大要闻",
         "news.note": (
             "当天最重要的全球市场事件：央行、利率、通胀、汇率、大宗商品，"
