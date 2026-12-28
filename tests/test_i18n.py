@@ -54,6 +54,10 @@ def test_translate_dashboard_labels() -> None:
     assert t("zh", "section.gold_cycle") == "黄金与美元周期"
     assert "DFII10" in t("en", "gold.method")
     assert "实际利率" in t("zh", "gold.lede")
+    assert t("en", "section.polymarket") == "Macro Prediction Odds (Polymarket)"
+    assert t("zh", "section.polymarket") == "宏观预测概率 (Polymarket)"
+    assert t("zh", "poly.yes") == "是"
+    assert "投资建议" in t("zh", "poly.explain_body")
     assert t("en", "risk.tone.risk_on") == "Risk-On"
     assert t("zh", "risk.tone.risk_off") == "风险规避"
     assert t("zh", "risk.regime.calm") == "平静"

@@ -52,6 +52,7 @@ def _markdown() -> str:
             "## Upcoming this week",
             "## Market Risk Thermometer",
             "## Gold & Dollar Cycle",
+            "## Macro Prediction Odds (Polymarket)",
             "",
         ]
     )
@@ -70,6 +71,7 @@ def _chinese_markdown() -> str:
             "## 本周关注",
             "## 市场风险温度计",
             "## 黄金与美元周期",
+            "## 宏观预测概率 (Polymarket)",
             "",
         ]
     )
@@ -87,6 +89,7 @@ def _brief(when: datetime) -> str:
             "tech": {"rows": []},
             "risk": {"components": []},
             "gold_cycle": {"history": []},
+            "polymarket": {"markets": []},
         }
     )
 

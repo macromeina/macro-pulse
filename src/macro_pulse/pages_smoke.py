@@ -42,6 +42,8 @@ INDEX_REQUIRED = (
     'data-i18n="section.fx"',
     'data-i18n="section.risk"',
     'data-i18n="section.gold_cycle"',
+    'data-i18n="section.polymarket"',
+    'id="polymarket"',
     'data-i18n="section.tech"',
     'data-i18n="section.news"',
     'id="risk"',
@@ -79,6 +81,7 @@ _MARKDOWN_ANY = (
     ("## Upcoming this week", "## 本周关注"),
     ("## Market Risk Thermometer", "## 市场风险温度计"),
     ("## Gold & Dollar Cycle", "## 黄金与美元周期"),
+    ("## Macro Prediction Odds (Polymarket)", "## 宏观预测概率 (Polymarket)"),
 )
 
 _LIVE_PATHS = {
@@ -103,6 +106,7 @@ _BRIEF_KEYS = (
     "tech",
     "risk",
     "gold_cycle",
+    "polymarket",
 )
 _CALENDAR_KEYS = ("generated_at", "timezone", "start", "end", "events")
 
@@ -255,6 +259,11 @@ def validate_brief(payload: dict) -> list[str]:
         not isinstance(gold_cycle, dict) or not isinstance(gold_cycle.get("history"), list)
     ):
         errors.append("brief.json gold_cycle.history must be a list")
+    polymarket = payload.get("polymarket")
+    if polymarket is not None and (
+        not isinstance(polymarket, dict) or not isinstance(polymarket.get("markets"), list)
+    ):
+        errors.append("brief.json polymarket.markets must be a list")
     return errors
 
 

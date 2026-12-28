@@ -367,6 +367,250 @@ for _symbol, _price in _COUNTRY_ETF_FIXTURE_PRICES.items():
     )
 
 
+def _poly_market(
+    *,
+    question: str,
+    group: str,
+    yes: str,
+    volume: float,
+    change: float | None = None,
+    closed: bool = False,
+) -> dict:
+    no = f"{1.0 - float(yes):.4f}"
+    return {
+        "question": question,
+        "groupItemTitle": group,
+        "outcomes": '["Yes", "No"]',
+        "outcomePrices": f'["{yes}", "{no}"]',
+        "volume": volume,
+        "liquidity": max(volume / 10.0, 2500.0),
+        "closed": closed,
+        "active": True,
+        "oneDayPriceChange": change,
+        "endDate": "2027-01-28T04:59:00Z",
+        "slug": group.lower().replace(" ", "-") or "market",
+    }
+
+
+POLYMARKET_EVENTS = [
+    {
+        "id": "770451",
+        "slug": "fed-decision-in-january",
+        "title": "Fed Decision in January?",
+        "active": True,
+        "closed": False,
+        "archived": False,
+        "volume": 28_454_874.0,
+        "volume24hr": 2_104_032.0,
+        "liquidity": 3_333_657.0,
+        "endDate": "2027-01-28T04:59:00Z",
+        "updatedAt": "2026-12-28T20:00:52Z",
+        "tags": [{"slug": "fed"}, {"slug": "fomc"}, {"slug": "economy"}],
+        "markets": [
+            _poly_market(
+                question="Fed decrease 50+ bps after the January meeting?",
+                group="50+ bps decrease",
+                yes="0.0045",
+                volume=4_585_233.0,
+            ),
+            _poly_market(
+                question="Fed decrease 25 bps after the January meeting?",
+                group="25 bps decrease",
+                yes="0.0035",
+                volume=5_308_190.0,
+            ),
+            _poly_market(
+                question="Will there be no change in Fed interest rates after the January meeting?",
+                group="No change",
+                yes="0.105",
+                volume=6_324_625.0,
+                change=0.02,
+            ),
+            _poly_market(
+                question="Fed increase 25 bps after the January meeting?",
+                group="25 bps increase",
+                yes="0.885",
+                volume=7_882_165.0,
+                change=-0.02,
+            ),
+            _poly_market(
+                question="Fed increase 50+ bps after the January meeting?",
+                group="50+ bps increase",
+                yes="0.007",
+                volume=4_354_660.0,
+            ),
+        ],
+    },
+    {
+        "id": "880001",
+        "slug": "us-recession-by-end-of-2026",
+        "title": "US recession by end of 2026?",
+        "active": True,
+        "closed": False,
+        "archived": False,
+        "volume": 2_786_605.0,
+        "volume24hr": 4_983.0,
+        "liquidity": 64_360.0,
+        "endDate": "2027-01-31T00:00:00Z",
+        "updatedAt": "2026-12-28T19:40:00Z",
+        "tags": [{"slug": "economy"}, {"slug": "recession"}],
+        "markets": [
+            {
+                "question": "US recession by end of 2026?",
+                "groupItemTitle": "",
+                "outcomes": '["Yes", "No"]',
+                "outcomePrices": '["0.01", "0.99"]',
+                "volume": 2_786_605.0,
+                "liquidity": 64_360.0,
+                "closed": False,
+                "active": True,
+                "oneDayPriceChange": 0.002,
+                "endDate": "2027-01-31T00:00:00Z",
+                "slug": "us-recession-by-end-of-2026",
+            }
+        ],
+    },
+    {
+        "id": "880002",
+        "slug": "core-cpi-mom-december-2026",
+        "title": "Core CPI MoM - December 2026",
+        "active": True,
+        "closed": False,
+        "archived": False,
+        "volume": 44_534.0,
+        "volume24hr": 4_211.0,
+        "liquidity": 12_000.0,
+        "endDate": "2027-01-13T03:59:00Z",
+        "updatedAt": "2026-12-28T18:00:00Z",
+        "tags": [{"slug": "cpi"}, {"slug": "inflation"}, {"slug": "economy"}],
+        "markets": [
+            _poly_market(
+                question="Will Core CPI MoM be 0.2% in December?",
+                group="0.2%",
+                yes="0.42",
+                volume=18_000.0,
+                change=0.03,
+            ),
+            _poly_market(
+                question="Will Core CPI MoM be 0.3% in December?",
+                group="0.3%",
+                yes="0.31",
+                volume=14_000.0,
+            ),
+            _poly_market(
+                question="Will Core CPI MoM be 0.1% in December?",
+                group="0.1%",
+                yes="0.18",
+                volume=8_000.0,
+            ),
+        ],
+    },
+    {
+        "id": "880003",
+        "slug": "us-tariff-rate-on-china",
+        "title": "U.S. tariff rate on China on December 31, 2026?",
+        "active": True,
+        "closed": False,
+        "archived": False,
+        "volume": 65_220.0,
+        "volume24hr": 1_335.0,
+        "liquidity": 42_664.0,
+        "endDate": "2027-01-01T04:59:00Z",
+        "updatedAt": "2026-12-28T17:10:00Z",
+        "tags": [{"slug": "tariffs"}, {"slug": "trade-war"}],
+        "markets": [
+            _poly_market(
+                question="Will the U.S. tariff rate on China be between 5% and 15%?",
+                group="5-15%",
+                yes="0.978",
+                volume=25_817.0,
+                change=0.0015,
+            ),
+            _poly_market(
+                question="Will the U.S. tariff rate on China be between 15% and 25%?",
+                group="15-25%",
+                yes="0.0155",
+                volume=11_765.0,
+            ),
+        ],
+    },
+    {
+        "id": "880004",
+        "slug": "closed-fed-decision",
+        "title": "Fed Decision in December?",
+        "active": True,
+        "closed": True,
+        "archived": False,
+        "volume": 90_000_000.0,
+        "volume24hr": 10.0,
+        "liquidity": 1.0,
+        "endDate": "2026-12-10T04:59:00Z",
+        "tags": [{"slug": "fed"}],
+        "markets": [
+            _poly_market(
+                question="Closed market",
+                group="No change",
+                yes="0.99",
+                volume=90_000_000.0,
+                closed=True,
+            )
+        ],
+    },
+    {
+        "id": "880005",
+        "slug": "thin-japan-recession",
+        "title": "Japan recession in 2026?",
+        "active": True,
+        "closed": False,
+        "archived": False,
+        "volume": 1_200.0,
+        "volume24hr": 10.0,
+        "liquidity": 200.0,
+        "endDate": "2027-05-01T03:59:00Z",
+        "tags": [{"slug": "recession"}, {"slug": "japan"}],
+        "markets": [
+            {
+                "question": "Japan recession in 2026?",
+                "outcomes": '["Yes", "No"]',
+                "outcomePrices": '["0.165", "0.835"]',
+                "volume": 1_200.0,
+                "liquidity": 200.0,
+                "closed": False,
+                "active": True,
+                "endDate": "2027-05-01T03:59:00Z",
+                "slug": "thin-japan-recession",
+            }
+        ],
+    },
+    {
+        "id": "880006",
+        "slug": "lisa-cook-out",
+        "title": "Lisa Cook officially out as Fed Governor by...?",
+        "active": True,
+        "closed": False,
+        "archived": False,
+        "volume": 500_000.0,
+        "volume24hr": 20_000.0,
+        "liquidity": 80_000.0,
+        "endDate": "2027-06-01T00:00:00Z",
+        "tags": [{"slug": "fed"}],
+        "markets": [
+            {
+                "question": "Lisa Cook officially out as Fed Governor by March?",
+                "outcomes": '["Yes", "No"]',
+                "outcomePrices": '["0.20", "0.80"]',
+                "volume": 500_000.0,
+                "liquidity": 80_000.0,
+                "closed": False,
+                "active": True,
+                "endDate": "2027-06-01T00:00:00Z",
+                "slug": "lisa-cook-out",
+            }
+        ],
+    },
+]
+
+
 def mock_all_upstreams(
     router: respx.MockRouter,
     *,
@@ -376,6 +620,7 @@ def mock_all_upstreams(
     fail_tickers: set[str] | None = None,
     fail_hy_oas: bool = False,
     fail_fear_greed: bool = False,
+    fail_polymarket: bool = False,
     fail_dfii10: bool = False,
     fail_breakeven: bool = False,
 ) -> None:
@@ -498,6 +743,18 @@ def mock_all_upstreams(
     fng_body = {"error": "unavailable"} if fail_fear_greed else FEAR_GREED_PAYLOAD
     router.get(url__regex=r"https://api\.alternative\.me/fng/?.*").mock(
         return_value=Response(fng_status, json=fng_body)
+    )
+
+    poly_status = 503 if fail_polymarket else 200
+    poly_events = {"error": "unavailable"} if fail_polymarket else POLYMARKET_EVENTS
+    poly_search = (
+        {"error": "unavailable"} if fail_polymarket else {"events": POLYMARKET_EVENTS}
+    )
+    router.get(url__regex=r"https://gamma-api\.polymarket\.com/events/?.*").mock(
+        return_value=Response(poly_status, json=poly_events)
+    )
+    router.get(url__regex=r"https://gamma-api\.polymarket\.com/public-search/?.*").mock(
+        return_value=Response(poly_status, json=poly_search)
     )
 
 

@@ -26,6 +26,26 @@ HY_OAS_SERIES = "BAMLH0A0HYM2"
 # Alternative.me Crypto Fear & Greed Index. Public JSON, no API key.
 FEAR_GREED_URL = "https://api.alternative.me/fng/"
 FEAR_GREED_PAGE = "https://alternative.me/crypto/fear-and-greed-index/"
+# Polymarket Gamma API. Public read-only JSON, no API key.
+POLYMARKET_GAMMA_EVENTS_URL = "https://gamma-api.polymarket.com/events"
+POLYMARKET_GAMMA_SEARCH_URL = "https://gamma-api.polymarket.com/public-search"
+POLYMARKET_HOME = "https://polymarket.com"
+POLYMARKET_EVENT_PAGE = "https://polymarket.com/event/{slug}"
+# Tag ids from GET /tags/slug/{slug}: Fed, Economy, Inflation, Recession, Tariffs, Macro, CPI.
+POLYMARKET_MACRO_TAGS: tuple[str, ...] = (
+    "159",
+    "100328",
+    "702",
+    "100201",
+    "101758",
+    "102973",
+    "101701",
+)
+POLYMARKET_SEARCH_QUERIES: tuple[str, ...] = (
+    "US recession",
+    "Fed decision",
+    "US CPI",
+)
 VIX_SYMBOL = "^VIX"
 # quoteSummary is fetched only while the page is built. The chart endpoint does not
 # include market cap, revenue, earnings, or fund size, and it is not called from the browser.

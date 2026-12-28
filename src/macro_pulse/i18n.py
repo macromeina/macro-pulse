@@ -293,7 +293,7 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "footer": (
             "Curated by MacroMeina · Open-source under MIT · "
             "Data from FRED, Yahoo Finance, official release calendars, "
-            "public news feeds, OpenRouter, and Alternative.me"
+            "public news feeds, OpenRouter, Alternative.me, and Polymarket"
         ),
         "status.Normal": "Normal",
         "status.Flat": "Flat",
@@ -496,6 +496,45 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "warning.risk.fear_greed": "The Crypto Fear & Greed Index could not be loaded.",
         "warning.risk.all": "Market risk readings could not be loaded.",
         "md.risk": "Market Risk Thermometer",
+        "section.polymarket": "Macro Prediction Odds (Polymarket)",
+        "poly.lede": (
+            "Live prediction-market probabilities for the next Fed decision, "
+            "US recession risk, inflation, and other high-volume macro events."
+        ),
+        "poly.explain": "What these odds mean",
+        "poly.explain_aria": "Explain Polymarket prediction-market odds",
+        "poly.explain_body": (
+            "Each percentage is the market-implied probability of that outcome, "
+            "taken from Polymarket prices. It is a crowd forecast, not a guarantee "
+            "and not investment advice. Volume is traded USD notional. "
+            "A 24h change is the move in that probability, in percentage points."
+        ),
+        "poly.volume": "Volume",
+        "poly.volume_24h": "24h volume",
+        "poly.updated": "Updated",
+        "poly.change_24h": "24h",
+        "poly.open": "View on Polymarket",
+        "poly.unavailable": "Macro prediction odds could not be loaded.",
+        "poly.note": (
+            "Market titles stay in Polymarket's original language. "
+            "Odds are baked in at build time from the public Gamma API."
+        ),
+        "poly.source": "Source",
+        "poly.yes": "Yes",
+        "poly.no": "No",
+        "poly.fed.hold": "No change",
+        "poly.fed.cut25": "25 bps decrease",
+        "poly.fed.cut50": "50+ bps decrease",
+        "poly.fed.hike25": "25 bps increase",
+        "poly.fed.hike50": "50+ bps increase",
+        "poly.cat.fed_decision": "Fed decision",
+        "poly.cat.fed": "Fed",
+        "poly.cat.recession": "Recession",
+        "poly.cat.inflation": "Inflation",
+        "poly.cat.tariff": "Tariffs",
+        "poly.cat.macro": "Macro",
+        "warning.polymarket": "Polymarket macro odds could not be loaded.",
+        "md.polymarket": "Macro Prediction Odds (Polymarket)",
         "section.gold_cycle": "Gold & Dollar Cycle",
         "gold.lede": (
             "Gold against the US 10-year real yield and the dollar. "
@@ -845,7 +884,8 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "sparkline_aria": "{label} 近期走势",
         "footer": (
             "MacroMeina 整理 · MIT 开源 · "
-            "数据来自 FRED、Yahoo Finance、官方发布日历、公开新闻源、OpenRouter 与 Alternative.me"
+            "数据来自 FRED、Yahoo Finance、官方发布日历、公开新闻源、"
+            "OpenRouter、Alternative.me 与 Polymarket"
         ),
         "status.Normal": "正常",
         "status.Flat": "平坦",
@@ -1037,6 +1077,43 @@ STRINGS: dict[Lang, dict[str, str]] = {
         "warning.risk.fear_greed": "无法加载加密恐惧贪婪指数。",
         "warning.risk.all": "无法加载市场风险读数。",
         "md.risk": "市场风险温度计",
+        "section.polymarket": "宏观预测概率 (Polymarket)",
+        "poly.lede": (
+            "Polymarket 上关于下次美联储决议、美国衰退风险、通胀及其他高成交宏观事件的即时概率。"
+        ),
+        "poly.explain": "这些概率代表什么",
+        "poly.explain_aria": "说明 Polymarket 预测市场概率",
+        "poly.explain_body": (
+            "每个百分比是该结果的市场隐含概率，取自 Polymarket 价格。"
+            "这是群体预测，不是保证，也不是投资建议。"
+            "成交量是美元名义成交额。24 小时变动是该概率的百分点变化。"
+        ),
+        "poly.volume": "成交量",
+        "poly.volume_24h": "24小时成交量",
+        "poly.updated": "更新于",
+        "poly.change_24h": "24小时",
+        "poly.open": "在 Polymarket 查看",
+        "poly.unavailable": "宏观预测概率暂时无法加载。",
+        "poly.note": (
+            "市场标题保持 Polymarket 原文。"
+            "概率在构建页面时从公开 Gamma API 写入。"
+        ),
+        "poly.source": "来源",
+        "poly.yes": "是",
+        "poly.no": "否",
+        "poly.fed.hold": "维持不变",
+        "poly.fed.cut25": "降息 25 个基点",
+        "poly.fed.cut50": "降息 50 个基点以上",
+        "poly.fed.hike25": "加息 25 个基点",
+        "poly.fed.hike50": "加息 50 个基点以上",
+        "poly.cat.fed_decision": "美联储决议",
+        "poly.cat.fed": "美联储",
+        "poly.cat.recession": "衰退",
+        "poly.cat.inflation": "通胀",
+        "poly.cat.tariff": "关税",
+        "poly.cat.macro": "宏观",
+        "warning.polymarket": "无法加载 Polymarket 宏观预测概率。",
+        "md.polymarket": "宏观预测概率 (Polymarket)",
         "section.gold_cycle": "黄金与美元周期",
         "gold.lede": (
             "对照黄金、美国 10 年期实际利率和美元。"
