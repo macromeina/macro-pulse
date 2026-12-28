@@ -74,6 +74,7 @@ class LiquiditySnapshot(BaseModel):
     prior_change_billions: float | None = None
     prior_change_percent: float | None = None
     history_billions: list[float] = Field(default_factory=list)
+    history_dates: list[date] = Field(default_factory=list)
     warnings: list[WarningItem] = Field(default_factory=list)
 
 
@@ -88,6 +89,7 @@ class MarketRow(BaseModel):
     change_1m_pct: float | None = None
     change_ytd_pct: float | None = None
     sparkline: list[float] = Field(default_factory=list)
+    sparkline_dates: list[date] = Field(default_factory=list)
 
 
 class MarketsSnapshot(BaseModel):

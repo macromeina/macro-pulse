@@ -109,6 +109,11 @@ async def load_liquidity(client: httpx.AsyncClient) -> LiquiditySnapshot:
             LiquidityDelta(window="4w"),
         ]
 
+    history_dates, history_values = _net_liquidity_history(
+        series_map.get("WALCL", []),
+        series_map.get("WTREGEN", []),
+        series_map.get("RRPONTSYD", []),
+    )
     return LiquiditySnapshot(
         components=components,
         net_liquidity_billions=net,
@@ -118,26 +123,25 @@ async def load_liquidity(client: httpx.AsyncClient) -> LiquiditySnapshot:
         prior_net_liquidity_billions=prior_net,
         prior_change_billions=prior_change,
         prior_change_percent=prior_pct,
-        history_billions=_net_liquidity_history(
-            series_map.get("WALCL", []),
-            series_map.get("WTREGEN", []),
-            series_map.get("RRPONTSYD", []),
-        ),
+        history_dates=history_dates,
+        history_billions=history_values,
         warnings=warnings,
     )
 
 
-def _net_liquidity_history(walcl: list, tga: list, rrp: list) -> list[float]:
-    """Recent aligned net-liquidity prints for the dashboard sparkline."""
+def _net_liquidity_history(walcl: list, tga: list, rrp: list) -> tuple[list, list[float]]:
+    """Recent aligned net-liquidity dates and prints for the dashboard sparkline."""
     dates = sorted({obs.date for obs in rrp})
+    kept_dates: list = []
     values: list[float] = []
     for as_of in dates:
         value = aligned_net_liquidity(walcl, tga, rrp, as_of)
         if value is not None:
+            kept_dates.append(as_of)
             values.append(round(value, 3))
     if len(values) > LIQUIDITY_HISTORY_POINTS:
-        return values[-LIQUIDITY_HISTORY_POINTS:]
-    return values
+        return kept_dates[-LIQUIDITY_HISTORY_POINTS:], values[-LIQUIDITY_HISTORY_POINTS:]
+    return kept_dates, values
 
 
 def _prior_aligned_reading(

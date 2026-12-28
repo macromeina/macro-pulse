@@ -126,12 +126,16 @@ class Element {
     this.attrs = { ...(attrs || {}) };
     this.nodes = [];
     this.parent = null;
+    this.parentNode = null;
     this.classList = new ClassList(this);
     this.listeners = {};
     this.explicitText = false;
     this.textValue = "";
     this.htmlOverride = null;
     this.valueOverride = null;
+    this.style = {};
+    this.offsetWidth = 220;
+    this.offsetHeight = 80;
     for (const node of nodes || []) this.appendChild(node);
   }
   getAttribute(name) {
@@ -173,6 +177,9 @@ class Element {
   }
   get textContent() {
     if (this.explicitText) return this.textValue;
+    if (this.htmlOverride != null) {
+      return String(this.htmlOverride).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    }
     return this.nodes
       .map((node) => (node.nodeType === 3 ? node.data : node.textContent))
       .join("");
@@ -207,6 +214,7 @@ class Element {
   appendChild(child) {
     if (child.parent) child.parent.removeChild(child);
     child.parent = this;
+    child.parentNode = this;
     this.nodes.push(child);
     this.explicitText = false;
     this.htmlOverride = null;
@@ -217,22 +225,47 @@ class Element {
     if (index < 0) throw new Error("node is not a child");
     this.nodes.splice(index, 1);
     child.parent = null;
+    child.parentNode = null;
     return child;
+  }
+  get hidden() {
+    return this.hasAttribute("hidden");
+  }
+  set hidden(value) {
+    if (value) this.setAttribute("hidden", "hidden");
+    else this.removeAttribute("hidden");
+  }
+  getBoundingClientRect() {
+    return { left: 40, top: 80, width: 640, height: 292, right: 680, bottom: 372 };
   }
   addEventListener(type, fn) {
     (this.listeners[type] || (this.listeners[type] = [])).push(fn);
   }
-  dispatch(type) {
+  dispatch(type, extras) {
     const event = {
       type,
       currentTarget: this,
       target: this,
+      clientX: 120,
+      clientY: 90,
+      key: "",
       defaultPrevented: false,
+      propagationStopped: false,
       preventDefault() {
         this.defaultPrevented = true;
       },
+      stopPropagation() {
+        this.propagationStopped = true;
+      },
+      ...(extras || {}),
     };
-    for (const fn of this.listeners[type] || []) fn(event);
+    let node = this;
+    while (node) {
+      event.currentTarget = node;
+      for (const fn of node.listeners[type] || []) fn(event);
+      if (event.propagationStopped) break;
+      node = node.parent;
+    }
     return event;
   }
   querySelector(selector) {
@@ -266,6 +299,9 @@ class DocumentRoot {
   }
   get documentElement() {
     return this.nodes[0];
+  }
+  get body() {
+    return this.querySelector("body");
   }
   get title() {
     if (this.titleOverride != null) return this.titleOverride;
@@ -364,6 +400,10 @@ let fetches = [];
 let failFetch = false;
 
 globalThis.window = globalThis;
+globalThis.innerWidth = 1280;
+globalThis.innerHeight = 800;
+globalThis.pageYOffset = 0;
+globalThis.scrollTo = () => {};
 globalThis.history = historyState;
 globalThis.location = locationState;
 globalThis.localStorage = activeStorage;
@@ -482,7 +522,7 @@ function click(selector) {
 const report = { ok: true, scenarios: {}, errors: [] };
 
 try {
-  if (scripts.length < 4) throw new Error(`expected 4 dashboard scripts, found ${scripts.length}`);
+  if (scripts.length < 5) throw new Error(`expected 5 dashboard scripts, found ${scripts.length}`);
 
   let rejected = await boot({});
   if (!doc().querySelector("[data-preset-select]")) {
@@ -513,6 +553,95 @@ try {
 
   rejected = await boot({ search: "?lang=zh", throwStorage: true });
   report.scenarios.storageBlocked = { ...observe(), rejected };
+
+  rejected = await boot({});
+  const page = doc();
+  const brandNode = page.querySelector("[data-poly-brand]")
+    || page.querySelector('[data-i18n="zone.polymarket"]');
+  const brand = brandNode ? brandNode.textContent : "";
+  const yields = page.querySelector('[data-section="yields"]');
+  const yieldsToggle = page.querySelector('[data-section-toggle="yields"]');
+  const exportCopy = page.querySelector('[data-export-copy="yields"]');
+  const expandAll = page.querySelector("[data-expand-all]");
+  const yieldChart = page.querySelector("svg.yield-chart");
+  const spark = page.querySelector("[data-sparkline]");
+  const goldChart = page.querySelector("svg.gold-cycle-chart");
+  if (!brandNode || !yields || !yieldsToggle || !exportCopy || !expandAll || !yieldChart || !spark) {
+    throw new Error("ux scenario is missing required dashboard hooks");
+  }
+  exportCopy.dispatch("click");
+  const exportWhileOpen = {
+    collapsed: yields.getAttribute("data-collapsed"),
+    expanded: yieldsToggle.getAttribute("aria-expanded"),
+  };
+  yieldsToggle.dispatch("click");
+  const collapsed = {
+    collapsed: yields.getAttribute("data-collapsed"),
+    expanded: yieldsToggle.getAttribute("aria-expanded"),
+    stored: activeStorage.peek("macro_pulse_sections"),
+  };
+  exportCopy.dispatch("click");
+  const afterExport = {
+    collapsed: yields.getAttribute("data-collapsed"),
+    expanded: yieldsToggle.getAttribute("aria-expanded"),
+  };
+  yieldsToggle.dispatch("click");
+  expandAll.dispatch("click");
+  const afterCollapseAll = {
+    yields: yields.getAttribute("data-collapsed"),
+    news: page.querySelector('[data-section="news"]').getAttribute("data-collapsed"),
+    label: expandAll.textContent,
+    stored: activeStorage.peek("macro_pulse_sections"),
+  };
+  expandAll.dispatch("click");
+  const afterExpandAll = {
+    yields: yields.getAttribute("data-collapsed"),
+    label: expandAll.textContent,
+  };
+  yieldChart.dispatch("mousemove", { clientX: 220, clientY: 140 });
+  const yieldTip = page.getElementById("chart-tooltip");
+  const yieldHover = {
+    hidden: yieldTip ? yieldTip.hasAttribute("hidden") : true,
+    text: yieldTip ? yieldTip.textContent : "",
+  };
+  spark.dispatch("mousemove", { clientX: 80, clientY: 90 });
+  const sparkTip = page.getElementById("chart-tooltip");
+  const sparkHover = {
+    hidden: sparkTip ? sparkTip.hasAttribute("hidden") : true,
+    text: sparkTip ? sparkTip.textContent : "",
+  };
+  let goldHover = { hidden: true, text: "", present: Boolean(goldChart) };
+  if (goldChart) {
+    goldChart.dispatch("mousemove", { clientX: 240, clientY: 150 });
+    const goldTip = page.getElementById("chart-tooltip");
+    goldHover = {
+      hidden: goldTip ? goldTip.hasAttribute("hidden") : true,
+      text: goldTip ? goldTip.textContent : "",
+      present: true,
+    };
+  }
+  click('[data-lang="zh"]');
+  await settle();
+  const zhBrand = page.querySelector("[data-poly-brand]")
+    || page.querySelector('[data-i18n="zone.polymarket"]');
+  const zhUx = {
+    brand: zhBrand ? zhBrand.textContent : "",
+    expand: expandAll.textContent,
+    lang: page.documentElement.lang,
+  };
+  report.scenarios.ux = {
+    brand,
+    exportWhileOpen,
+    collapsed,
+    afterExport,
+    afterCollapseAll,
+    afterExpandAll,
+    yieldHover,
+    sparkHover,
+    goldHover,
+    zh: zhUx,
+    rejected,
+  };
 } catch (error) {
   report.ok = false;
   report.errors.push(String(error && error.stack ? error.stack : error));

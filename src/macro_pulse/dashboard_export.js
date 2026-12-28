@@ -380,6 +380,7 @@
     var copies = document.querySelectorAll("[data-export-copy]");
     for (var i = 0; i < copies.length; i++) {
       copies[i].addEventListener("click", function (event) {
+        if (event && event.stopPropagation) event.stopPropagation();
         var panelId = event.currentTarget.getAttribute("data-export-copy");
         if (panelId) onCopy(panelId);
       });
@@ -387,6 +388,7 @@
     var pngs = document.querySelectorAll("[data-export-png]");
     for (var j = 0; j < pngs.length; j++) {
       pngs[j].addEventListener("click", function (event) {
+        if (event && event.stopPropagation) event.stopPropagation();
         var panelId = event.currentTarget.getAttribute("data-export-png");
         if (panelId) onPng(panelId);
       });
