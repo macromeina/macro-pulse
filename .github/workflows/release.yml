@@ -1,0 +1,67 @@
+name: GitHub Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - pyproject.toml
+      - docs/releases/**
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Read and verify version
+        id: version
+        run: |
+          python - <<'PY'
+          import os
+          import pathlib
+          import re
+          import tomllib
+
+          project = tomllib.loads(pathlib.Path("pyproject.toml").read_text(encoding="utf-8"))
+          version = project["project"]["version"]
+          init_text = pathlib.Path("src/macro_pulse/__init__.py").read_text(encoding="utf-8")
+          match = re.search(r'^__version__\s*=\s*["\']([^"\']+)["\']', init_text, re.M)
+          if match is None:
+              raise SystemExit("Could not find __version__ in src/macro_pulse/__init__.py")
+          init_version = match.group(1)
+          if version != init_version:
+              raise SystemExit(
+                  f"Version mismatch: pyproject.toml has {version!r}, "
+                  f"src/macro_pulse/__init__.py has {init_version!r}"
+              )
+          tag = f"v{version}"
+          output = os.environ["GITHUB_OUTPUT"]
+          with open(output, "a", encoding="utf-8") as handle:
+              handle.write(f"version={version}\n")
+              handle.write(f"tag={tag}\n")
+          print(f"VERSION={version}")
+          print(f"TAG={tag}")
+          PY
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          TAG="v${VERSION}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; skipping."
+            exit 0
+          fi
+          NOTES="docs/releases/${TAG}.md"
+          if [ -f "$NOTES" ]; then
+            gh release create "$TAG" --target "${{ github.sha }}" --title "macro-pulse $TAG" --notes-file "$NOTES"
+          else
+            gh release create "$TAG" --target "${{ github.sha }}" --title "macro-pulse $TAG" --generate-notes
+          fi
