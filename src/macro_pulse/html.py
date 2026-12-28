@@ -23,6 +23,7 @@ from macro_pulse.calc import (
 from macro_pulse.constants import (
     MAX_CUSTOM_TICKERS,
     OPENROUTER_MODELS_PAGE,
+    POLYMARKET_HOME,
     PRESET_ALL,
     PRESET_CHINA_TECH,
     PRESET_COUNTRY_ETFS,
@@ -66,9 +67,17 @@ from macro_pulse.models import (
     LiquidityDelta,
     MarketRow,
     MorningBrief,
+    PolymarketMarket,
+    PolymarketOutcome,
     RiskComponent,
     WarningItem,
     YieldRow,
+)
+from macro_pulse.polymarket import (
+    format_change_pp,
+    format_probability,
+    format_usd_volume,
+    outcome_i18n_key,
 )
 from macro_pulse.profiles import dashboard_profile_map
 from macro_pulse.render import format_highlight_item
@@ -1258,6 +1267,152 @@ def _risk_section(brief: MorningBrief, lang: Lang) -> str:
     )
 
 
+def _poly_category_key(category: str) -> str:
+    return {
+        "fed_decision": "poly.cat.fed_decision",
+        "fed": "poly.cat.fed",
+        "recession": "poly.cat.recession",
+        "inflation": "poly.cat.inflation",
+        "tariff": "poly.cat.tariff",
+        "macro": "poly.cat.macro",
+    }.get(category, "poly.cat.macro")
+
+
+def _poly_outcome_label(outcome: PolymarketOutcome, lang: Lang) -> tuple[str, str | None]:
+    key = outcome_i18n_key(outcome.label)
+    if key:
+        return t(lang, key), key
+    return outcome.label, None
+
+
+def _poly_bar_width(probability: float | None) -> str:
+    if probability is None:
+        return "0%"
+    clamped = max(0.0, min(1.0, probability))
+    return f"{clamped * 100:.1f}%"
+
+
+def _poly_outcome_row(outcome: PolymarketOutcome, lang: Lang) -> str:
+    label, key = _poly_outcome_label(outcome, lang)
+    change = format_change_pp(outcome.change_24h)
+    change_html = ""
+    if change is not None:
+        tone = "flat"
+        if outcome.change_24h is not None and outcome.change_24h > 0:
+            tone = "up"
+        elif outcome.change_24h is not None and outcome.change_24h < 0:
+            tone = "down"
+        change_html = (
+            f'<span class="poly-change {tone}">'
+            f'<span{_i18n_attr("poly.change_24h")}>{_e(t(lang, "poly.change_24h"))}</span> '
+            f"{_e(change)}</span>"
+        )
+    return (
+        '<div class="poly-outcome">'
+        '<div class="poly-outcome-row">'
+        f'<span class="poly-outcome-label"{_i18n_attr(key)}>{_e(label)}</span>'
+        f'<span class="poly-outcome-pct">{_e(format_probability(outcome.probability))}</span>'
+        f"{change_html}"
+        "</div>"
+        '<div class="poly-bar" aria-hidden="true">'
+        f'<span class="poly-bar-fill" style="width: {_poly_bar_width(outcome.probability)}"></span>'
+        "</div>"
+        "</div>"
+    )
+
+
+def _poly_market_card(market: PolymarketMarket, lang: Lang, tz_name: str) -> str:
+    cat_key = _poly_category_key(market.category)
+    meta_bits = [
+        (
+            f'<span{_i18n_attr("poly.volume")}>{_e(t(lang, "poly.volume"))}</span> '
+            f"{_e(format_usd_volume(market.volume))}"
+        )
+    ]
+    if market.volume_24h is not None:
+        meta_bits.append(
+            f'<span{_i18n_attr("poly.volume_24h")}>{_e(t(lang, "poly.volume_24h"))}</span> '
+            f"{_e(format_usd_volume(market.volume_24h))}"
+        )
+    stamp = format_fetched_at(market.updated_at, tz_name)
+    if stamp:
+        meta_bits.append(
+            f'<span{_i18n_attr("poly.updated")}>{_e(t(lang, "poly.updated"))}</span> '
+            f"{_e(stamp)}"
+        )
+    outcomes = "".join(_poly_outcome_row(item, lang) for item in market.outcomes)
+    return (
+        f'<article class="poly-card" data-poly-event="{_e(market.slug)}">'
+        '<div class="poly-card-head">'
+        f'<h3 class="poly-title"><a href="{_e(market.url)}" rel="noopener noreferrer" '
+        f'target="_blank">{_e(market.title)}</a></h3>'
+        f'<span class="poly-cat"{_i18n_attr(cat_key)}>{_e(t(lang, cat_key))}</span>'
+        "</div>"
+        f'<p class="poly-meta">{" · ".join(meta_bits)}</p>'
+        f'<div class="poly-outcomes">{outcomes}</div>'
+        f'<p class="poly-open"><a href="{_e(market.url)}" rel="noopener noreferrer" '
+        f'target="_blank"{_i18n_attr("poly.open")}>{_e(t(lang, "poly.open"))}</a></p>'
+        "</article>"
+    )
+
+
+def _polymarket_section(brief: MorningBrief, lang: Lang) -> str:
+    snapshot = brief.polymarket
+    explain = (
+        '<button type="button" class="poly-explain" data-poly-explain'
+        ' aria-expanded="false" aria-controls="odds-explain"'
+        f'{_i18n_aria("poly.explain_aria")} aria-label="{_e(t(lang, "poly.explain_aria"))}">'
+        f'<span{_i18n_attr("poly.explain")}>{_e(t(lang, "poly.explain"))}</span>'
+        "</button>"
+    )
+    if snapshot.markets:
+        cards = "".join(
+            _poly_market_card(item, lang, brief.timezone) for item in snapshot.markets
+        )
+        body = f'<div class="poly-grid">{cards}</div>'
+        status = ""
+    else:
+        body = ""
+        status = (
+            f'<p class="note poly-status"{_i18n_attr("poly.unavailable")}>'
+            f"{_e(t(lang, 'poly.unavailable'))}</p>"
+        )
+    fetched = format_fetched_at(snapshot.fetched_at, brief.timezone)
+    source_url = snapshot.source_url or POLYMARKET_HOME
+    if fetched and snapshot.fetched_at is not None:
+        credit = (
+            f'<p class="note poly-source">'
+            f'<span{_i18n_attr("poly.source")}>{_e(t(lang, "poly.source"))}</span>: '
+            f'<a href="{_e(source_url)}" rel="noopener noreferrer" target="_blank">Polymarket</a>. '
+            f'<span{_i18n_attr("poly.updated")}>{_e(t(lang, "poly.updated"))}</span> '
+            f'<time datetime="{_e(snapshot.fetched_at.isoformat())}">{_e(fetched)}</time>.'
+            "</p>"
+        )
+    else:
+        credit = (
+            f'<p class="note poly-source">'
+            f'<span{_i18n_attr("poly.source")}>{_e(t(lang, "poly.source"))}</span>: '
+            f'<a href="{_e(source_url)}" rel="noopener noreferrer" target="_blank">Polymarket</a>.'
+            "</p>"
+        )
+    return (
+        f'<section class="card polymarket" id="polymarket"{_i18n_aria("section.polymarket")} '
+        f'aria-label="{_e(t(lang, "section.polymarket"))}">'
+        '<div class="poly-head">'
+        f'<h2{_i18n_attr("section.polymarket")}>{_e(t(lang, "section.polymarket"))}</h2>'
+        f"{explain}"
+        "</div>"
+        '<div class="poly-explain-panel" id="odds-explain" hidden>'
+        f'<p{_i18n_attr("poly.explain_body")}>{_e(t(lang, "poly.explain_body"))}</p>'
+        "</div>"
+        f'<p class="poly-lede"{_i18n_attr("poly.lede")}>{_e(t(lang, "poly.lede"))}</p>'
+        f"{body}{status}"
+        f'<p class="note"{_i18n_attr("poly.note")}>{_e(t(lang, "poly.note"))}</p>'
+        f"{credit}"
+        "</section>"
+    )
+
+
 def _highlights_section(brief: MorningBrief, lang: Lang) -> str:
     snapshot = highlights_for(brief)
     if not snapshot.items:
@@ -2033,6 +2188,77 @@ td.custom-asset .row-remove { margin-left: 8px; vertical-align: middle; }
     text-transform: uppercase; letter-spacing: 0.04em;
   }
 }
+.polymarket { overflow: hidden; }
+.poly-head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 10px 14px; flex-wrap: wrap; margin: 0 0 8px;
+}
+.poly-head h2 { margin: 0; min-width: 0; flex: 1 1 12rem; }
+.poly-explain {
+  appearance: none; flex: 0 0 auto; max-width: 100%;
+  border: 1px solid var(--line); background: var(--bg-elev); color: var(--accent);
+  font: inherit; font-size: 0.78rem; font-weight: 650; line-height: 1.3;
+  border-radius: 999px; padding: 4px 10px; cursor: pointer;
+  white-space: normal; text-align: left;
+}
+.poly-explain:hover, .poly-explain:focus-visible {
+  border-color: var(--accent); color: var(--text);
+}
+.poly-explain:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.poly-explain-panel {
+  margin: 0 0 12px; padding: 10px 12px;
+  border: 1px solid var(--line); border-radius: 12px;
+  background: var(--bg-elev); color: var(--text);
+  font-size: 0.86rem; line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.poly-explain-panel[hidden] { display: none; }
+.poly-explain-panel p { margin: 0; }
+.poly-lede { margin: 0 0 14px; color: var(--muted); max-width: 46rem; }
+.poly-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.poly-card {
+  background: var(--bg-elev); border: 1px solid var(--line); border-radius: 14px;
+  padding: 12px 14px; min-width: 0;
+}
+.poly-card-head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 8px 12px; flex-wrap: wrap;
+}
+.poly-title {
+  margin: 0; font-size: 1.02rem; line-height: 1.35; min-width: 0; flex: 1 1 12rem;
+  overflow-wrap: anywhere;
+}
+.poly-title a { color: var(--text); }
+.poly-title a:hover { color: var(--accent); }
+.poly-cat {
+  flex: 0 0 auto; border: 1px solid var(--line); border-radius: 999px;
+  padding: 2px 8px; color: var(--muted); font-size: 0.72rem; font-weight: 700;
+  letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap;
+}
+.poly-meta { margin: 6px 0 10px; color: var(--muted); font-size: 0.84rem; overflow-wrap: anywhere; }
+.poly-outcomes { display: grid; gap: 8px; }
+.poly-outcome { min-width: 0; }
+.poly-outcome-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 6px 10px; align-items: baseline;
+}
+.poly-outcome-label { min-width: 0; overflow-wrap: anywhere; }
+.poly-outcome-pct {
+  font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap;
+}
+.poly-change {
+  font-variant-numeric: tabular-nums; font-size: 0.78rem; white-space: nowrap;
+}
+.poly-bar {
+  margin-top: 4px; height: 8px; border-radius: 999px; background: var(--line);
+  overflow: hidden;
+}
+.poly-bar-fill {
+  display: block; height: 100%; border-radius: 999px; background: var(--accent);
+  max-width: 100%;
+}
+.poly-open { margin: 10px 0 0; font-size: 0.84rem; }
+.poly-status { color: var(--text); }
 .sector-panel[hidden] { display: none; }
 .badge {
   display: inline-block; border-radius: 999px; padding: 2px 8px; color: #fff;
@@ -2074,6 +2300,9 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 @media (max-width: 560px) {
   .company-pop { width: calc(100vw - 16px); max-height: min(60vh, 420px); }
   .indicator-pop { width: calc(100vw - 16px); max-height: min(50vh, 280px); }
+  .poly-outcome-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .poly-change { grid-column: 1 / -1; }
+  .poly-cat { white-space: normal; }
   .wrap { padding: 20px 12px 36px; }
   .kpi-grid, .delta-grid, .risk-grid { grid-template-columns: 1fr; }
   .sparkline { width: 76px; height: 24px; }
@@ -2232,6 +2461,33 @@ def _i18n_script(default_lang: Lang) -> str:
   }}
   setSector("all");
   setLang(detect(), false);
+  var oddsTrigger = document.querySelector("[data-poly-explain]");
+  var oddsPanel = document.getElementById("odds-explain");
+  if (oddsTrigger && oddsPanel) {{
+    var oddsPinned = false;
+    function showOdds() {{
+      oddsPanel.hidden = false;
+      oddsTrigger.setAttribute("aria-expanded", "true");
+    }}
+    function hideOdds() {{
+      if (oddsPinned) return;
+      oddsPanel.hidden = true;
+      oddsTrigger.setAttribute("aria-expanded", "false");
+    }}
+    oddsTrigger.addEventListener("mouseenter", showOdds);
+    oddsTrigger.addEventListener("focus", showOdds);
+    oddsTrigger.addEventListener("click", function (event) {{
+      event.preventDefault();
+      oddsPinned = !oddsPinned;
+      if (oddsPinned) showOdds();
+      else {{
+        oddsPanel.hidden = true;
+        oddsTrigger.setAttribute("aria-expanded", "false");
+      }}
+    }});
+    oddsTrigger.addEventListener("mouseleave", hideOdds);
+    oddsTrigger.addEventListener("blur", hideOdds);
+  }}
 }})();
 """.strip()
 
@@ -2313,6 +2569,7 @@ def render_brief_html(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
     {_news_section(brief, resolved)}
     {_kpi_strip(brief, resolved)}
     {_risk_section(brief, resolved)}
+    {_polymarket_section(brief, resolved)}
     {_highlights_section(brief, resolved)}
     {_yields_section(brief, resolved)}
     {_liquidity_section(brief, resolved)}

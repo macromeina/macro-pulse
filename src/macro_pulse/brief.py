@@ -29,6 +29,7 @@ from macro_pulse.models import (
     YieldCurveSnapshot,
 )
 from macro_pulse.news import load_news
+from macro_pulse.polymarket import load_polymarket, unavailable_polymarket
 from macro_pulse.risk import load_risk_thermometer, unavailable_risk
 from macro_pulse.tech import load_tech
 from macro_pulse.watchlist import normalize_preset
@@ -73,6 +74,7 @@ async def load_brief(
             ai_result,
             news_result,
             risk_result,
+            polymarket_result,
         ) = await asyncio.gather(
             load_yields(http),
             load_liquidity(http),
@@ -98,6 +100,7 @@ async def load_brief(
             load_ai_prices(http, fetched_at=generated),
             load_news(http, now=generated, tz_name=tz_name),
             load_risk_thermometer(http),
+            load_polymarket(http, fetched_at=generated, now=generated),
             return_exceptions=True,
         )
     finally:
@@ -172,6 +175,11 @@ async def load_brief(
     else:
         risk_snap = risk_result
 
+    if isinstance(polymarket_result, Exception):
+        polymarket_snap = unavailable_polymarket(failed=True)
+    else:
+        polymarket_snap = polymarket_result
+
     brief = MorningBrief(
         generated_at=generated,
         timezone=tz_name,
@@ -184,6 +192,7 @@ async def load_brief(
         ai_prices=ai_snap,
         news=news_snap,
         risk=risk_snap,
+        polymarket=polymarket_snap,
         warnings=warnings,
     )
     brief.highlights = compute_highlights(brief)

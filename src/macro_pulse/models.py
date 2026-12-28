@@ -7,7 +7,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-from macro_pulse.constants import OPENROUTER_MODELS_PAGE
+from macro_pulse.constants import OPENROUTER_MODELS_PAGE, POLYMARKET_HOME
 
 CurveStatus = Literal["Normal", "Flat", "Inverted"]
 OutputFormat = Literal["table", "markdown", "json", "html"]
@@ -262,6 +262,45 @@ class RiskThermometerSnapshot(BaseModel):
     warnings: list[WarningItem] = Field(default_factory=list)
 
 
+PolymarketCategory = Literal[
+    "fed_decision",
+    "fed",
+    "recession",
+    "inflation",
+    "tariff",
+    "macro",
+]
+
+
+class PolymarketOutcome(BaseModel):
+    label: str
+    probability: float | None = None
+    change_24h: float | None = None
+
+
+class PolymarketMarket(BaseModel):
+    event_id: str
+    slug: str
+    title: str
+    url: str
+    category: PolymarketCategory = "macro"
+    volume: float | None = None
+    volume_24h: float | None = None
+    liquidity: float | None = None
+    end_date: datetime | None = None
+    updated_at: datetime | None = None
+    outcomes: list[PolymarketOutcome] = Field(default_factory=list)
+    us_focus: bool = False
+
+
+class PolymarketSnapshot(BaseModel):
+    source: str = "Polymarket"
+    source_url: str = POLYMARKET_HOME
+    fetched_at: datetime | None = None
+    markets: list[PolymarketMarket] = Field(default_factory=list)
+    warnings: list[WarningItem] = Field(default_factory=list)
+
+
 class CalendarEvent(BaseModel):
     id: str
     kind: str
@@ -310,6 +349,7 @@ class MorningBrief(BaseModel):
     ai_prices: AiPricesSnapshot = Field(default_factory=AiPricesSnapshot)
     news: NewsSnapshot = Field(default_factory=NewsSnapshot)
     risk: RiskThermometerSnapshot = Field(default_factory=RiskThermometerSnapshot)
+    polymarket: PolymarketSnapshot = Field(default_factory=PolymarketSnapshot)
     warnings: list[WarningItem] = Field(default_factory=list)
 
     def all_warnings(self) -> list[WarningItem]:
@@ -323,6 +363,7 @@ class MorningBrief(BaseModel):
             *self.tech.warnings,
             *self.ai_prices.warnings,
             *self.risk.warnings,
+            *self.polymarket.warnings,
             *calendar_warnings,
         ]
 

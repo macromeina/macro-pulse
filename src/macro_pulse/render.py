@@ -52,11 +52,18 @@ from macro_pulse.models import (
     MarketsSnapshot,
     MorningBrief,
     OutputFormat,
+    PolymarketSnapshot,
     RiskThermometerSnapshot,
     TechSnapshot,
     WarningItem,
     YieldCurveSnapshot,
     dump_jsonable,
+)
+from macro_pulse.polymarket import (
+    format_change_pp,
+    format_probability,
+    format_usd_volume,
+    outcome_i18n_key,
 )
 from macro_pulse.tech import group_rows_by_sector
 
@@ -390,6 +397,48 @@ def render_risk_markdown(snapshot: RiskThermometerSnapshot, lang: str = DEFAULT_
     return "\n".join(lines) + "\n" + _warnings_markdown(snapshot.warnings, resolved)
 
 
+def _poly_outcome_label(label: str, lang: Lang) -> str:
+    key = outcome_i18n_key(label)
+    return t(lang, key) if key else label
+
+
+def render_polymarket_markdown(
+    snapshot: PolymarketSnapshot, lang: str = DEFAULT_LANG
+) -> str:
+    resolved = normalize_lang(lang)
+    lines = [f"## {t(resolved, 'md.polymarket')}", ""]
+    if not snapshot.markets:
+        lines.append(t(resolved, "poly.unavailable"))
+        lines.append("")
+        return "\n".join(lines) + _warnings_markdown(snapshot.warnings, resolved)
+    lines.append(t(resolved, "poly.lede"))
+    lines.append("")
+    for market in snapshot.markets:
+        lines.append(f"### {market.title}")
+        lines.append("")
+        lines.append(
+            f"- {t(resolved, 'poly.volume')}: {format_usd_volume(market.volume)}"
+            + (
+                f" · {t(resolved, 'poly.volume_24h')}: {format_usd_volume(market.volume_24h)}"
+                if market.volume_24h is not None
+                else ""
+            )
+        )
+        for outcome in market.outcomes:
+            change = format_change_pp(outcome.change_24h)
+            change_text = f" ({change})" if change else ""
+            lines.append(
+                f"- {_poly_outcome_label(outcome.label, resolved)}: "
+                f"{format_probability(outcome.probability)}{change_text}"
+            )
+        lines.append(f"- {market.url}")
+        lines.append("")
+    lines.append(f"_{t(resolved, 'poly.note')}_")
+    lines.append("")
+    lines.append(f"_{t(resolved, 'poly.explain_body')}_")
+    return "\n".join(lines) + "\n" + _warnings_markdown(snapshot.warnings, resolved)
+
+
 def render_highlights_markdown(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
     resolved = normalize_lang(lang)
     snapshot = highlights_for(brief)
@@ -542,6 +591,7 @@ def render_brief_markdown(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
     if news_md:
         parts.extend([news_md, ""])
     parts.extend([render_risk_markdown(brief.risk, resolved).rstrip(), ""])
+    parts.extend([render_polymarket_markdown(brief.polymarket, resolved).rstrip(), ""])
     highlights_md = render_highlights_markdown(brief, resolved).rstrip()
     if highlights_md:
         parts.extend([highlights_md, ""])

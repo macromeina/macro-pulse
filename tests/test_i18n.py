@@ -50,6 +50,10 @@ def test_translate_dashboard_labels() -> None:
     assert t("zh", "section.news") == "今日三大要闻"
     assert t("en", "section.risk") == "Market Risk Thermometer"
     assert t("zh", "section.risk") == "市场风险温度计"
+    assert t("en", "section.polymarket") == "Macro Prediction Odds (Polymarket)"
+    assert t("zh", "section.polymarket") == "宏观预测概率 (Polymarket)"
+    assert t("zh", "poly.yes") == "是"
+    assert "投资建议" in t("zh", "poly.explain_body")
     assert t("en", "risk.tone.risk_on") == "Risk-On"
     assert t("zh", "risk.tone.risk_off") == "风险规避"
     assert t("zh", "risk.regime.calm") == "平静"

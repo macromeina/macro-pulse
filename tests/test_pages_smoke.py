@@ -51,6 +51,7 @@ def _markdown() -> str:
             "## Sector Watchlists",
             "## Upcoming this week",
             "## Market Risk Thermometer",
+            "## Macro Prediction Odds (Polymarket)",
             "",
         ]
     )
@@ -68,6 +69,7 @@ def _chinese_markdown() -> str:
             "## 板块头部股追踪",
             "## 本周关注",
             "## 市场风险温度计",
+            "## 宏观预测概率 (Polymarket)",
             "",
         ]
     )
@@ -84,6 +86,7 @@ def _brief(when: datetime) -> str:
             "fx": {"rows": []},
             "tech": {"rows": []},
             "risk": {"components": []},
+            "polymarket": {"markets": []},
         }
     )
 

@@ -509,7 +509,7 @@ def test_html_has_valid_structure_and_dashboard_sections() -> None:
     footer = (
         "Curated by MacroMeina · Open-source under MIT · "
         "Data from FRED, Yahoo Finance, official release calendars, "
-        "public news feeds, OpenRouter, and Alternative.me"
+        "public news feeds, OpenRouter, Alternative.me, and Polymarket"
     )
     assert footer in html
     assert "Upcoming Macro &amp; Earnings Calendar" in html
@@ -522,8 +522,11 @@ def test_html_has_valid_structure_and_dashboard_sections() -> None:
     assert html.index('id="about"') < html.index('id="news"')
     assert html.index('id="news"') < html.index('class="kpi-grid"')
     assert html.index('class="kpi-grid"') < html.index('id="risk"')
-    assert html.index('id="risk"') < html.index('id="highlights"')
+    assert html.index('id="risk"') < html.index('id="polymarket"')
+    assert html.index('id="polymarket"') < html.index('id="highlights"')
     assert 'data-i18n="section.risk"' in html
+    assert 'data-i18n="section.polymarket"' in html
+    assert "Macro Prediction Odds (Polymarket)" in html
     assert "Market Risk Thermometer" in html
     assert "Risk-On" in html
     assert "3.55%" in html
@@ -818,6 +821,7 @@ def test_html_lang_zh_bakes_chinese_default_and_keeps_toggle() -> None:
     assert 'data-i18n="section.highlights">对比要点</h2>' in html
     assert 'data-i18n="section.news">今日三大要闻</h2>' in html
     assert 'data-i18n="section.risk">市场风险温度计</h2>' in html
+    assert 'data-i18n="section.polymarket">宏观预测概率 (Polymarket)</h2>' in html
     assert 'data-i18n="risk.tone.risk_on">风险偏好</span>' in html
     assert "如何计算" in html
     assert "标题和摘要保持原文，避免翻译改动原意。" in html
