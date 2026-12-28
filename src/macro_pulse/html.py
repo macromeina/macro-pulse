@@ -37,6 +37,7 @@ from macro_pulse.constants import (
     TICKERS_STORAGE_KEY,
     YAHOO_CHART_URL,
 )
+from macro_pulse.export import EXPORT_PANELS, export_payload
 from macro_pulse.highlights import highlights_for
 from macro_pulse.i18n import (
     CHANNEL_KEYS,
@@ -163,6 +164,25 @@ def _i18n_attr(key: str | None) -> str:
 
 def _i18n_aria(key: str | None) -> str:
     return f' data-i18n-aria="{_e(key)}"' if key else ""
+
+
+def _export_bar(panel_id: str, lang: Lang) -> str:
+    if panel_id not in EXPORT_PANELS:
+        return ""
+    return (
+        f'<div class="export-bar" data-export-bar="{_e(panel_id)}">'
+        f'<button type="button" class="export-btn" data-export-copy="{_e(panel_id)}"'
+        f'{_i18n_attr("export.copy")}{_i18n_aria("export.copy_aria")}'
+        f' aria-label="{_e(t(lang, "export.copy_aria"))}">'
+        f'{_e(t(lang, "export.copy"))}</button>'
+        f'<button type="button" class="export-btn" data-export-png="{_e(panel_id)}"'
+        f'{_i18n_attr("export.png")}{_i18n_aria("export.png_aria")}'
+        f' aria-label="{_e(t(lang, "export.png_aria"))}">'
+        f'{_e(t(lang, "export.png"))}</button>'
+        f'<span class="export-status" data-export-status="{_e(panel_id)}" '
+        'aria-live="polite"></span>'
+        "</div>"
+    )
 
 
 def _delta_class(value: float | None) -> str:
@@ -708,8 +728,9 @@ def _yields_section(brief: MorningBrief, lang: Lang) -> str:
         f'<p class="note"{_i18n_attr("curve_note")}>{_e(t(lang, "curve_note"))}</p>'
     )
     return (
-        '<section class="card" id="yields">'
+        '<section class="card" id="yields" data-export-panel="yields">'
         f'<h2{_i18n_attr("section.yields")}>{_e(t(lang, "section.yields"))}</h2>'
+        f"{_export_bar('yields', lang)}"
         f'<div class="split"><div class="chart-panel">{render_yield_curve_svg(brief, lang)}</div>'
         f"<div>{spreads}{table}</div></div>"
         "</section>"
@@ -862,8 +883,9 @@ def _fx_section(brief: MorningBrief, lang: Lang) -> str:
             f"{_e(t(lang, 'fx.fallback_note'))}</p>"
         )
     return (
-        '<section class="card" id="fx">'
+        '<section class="card" id="fx" data-export-panel="fx">'
         f'<h2{_i18n_attr("section.fx")}>{_e(t(lang, "section.fx"))}</h2>'
+        f"{_export_bar('fx', lang)}"
         f"{body}"
         f'<p class="note"{_i18n_attr("fx.note")}>{_e(t(lang, "fx.note"))}</p>'
         f"{fallback}"
@@ -1224,13 +1246,15 @@ def _risk_section(brief: MorningBrief, lang: Lang) -> str:
             f"{_e(t(lang, 'warning.risk.all'))}</p>"
         )
     return (
-        f'<section class="card risk" id="risk"{_i18n_aria("section.risk")} '
+        f'<section class="card risk" id="risk" data-export-panel="risk"'
+        f'{_i18n_aria("section.risk")} '
         f'aria-label="{_e(t(lang, "section.risk"))}">'
         '<div class="risk-head">'
         f'<h2{_i18n_attr("section.risk")}>{_e(t(lang, "section.risk"))}</h2>'
         f'<span class="risk-tone {_risk_tone_class(snapshot.tone)}"{_i18n_attr(tone_key)}>'
         f"{_e(tone_label)}</span>"
         "</div>"
+        f"{_export_bar('risk', lang)}"
         f'<p class="risk-lede"{_i18n_attr("risk.lede")}>{_e(t(lang, "risk.lede"))}</p>'
         '<div class="risk-composite">'
         f'<p class="risk-composite-label"{_i18n_attr("risk.composite")}>'
@@ -1366,8 +1390,9 @@ def _tech_section(brief: MorningBrief, lang: Lang) -> str:
         "</div>"
     )
     return (
-        '<section class="card" id="tech">'
+        '<section class="card" id="tech" data-export-panel="tech">'
         f'<h2{_i18n_attr("section.tech")}>{_e(t(lang, "section.tech"))}</h2>'
+        f"{_export_bar('tech', lang)}"
         f"{_watchlist_controls(lang)}"
         f'<div class="sector-tabs" role="tablist">{"".join(tabs)}</div>'
         f"{''.join(panels)}"
@@ -1491,8 +1516,9 @@ def _ai_prices_section(brief: MorningBrief, lang: Lang) -> str:
             "</p>"
         )
     return (
-        '<section class="card" id="ai-prices">'
+        '<section class="card" id="ai-prices" data-export-panel="ai-prices">'
         f'<h2{_i18n_attr("section.ai_prices")}>{_e(t(lang, "section.ai_prices"))}</h2>'
+        f"{_export_bar('ai-prices', lang)}"
         f'<p class="note"{_i18n_attr("ai.rank_note")}>{_e(t(lang, "ai.rank_note"))}</p>'
         f"{''.join(groups)}"
         f"{credit}"
@@ -1636,6 +1662,21 @@ header.hero {
 .kpi-detail { color: var(--muted); font-size: 0.88rem; }
 .card { padding: 18px; margin-bottom: 16px; min-width: 0; max-width: 100%; }
 .card h2 { margin: 0 0 12px; font-size: 1.15rem; }
+.export-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+  margin: -4px 0 12px; min-width: 0;
+}
+.export-btn {
+  appearance: none; border: 1px solid var(--line); background: var(--bg-elev);
+  color: var(--muted); font: inherit; font-size: 0.75rem; font-weight: 650;
+  line-height: 1.2; padding: 5px 10px; border-radius: 999px; cursor: pointer;
+  white-space: nowrap; max-width: 100%;
+}
+.export-btn:hover { color: var(--text); border-color: var(--accent); }
+.export-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.export-status {
+  color: var(--accent); font-size: 0.75rem; font-weight: 650; min-height: 1em;
+}
 .about-head {
   display: flex; align-items: center; justify-content: space-between;
   gap: 10px 14px; flex-wrap: wrap; margin: 0 0 12px;
@@ -2086,6 +2127,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
   .lang-switch { align-self: flex-end; }
   .about-head { align-items: flex-start; }
   .watchlist-controls { grid-template-columns: 1fr; }
+  .export-bar { margin-top: 0; }
   .custom-row, .custom-privacy { flex-basis: 100%; }
   .custom-row input { flex-basis: 100%; }
   td.custom-asset { max-width: 8.5rem; }
@@ -2267,6 +2309,12 @@ def _watchlist_script(brief: MorningBrief) -> str:
     return script.replace("__MACRO_PULSE_WATCHLIST_CFG__", encoded).strip()
 
 
+def _export_script(brief: MorningBrief) -> str:
+    encoded = json.dumps(export_payload(brief), ensure_ascii=False).replace("<", "\\u003c")
+    script = Path(__file__).with_name("dashboard_export.js").read_text(encoding="utf-8")
+    return script.replace("__MACRO_PULSE_EXPORT_CFG__", encoded).strip()
+
+
 def render_brief_html(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
     resolved = normalize_lang(lang)
     stamp = brief.generated_at.strftime("%Y-%m-%d %H:%M %Z")
@@ -2344,6 +2392,7 @@ def render_brief_html(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
   </div>
   <script>{_i18n_script(resolved)}</script>
   <script>{_watchlist_script(brief)}</script>
+  <script>{_export_script(brief)}</script>
 </body>
 </html>
 """

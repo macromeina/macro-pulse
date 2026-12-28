@@ -71,9 +71,10 @@ def _payload(html: str) -> dict:
     parser = _DomBuilder()
     parser.feed(html)
     parser.close()
-    assert len(parser.scripts) == 2
+    assert len(parser.scripts) == 3
     assert "macro_pulse_lang" in parser.scripts[0]
     assert "https://proxy.cors.dev/" in parser.scripts[1]
+    assert "MacroPulseExport" in parser.scripts[2]
     return {"tree": parser.root, "scripts": parser.scripts}
 
 
