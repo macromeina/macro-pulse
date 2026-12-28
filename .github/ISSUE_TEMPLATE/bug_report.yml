@@ -28,7 +28,7 @@ body:
     attributes:
       label: macro-pulse version
       description: Output of `macro-pulse --version`, or the commit you used.
-      placeholder: "0.2.0"
+      placeholder: "0.3.0"
     validations:
       required: true
   - type: input
