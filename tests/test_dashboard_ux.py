@@ -128,13 +128,42 @@ def test_dashboard_scripts_cover_tooltips_collapse_and_export_isolation() -> Non
     assert "Today" in ux["yieldHover"]["text"]
     assert "%" in ux["yieldHover"]["text"]
     assert "1W ago" in ux["yieldHover"]["text"]
+    assert ux["yieldHover"]["tipX"] == "220"
+    assert ux["yieldHover"]["tipY"] == "140"
+    assert ux["yieldHover"]["left"] == "234px"
+    assert ux["yieldHover"]["top"] == "156px"
+    assert ux["yieldEdge"]["tipX"] == "1260"
+    assert ux["yieldEdge"]["tipY"] == "780"
+    edge_left = int(str(ux["yieldEdge"]["left"]).removesuffix("px"))
+    edge_top = int(str(ux["yieldEdge"]["top"]).removesuffix("px"))
+    assert edge_left < 1260
+    assert edge_top < 780
+    assert edge_left >= 8
+    assert edge_top >= 8
+    assert edge_left + 220 <= 1280
+    assert edge_top + 80 <= 800
     assert ux["sparkHover"]["hidden"] is False
     assert "Period change" in ux["sparkHover"]["text"]
+    assert ux["sparkHover"]["tipX"] == "80"
+    assert ux["sparkHover"]["tipY"] == "90"
+    assert ux["sparkHover"]["left"] == "94px"
+    assert ux["sparkHover"]["top"] == "106px"
     assert ux["goldHover"]["present"] is True
     assert ux["goldHover"]["hidden"] is False
     assert "Indexed" in ux["goldHover"]["text"]
     assert "From start" in ux["goldHover"]["text"]
+    assert ux["goldHover"]["tipX"] == "240"
+    assert ux["goldHover"]["tipY"] == "150"
+    assert ux["goldHover"]["left"] == "254px"
+    assert ux["goldHover"]["top"] == "166px"
+    assert all(item["present"] and item["expanded"] == "true" for item in ux["toggles"])
     assert ux["zh"]["brand"] == "预测市场 · Polymarket"
+    assert ux["zh"]["collapsed"]["yields"] == "true"
+    assert ux["zh"]["collapsed"]["label"] == "全部展开"
+    assert ux["zh"]["reopened"] in {None, ""}
     assert ux["zh"]["expand"] == "全部收起"
     assert ux["zh"]["lang"] == "zh-CN"
     assert ux["rejected"] == []
+    html = render_brief_html(_ux_brief())
+    assert "gold-cycle-tip" not in html
+    assert 'id="chart-tooltip"' in html

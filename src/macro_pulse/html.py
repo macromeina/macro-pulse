@@ -1984,7 +1984,6 @@ def _gold_cycle_section(brief: MorningBrief, lang: Lang) -> str:
         "</div>"
         '<div class="chart-panel gold-cycle-panel">'
         f"{chart}"
-        '<div class="gold-cycle-tip" hidden></div>'
         f'<script type="application/json" data-gold-cycle-data>{payload}</script>'
         "</div>"
         f'<p class="note"{_i18n_attr(note_key)}>{_e(t(lang, note_key))}</p>'
