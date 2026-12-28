@@ -120,6 +120,12 @@ def test_translate_dashboard_labels() -> None:
     assert t("zh", "watchlist.remove_aria", symbol="AMD") == "移除 AMD"
     assert t("en", "watchlist.clear_aria") == "Clear all custom tickers"
     assert t("zh", "watchlist.clear_aria") == "清除全部自定义代码"
+    assert t("en", "export.copy") == "Copy X Brief"
+    assert t("zh", "export.copy") == "复制推文摘要"
+    assert t("en", "export.png") == "Save Card PNG"
+    assert t("zh", "export.png") == "导出卡片图"
+    assert t("en", "export.copied") == "Copied!"
+    assert t("zh", "export.copied") == "已复制"
     assert t("en", "warning.calendar.missing", source="BLS") == "BLS release dates are missing."
     assert t("zh", "warning.calendar.missing", source="BLS") == "BLS 发布日期缺失。"
 
