@@ -13,6 +13,7 @@ from macro_pulse.ai_prices import load_ai_prices, unavailable_prices
 from macro_pulse.calendar import load_calendar
 from macro_pulse.constants import DEFAULT_CALENDAR_DAYS, DEFAULT_TZ
 from macro_pulse.fx import load_fx
+from macro_pulse.gold_cycle import load_gold_cycle, unavailable_gold_cycle
 from macro_pulse.highlights import compute_highlights
 from macro_pulse.http import build_async_client
 from macro_pulse.liquidity import load_liquidity
@@ -33,6 +34,7 @@ from macro_pulse.polymarket import load_polymarket, unavailable_polymarket
 from macro_pulse.risk import load_risk_thermometer, unavailable_risk
 from macro_pulse.tech import load_tech
 from macro_pulse.watchlist import normalize_preset
+from macro_pulse.yahoo import YahooChartCache
 from macro_pulse.yields import load_yields
 
 
@@ -63,6 +65,7 @@ async def load_brief(
     owns_client = client is None
     http = client or build_async_client()
     generated = datetime.now(tz)
+    yahoo_cache = YahooChartCache()
     try:
         (
             yields_result,
@@ -74,11 +77,12 @@ async def load_brief(
             ai_result,
             news_result,
             risk_result,
+            gold_cycle_result,
             polymarket_result,
         ) = await asyncio.gather(
             load_yields(http),
             load_liquidity(http),
-            load_markets(http, tickers=tickers),
+            load_markets(http, tickers=tickers, cache=yahoo_cache),
             load_fx(http),
             load_tech(
                 http,
@@ -100,6 +104,7 @@ async def load_brief(
             load_ai_prices(http, fetched_at=generated),
             load_news(http, now=generated, tz_name=tz_name),
             load_risk_thermometer(http),
+            load_gold_cycle(http, cache=yahoo_cache),
             load_polymarket(http, fetched_at=generated, now=generated),
             return_exceptions=True,
         )
@@ -175,6 +180,11 @@ async def load_brief(
     else:
         risk_snap = risk_result
 
+    if isinstance(gold_cycle_result, Exception):
+        gold_cycle_snap = unavailable_gold_cycle(failed=True)
+    else:
+        gold_cycle_snap = gold_cycle_result
+
     if isinstance(polymarket_result, Exception):
         polymarket_snap = unavailable_polymarket(failed=True)
     else:
@@ -192,6 +202,7 @@ async def load_brief(
         ai_prices=ai_snap,
         news=news_snap,
         risk=risk_snap,
+        gold_cycle=gold_cycle_snap,
         polymarket=polymarket_snap,
         warnings=warnings,
     )

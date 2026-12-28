@@ -8,7 +8,12 @@ import pytest
 import respx
 from httpx import Response
 
-from macro_pulse.constants import HY_OAS_SERIES, OPENROUTER_MODELS_URL
+from macro_pulse.constants import (
+    BREAKEVEN_SERIES,
+    HY_OAS_SERIES,
+    OPENROUTER_MODELS_URL,
+    REAL_YIELD_SERIES,
+)
 
 FRED_CSV = "https://fred.stlouisfed.org/graph/fredgraph.csv"
 ALFRED_CSV = "https://alfred.stlouisfed.org/graph/alfredgraph.csv"
@@ -129,6 +134,20 @@ YIELD_CSV = {
     "T10Y2Y": fred_csv("T10Y2Y", yield_rows(0.15)),
     "T10Y3M": fred_csv("T10Y3M", yield_rows(0.05)),
 }
+
+def real_yield_rows(
+    latest: float, days: int = 50, start: date = date(2025, 12, 30)
+) -> list[tuple[str, str]]:
+    rows: list[tuple[str, str]] = []
+    for i in range(days):
+        day = start + timedelta(days=i)
+        value = latest - (days - 1 - i) * 0.01
+        rows.append((day.isoformat(), f"{value:.2f}"))
+    return rows
+
+
+DFII10_CSV = fred_csv(REAL_YIELD_SERIES, real_yield_rows(1.85))
+T10YIE_CSV = fred_csv(BREAKEVEN_SERIES, real_yield_rows(2.30))
 
 HY_OAS_CSV = fred_csv(
     HY_OAS_SERIES,
@@ -602,14 +621,23 @@ def mock_all_upstreams(
     fail_hy_oas: bool = False,
     fail_fear_greed: bool = False,
     fail_polymarket: bool = False,
+    fail_dfii10: bool = False,
+    fail_breakeven: bool = False,
 ) -> None:
     for series_id, body in {
         **YIELD_CSV,
         **LIQUIDITY_CSV,
         **CALENDAR_FRED,
         HY_OAS_SERIES: HY_OAS_CSV,
+        REAL_YIELD_SERIES: DFII10_CSV,
+        BREAKEVEN_SERIES: T10YIE_CSV,
     }.items():
-        failed = series_id == fail_series or (fail_hy_oas and series_id == HY_OAS_SERIES)
+        failed = (
+            series_id == fail_series
+            or (fail_hy_oas and series_id == HY_OAS_SERIES)
+            or (fail_dfii10 and series_id == REAL_YIELD_SERIES)
+            or (fail_breakeven and series_id == BREAKEVEN_SERIES)
+        )
         status = 500 if failed else 200
         text = "nope" if failed else body
         router.get(FRED_CSV, params={"id": series_id}).mock(

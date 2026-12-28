@@ -168,6 +168,21 @@ YIELD_LOOKBACK_1W_DAYS = 7
 YIELD_LOOKBACK_1M_DAYS = 30
 LIQUIDITY_HISTORY_POINTS = 40
 
+# Gold vs real yields and the dollar. Gold and DXY reuse the Yahoo symbols
+# already on the default cross-asset watchlist.
+GOLD_SYMBOL = "GC=F"
+DXY_SYMBOL = "DX-Y.NYB"
+# Market yield on 10-year TIPS. Public FRED CSV, no API key.
+REAL_YIELD_SERIES = "DFII10"
+# 10-year breakeven inflation. Used with DGS10 when DFII10 is missing.
+BREAKEVEN_SERIES = "T10YIE"
+NOMINAL_10Y_SERIES = "DGS10"
+# Last-resort real-yield proxy. TIP price is not a yield.
+TIP_SYMBOL = "TIP"
+GOLD_CYCLE_HISTORY_DAYS = 180
+GOLD_CYCLE_CORR_WINDOW = 60
+GOLD_CYCLE_CORR_MIN_POINTS = 8
+
 # High-attention tech & AI names for the livestream watchlist.
 TECH_TICKERS: list[tuple[str, str]] = [
     ("NVDA", "NVIDIA"),

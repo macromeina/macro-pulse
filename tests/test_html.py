@@ -522,9 +522,12 @@ def test_html_has_valid_structure_and_dashboard_sections() -> None:
     assert html.index('id="about"') < html.index('id="news"')
     assert html.index('id="news"') < html.index('class="kpi-grid"')
     assert html.index('class="kpi-grid"') < html.index('id="risk"')
-    assert html.index('id="risk"') < html.index('id="polymarket"')
+    assert html.index('id="risk"') < html.index('id="gold-cycle"')
+    assert html.index('id="gold-cycle"') < html.index('id="polymarket"')
     assert html.index('id="polymarket"') < html.index('id="highlights"')
     assert 'data-i18n="section.risk"' in html
+    assert 'data-i18n="section.gold_cycle"' in html
+    assert "Gold &amp; Dollar Cycle" in html or "Gold & Dollar Cycle" in html
     assert 'data-i18n="section.polymarket"' in html
     assert "Macro Prediction Odds (Polymarket)" in html
     assert "Market Risk Thermometer" in html
@@ -821,6 +824,7 @@ def test_html_lang_zh_bakes_chinese_default_and_keeps_toggle() -> None:
     assert 'data-i18n="section.highlights">对比要点</h2>' in html
     assert 'data-i18n="section.news">今日三大要闻</h2>' in html
     assert 'data-i18n="section.risk">市场风险温度计</h2>' in html
+    assert 'data-i18n="section.gold_cycle">黄金与美元周期</h2>' in html
     assert 'data-i18n="section.polymarket">宏观预测概率 (Polymarket)</h2>' in html
     assert 'data-i18n="risk.tone.risk_on">风险偏好</span>' in html
     assert "如何计算" in html

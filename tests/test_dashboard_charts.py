@@ -79,6 +79,7 @@ def test_html_omits_sparkline_when_series_is_short() -> None:
     html = render_brief_html(_sample_brief())
     assert 'class="sparkline' in html
     assert "Market Risk Thermometer" in html
+    assert "Gold & Dollar Cycle" in html or "Gold &amp; Dollar Cycle" in html
     assert "Major FX Pairs" in html
 
     missing = render_brief_html(_sample_brief(missing=True))

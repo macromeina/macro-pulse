@@ -38,6 +38,7 @@ from macro_pulse.constants import (
     TICKERS_STORAGE_KEY,
     YAHOO_CHART_URL,
 )
+from macro_pulse.export import EXPORT_PANELS, export_payload
 from macro_pulse.highlights import highlights_for
 from macro_pulse.i18n import (
     CHANNEL_KEYS,
@@ -63,6 +64,8 @@ from macro_pulse.i18n import (
 from macro_pulse.indicators import macd_tone, volume_price_tone
 from macro_pulse.models import (
     AiPriceRow,
+    GoldCycleLeg,
+    GoldCycleSnapshot,
     LiquidityComponent,
     LiquidityDelta,
     MarketRow,
@@ -172,6 +175,25 @@ def _i18n_attr(key: str | None) -> str:
 
 def _i18n_aria(key: str | None) -> str:
     return f' data-i18n-aria="{_e(key)}"' if key else ""
+
+
+def _export_bar(panel_id: str, lang: Lang) -> str:
+    if panel_id not in EXPORT_PANELS:
+        return ""
+    return (
+        f'<div class="export-bar" data-export-bar="{_e(panel_id)}">'
+        f'<button type="button" class="export-btn" data-export-copy="{_e(panel_id)}"'
+        f'{_i18n_attr("export.copy")}{_i18n_aria("export.copy_aria")}'
+        f' aria-label="{_e(t(lang, "export.copy_aria"))}">'
+        f'{_e(t(lang, "export.copy"))}</button>'
+        f'<button type="button" class="export-btn" data-export-png="{_e(panel_id)}"'
+        f'{_i18n_attr("export.png")}{_i18n_aria("export.png_aria")}'
+        f' aria-label="{_e(t(lang, "export.png_aria"))}">'
+        f'{_e(t(lang, "export.png"))}</button>'
+        f'<span class="export-status" data-export-status="{_e(panel_id)}" '
+        'aria-live="polite"></span>'
+        "</div>"
+    )
 
 
 def _delta_class(value: float | None) -> str:
@@ -557,6 +579,141 @@ def render_sparkline(
     )
 
 
+def _rebase_index(values: list[float | None]) -> list[float | None]:
+    base = next((value for value in values if value not in {None, 0}), None)
+    if base is None:
+        return [None] * len(values)
+    return [None if value is None else 100.0 * value / base for value in values]
+
+
+def _invert_index(values: list[float | None]) -> list[float | None]:
+    return [None if value is None else 200.0 - value for value in values]
+
+
+def _polyline_indexed(
+    values: list[float | None],
+    x_at,
+    y_at,
+    css_class: str,
+) -> str:
+    points: list[str] = []
+    chunks: list[str] = []
+    for index, value in enumerate(values):
+        if value is None:
+            if len(points) >= 2:
+                chunks.append(
+                    f'<polyline class="{css_class}" fill="none" points="{" ".join(points)}" />'
+                )
+            points = []
+            continue
+        points.append(f"{x_at(index):.1f},{y_at(value):.1f}")
+    if len(points) >= 2:
+        chunks.append(f'<polyline class="{css_class}" fill="none" points="{" ".join(points)}" />')
+    return "".join(chunks)
+
+
+def render_gold_cycle_svg(snapshot: GoldCycleSnapshot, lang: str = DEFAULT_LANG) -> str:
+    """Indexed gold, inverted real yield (or TIP), and DXY on one shared scale."""
+    resolved = normalize_lang(lang)
+    history = [point for point in snapshot.history if point.gold is not None]
+    if len(history) < 2:
+        return (
+            f'<div class="chart-empty" role="img"{_i18n_aria("gold.chart_unavailable")} '
+            f'aria-label="{_e(t(resolved, "gold.chart_unavailable"))}">'
+            f'<span{_i18n_attr("gold.chart_unavailable")}>'
+            f"{_e(t(resolved, 'gold.chart_unavailable'))}</span>"
+            "</div>"
+        )
+
+    gold_idx = _rebase_index([point.gold for point in history])
+    dxy_idx = _rebase_index([point.dxy for point in history])
+    yield_raw = _rebase_index([point.real_yield for point in history])
+    tip_proxy = snapshot.real_yield_source == "TIP"
+    yield_idx = yield_raw if tip_proxy else _invert_index(yield_raw)
+    plotted = [
+        value
+        for series in (gold_idx, yield_idx, dxy_idx)
+        for value in series
+        if value is not None
+    ]
+    if len(plotted) < 2:
+        return (
+            f'<div class="chart-empty" role="img"{_i18n_aria("gold.chart_unavailable")} '
+            f'aria-label="{_e(t(resolved, "gold.chart_unavailable"))}">'
+            f'<span{_i18n_attr("gold.chart_unavailable")}>'
+            f"{_e(t(resolved, 'gold.chart_unavailable'))}</span>"
+            "</div>"
+        )
+
+    width, height = 720.0, 308.0
+    left, right, top, bottom = 64.0, 18.0, 20.0, 44.0
+    plot_w = width - left - right
+    plot_h = height - top - bottom
+    ymin = min(plotted)
+    ymax = max(plotted)
+    pad = max((ymax - ymin) * 0.16, 2.0)
+    ymin -= pad
+    ymax += pad
+    span = ymax - ymin if ymax > ymin else 1.0
+
+    def x_at(index: int) -> float:
+        if len(history) == 1:
+            return left + plot_w / 2.0
+        return left + (plot_w * index / (len(history) - 1))
+
+    def y_at(value: float) -> float:
+        return top + plot_h * (1.0 - ((value - ymin) / span))
+
+    grid_lines = []
+    for step in range(4):
+        gy = top + plot_h * step / 3.0
+        tick = ymax - span * step / 3.0
+        grid_lines.append(
+            f'<line class="grid" x1="{left:.1f}" y1="{gy:.1f}" '
+            f'x2="{width - right:.1f}" y2="{gy:.1f}" />'
+            f'<text class="axis" x="{left - 8:.1f}" y="{gy + 4:.1f}" text-anchor="end">'
+            f"{tick:.0f}</text>"
+        )
+
+    label_indexes = sorted({0, len(history) // 2, len(history) - 1})
+    date_labels = []
+    for index in label_indexes:
+        stamp = history[index].date.isoformat()[5:]
+        anchor = "start" if index == 0 else "end" if index == len(history) - 1 else "middle"
+        date_labels.append(
+            f'<text class="axis" x="{x_at(index):.1f}" y="{height - 12:.1f}" '
+            f'text-anchor="{anchor}">{_e(stamp)}</text>'
+        )
+
+    gold_line = _polyline_indexed(gold_idx, x_at, y_at, "gold-line")
+    yield_line = _polyline_indexed(yield_idx, x_at, y_at, "yield-line")
+    dxy_line = _polyline_indexed(dxy_idx, x_at, y_at, "dxy-line")
+    yield_legend_key = "gold.legend.tip" if tip_proxy else "gold.legend.real_yield"
+    legend = (
+        f'<div class="chart-legend gold-cycle-legend"{_i18n_aria("gold.chart_aria")} '
+        f'aria-label="{_e(t(resolved, "gold.chart_aria"))}">'
+        '<span class="legend-item legend-gold">'
+        f'<span{_i18n_attr("gold.legend.gold")}>{_e(t(resolved, "gold.legend.gold"))}</span>'
+        "</span>"
+        '<span class="legend-item legend-yield">'
+        f'<span{_i18n_attr(yield_legend_key)}>{_e(t(resolved, yield_legend_key))}</span>'
+        "</span>"
+        '<span class="legend-item legend-dxy">'
+        f'<span{_i18n_attr("gold.legend.dxy")}>{_e(t(resolved, "gold.legend.dxy"))}</span>'
+        "</span>"
+        "</div>"
+    )
+    svg = (
+        f'<svg class="gold-cycle-chart" viewBox="0 0 {width:.0f} {height:.0f}" '
+        f'role="img"{_i18n_aria("gold.chart_aria")} '
+        f'aria-label="{_e(t(resolved, "gold.chart_aria"))}">'
+        f"{''.join(grid_lines)}{gold_line}{yield_line}{dxy_line}{''.join(date_labels)}"
+        '<line class="gold-cycle-crosshair" x1="0" y1="0" x2="0" y2="0" hidden />'
+        "</svg>"
+    )
+    return f"{svg}{legend}"
+
+
 def _kpi_card(
     title: str,
     value: str,
@@ -717,8 +874,9 @@ def _yields_section(brief: MorningBrief, lang: Lang) -> str:
         f'<p class="note"{_i18n_attr("curve_note")}>{_e(t(lang, "curve_note"))}</p>'
     )
     return (
-        '<section class="card" id="yields">'
+        '<section class="card" id="yields" data-export-panel="yields">'
         f'<h2{_i18n_attr("section.yields")}>{_e(t(lang, "section.yields"))}</h2>'
+        f"{_export_bar('yields', lang)}"
         f'<div class="split"><div class="chart-panel">{render_yield_curve_svg(brief, lang)}</div>'
         f"<div>{spreads}{table}</div></div>"
         "</section>"
@@ -871,8 +1029,9 @@ def _fx_section(brief: MorningBrief, lang: Lang) -> str:
             f"{_e(t(lang, 'fx.fallback_note'))}</p>"
         )
     return (
-        '<section class="card" id="fx">'
+        '<section class="card" id="fx" data-export-panel="fx">'
         f'<h2{_i18n_attr("section.fx")}>{_e(t(lang, "section.fx"))}</h2>'
+        f"{_export_bar('fx', lang)}"
         f"{body}"
         f'<p class="note"{_i18n_attr("fx.note")}>{_e(t(lang, "fx.note"))}</p>'
         f"{fallback}"
@@ -1233,13 +1392,15 @@ def _risk_section(brief: MorningBrief, lang: Lang) -> str:
             f"{_e(t(lang, 'warning.risk.all'))}</p>"
         )
     return (
-        f'<section class="card risk" id="risk"{_i18n_aria("section.risk")} '
+        f'<section class="card risk" id="risk" data-export-panel="risk"'
+        f'{_i18n_aria("section.risk")} '
         f'aria-label="{_e(t(lang, "section.risk"))}">'
         '<div class="risk-head">'
         f'<h2{_i18n_attr("section.risk")}>{_e(t(lang, "section.risk"))}</h2>'
         f'<span class="risk-tone {_risk_tone_class(snapshot.tone)}"{_i18n_attr(tone_key)}>'
         f"{_e(tone_label)}</span>"
         "</div>"
+        f"{_export_bar('risk', lang)}"
         f'<p class="risk-lede"{_i18n_attr("risk.lede")}>{_e(t(lang, "risk.lede"))}</p>'
         '<div class="risk-composite">'
         f'<p class="risk-composite-label"{_i18n_attr("risk.composite")}>'
@@ -1413,6 +1574,149 @@ def _polymarket_section(brief: MorningBrief, lang: Lang) -> str:
     )
 
 
+def _gold_last(leg: GoldCycleLeg) -> str:
+    if not leg.available or leg.last is None:
+        return "N/A"
+    if leg.key == "gold":
+        digits = 0 if leg.last >= 1000 else 2
+        return _money(leg.last, digits)
+    if leg.key == "real_yield" and leg.unit == "percent":
+        return _pct(leg.last)
+    return format_number(leg.last, 2)
+
+
+def _gold_change(leg: GoldCycleLeg, window: str) -> tuple[str, float | None]:
+    value = {"1d": leg.change_1d, "1w": leg.change_1w, "1m": leg.change_1m}[window]
+    if not leg.available:
+        return "N/A", None
+    if leg.key == "real_yield" and leg.unit == "percent":
+        return format_signed(value, 1, " bps"), value
+    return format_signed(value, 2, "%"), value
+
+
+def _gold_corr(value: float | None) -> str:
+    if value is None:
+        return "N/A"
+    return f"{value:+.2f}"
+
+
+def _gold_kpi_card(leg: GoldCycleLeg, lang: Lang) -> str:
+    label_key = {
+        "gold": "gold.kpi.gold",
+        "real_yield": "gold.kpi.real_yield",
+        "dxy": "gold.kpi.dxy",
+    }[leg.key]
+    value = _gold_last(leg) if leg.available else t(lang, "gold.unavailable")
+    value_class = "gold-kpi-value" if leg.available else "gold-kpi-value na"
+    d1, v1 = _gold_change(leg, "1d")
+    w1, vw = _gold_change(leg, "1w")
+    m1, vm = _gold_change(leg, "1m")
+    date_text = format_date(leg.observation_date) if leg.available else "N/A"
+    return (
+        f'<article class="gold-kpi" data-gold-leg="{_e(leg.key)}">'
+        f'<p class="gold-kpi-label"{_i18n_attr(label_key)}>{_e(t(lang, label_key))}</p>'
+        f'<p class="{value_class}">{_e(value)}</p>'
+        '<p class="gold-kpi-changes">'
+        f'<span{_i18n_attr("th.1d")}>{_e(t(lang, "th.1d"))}</span> {_signed_span(d1, v1)}'
+        f' · <span{_i18n_attr("gold.1w")}>{_e(t(lang, "gold.1w"))}</span> {_signed_span(w1, vw)}'
+        f' · <span{_i18n_attr("th.1m")}>{_e(t(lang, "th.1m"))}</span> {_signed_span(m1, vm)}'
+        "</p>"
+        f'<p class="gold-kpi-meta"><span{_i18n_attr("gold.as_of")}>'
+        f'{_e(t(lang, "gold.as_of"))}</span> {_e(date_text)}</p>'
+        "</article>"
+    )
+
+
+def _gold_cycle_payload(snapshot: GoldCycleSnapshot) -> str:
+    points = [
+        {
+            "d": point.date.isoformat(),
+            "g": point.gold,
+            "y": point.real_yield,
+            "x": point.dxy,
+        }
+        for point in snapshot.history
+        if point.gold is not None
+    ]
+    payload = {
+        "tip": snapshot.real_yield_source == "TIP",
+        "points": points,
+        "labels": {
+            "en": {
+                "gold": t("en", "gold.tooltip.gold"),
+                "yield": t("en", "gold.tooltip.tip")
+                if snapshot.real_yield_source == "TIP"
+                else t("en", "gold.tooltip.real_yield"),
+                "dxy": t("en", "gold.tooltip.dxy"),
+            },
+            "zh": {
+                "gold": t("zh", "gold.tooltip.gold"),
+                "yield": t("zh", "gold.tooltip.tip")
+                if snapshot.real_yield_source == "TIP"
+                else t("zh", "gold.tooltip.real_yield"),
+                "dxy": t("zh", "gold.tooltip.dxy"),
+            },
+        },
+    }
+    return json.dumps(payload, ensure_ascii=False).replace("<", "\\u003c")
+
+
+def _gold_cycle_section(brief: MorningBrief, lang: Lang) -> str:
+    snapshot = brief.gold_cycle
+    takeaway_key = f"gold.takeaway.{snapshot.regime}"
+    source_key = (
+        f"gold.source.{snapshot.real_yield_source}"
+        if snapshot.real_yield_source
+        else "gold.source.missing"
+    )
+    fallback = ""
+    if snapshot.real_yield_source == "DGS10-T10YIE":
+        fallback = (
+            f'<p class="note gold-fallback"{_i18n_attr("gold.fallback.breakeven")}>'
+            f"{_e(t(lang, 'gold.fallback.breakeven'))}</p>"
+        )
+    elif snapshot.real_yield_source == "TIP":
+        fallback = (
+            f'<p class="note gold-fallback"{_i18n_attr("gold.fallback.tip")}>'
+            f"{_e(t(lang, 'gold.fallback.tip'))}</p>"
+        )
+    note_key = "gold.chart_note.tip" if snapshot.real_yield_source == "TIP" else "gold.chart_note"
+    corr_yield_key = "gold.corr.tip" if snapshot.real_yield_source == "TIP" else "gold.corr.yields"
+    chart = render_gold_cycle_svg(snapshot, lang)
+    payload = _gold_cycle_payload(snapshot)
+    kpis = "".join(
+        _gold_kpi_card(leg, lang) for leg in (snapshot.gold, snapshot.real_yield, snapshot.dxy)
+    )
+    return (
+        f'<section class="card gold-cycle" id="gold-cycle"{_i18n_aria("section.gold_cycle")} '
+        f'aria-label="{_e(t(lang, "section.gold_cycle"))}">'
+        f'<h2{_i18n_attr("section.gold_cycle")}>{_e(t(lang, "section.gold_cycle"))}</h2>'
+        f'<p class="gold-lede"{_i18n_attr("gold.lede")}>{_e(t(lang, "gold.lede"))}</p>'
+        f'<div class="gold-kpi-grid">{kpis}</div>'
+        f'<p class="gold-takeaway"{_i18n_attr(takeaway_key)}>{_e(t(lang, takeaway_key))}</p>'
+        '<div class="gold-corr-row">'
+        f'<p><span{_i18n_attr(corr_yield_key)}>{_e(t(lang, corr_yield_key))}</span> '
+        f'<strong>{_e(_gold_corr(snapshot.corr_gold_real_yield))}</strong></p>'
+        f'<p><span{_i18n_attr("gold.corr.dxy")}>{_e(t(lang, "gold.corr.dxy"))}</span> '
+        f'<strong>{_e(_gold_corr(snapshot.corr_gold_dxy))}</strong></p>'
+        "</div>"
+        '<div class="chart-panel gold-cycle-panel">'
+        f"{chart}"
+        '<div class="gold-cycle-tip" hidden></div>'
+        f'<script type="application/json" data-gold-cycle-data>{payload}</script>'
+        "</div>"
+        f'<p class="note"{_i18n_attr(note_key)}>{_e(t(lang, note_key))}</p>'
+        f"{fallback}"
+        f'<p class="note gold-source"{_i18n_attr(source_key)}>{_e(t(lang, source_key))}</p>'
+        '<details class="gold-method">'
+        f"<summary{_i18n_attr('gold.method_summary')}>"
+        f"{_e(t(lang, 'gold.method_summary'))}</summary>"
+        f'<p{_i18n_attr("gold.method")}>{_e(t(lang, "gold.method"))}</p>'
+        "</details>"
+        "</section>"
+    )
+
+
 def _highlights_section(brief: MorningBrief, lang: Lang) -> str:
     snapshot = highlights_for(brief)
     if not snapshot.items:
@@ -1521,8 +1825,9 @@ def _tech_section(brief: MorningBrief, lang: Lang) -> str:
         "</div>"
     )
     return (
-        '<section class="card" id="tech">'
+        '<section class="card" id="tech" data-export-panel="tech">'
         f'<h2{_i18n_attr("section.tech")}>{_e(t(lang, "section.tech"))}</h2>'
+        f"{_export_bar('tech', lang)}"
         f"{_watchlist_controls(lang)}"
         f'<div class="sector-tabs" role="tablist">{"".join(tabs)}</div>'
         f"{''.join(panels)}"
@@ -1646,8 +1951,9 @@ def _ai_prices_section(brief: MorningBrief, lang: Lang) -> str:
             "</p>"
         )
     return (
-        '<section class="card" id="ai-prices">'
+        '<section class="card" id="ai-prices" data-export-panel="ai-prices">'
         f'<h2{_i18n_attr("section.ai_prices")}>{_e(t(lang, "section.ai_prices"))}</h2>'
+        f"{_export_bar('ai-prices', lang)}"
         f'<p class="note"{_i18n_attr("ai.rank_note")}>{_e(t(lang, "ai.rank_note"))}</p>'
         f"{''.join(groups)}"
         f"{credit}"
@@ -1791,6 +2097,21 @@ header.hero {
 .kpi-detail { color: var(--muted); font-size: 0.88rem; }
 .card { padding: 18px; margin-bottom: 16px; min-width: 0; max-width: 100%; }
 .card h2 { margin: 0 0 12px; font-size: 1.15rem; }
+.export-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+  margin: -4px 0 12px; min-width: 0;
+}
+.export-btn {
+  appearance: none; border: 1px solid var(--line); background: var(--bg-elev);
+  color: var(--muted); font: inherit; font-size: 0.75rem; font-weight: 650;
+  line-height: 1.2; padding: 5px 10px; border-radius: 999px; cursor: pointer;
+  white-space: nowrap; max-width: 100%;
+}
+.export-btn:hover { color: var(--text); border-color: var(--accent); }
+.export-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.export-status {
+  color: var(--accent); font-size: 0.75rem; font-weight: 650; min-height: 1em;
+}
 .about-head {
   display: flex; align-items: center; justify-content: space-between;
   gap: 10px 14px; flex-wrap: wrap; margin: 0 0 12px;
@@ -2044,6 +2365,59 @@ td.custom-asset .row-remove { margin-left: 8px; vertical-align: middle; }
 .news-meta { margin: 0; color: var(--muted); font-size: 0.86rem; }
 .news-open { white-space: nowrap; }
 .news-status { color: var(--text); }
+.gold-cycle { overflow: hidden; }
+.gold-lede { margin: 0 0 12px; color: var(--muted); }
+.gold-kpi-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px; margin: 0 0 12px;
+}
+.gold-kpi {
+  background: var(--bg-elev); border: 1px solid var(--line);
+  border-radius: 14px; padding: 12px 14px; min-width: 0;
+}
+.gold-kpi-label {
+  margin: 0; color: var(--muted); font-size: 0.78rem; text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.gold-kpi-value {
+  margin: 6px 0 4px; font-size: 1.35rem; font-weight: 700; letter-spacing: -0.03em;
+}
+.gold-kpi-value.na { color: var(--muted); font-weight: 500; }
+.gold-kpi-changes, .gold-kpi-meta { margin: 0; color: var(--muted); font-size: 0.84rem; }
+.gold-kpi-changes { overflow-wrap: anywhere; }
+.gold-takeaway {
+  margin: 0 0 10px; font-size: 1.02rem; font-weight: 650; line-height: 1.4;
+}
+.gold-corr-row {
+  display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0 0 12px;
+  color: var(--muted); font-size: 0.88rem;
+}
+.gold-corr-row p { margin: 0; }
+.gold-corr-row strong { color: var(--text); font-variant-numeric: tabular-nums; }
+.gold-cycle-panel { position: relative; }
+.gold-cycle-chart { width: 100%; max-width: 100%; height: auto; display: block; }
+.gold-cycle-chart .grid { stroke: var(--line); stroke-width: 1; }
+.gold-cycle-chart .axis { fill: var(--muted); font-size: 13px; }
+.gold-cycle-chart .gold-line { stroke: #d4a017; stroke-width: 2.6; }
+.gold-cycle-chart .yield-line { stroke: var(--accent); stroke-width: 2.2; }
+.gold-cycle-chart .dxy-line { stroke: #a78bfa; stroke-width: 2.0; stroke-dasharray: 5 4; }
+.gold-cycle-chart .gold-cycle-crosshair {
+  stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3;
+}
+.gold-cycle-legend .legend-gold::before { border-top-color: #d4a017; }
+.gold-cycle-legend .legend-yield::before { border-top-color: var(--accent); }
+.gold-cycle-legend .legend-dxy::before { border-top: 2px dashed #a78bfa; }
+.gold-cycle-tip {
+  position: static; z-index: 1; display: block; width: 100%;
+  margin: 8px 0 0; box-sizing: border-box;
+  background: var(--card); color: var(--text); border: 1px solid var(--line);
+  border-radius: 10px; padding: 8px 10px; font-size: 0.8rem; line-height: 1.35;
+  pointer-events: none;
+}
+.gold-cycle-tip[hidden] { display: none; }
+.gold-cycle-tip strong { display: block; margin-bottom: 4px; }
+.gold-method { margin-top: 10px; }
+.gold-method summary { cursor: pointer; color: var(--muted); }
 .risk { overflow: hidden; }
 .risk-head {
   display: flex; align-items: flex-start; justify-content: space-between;
@@ -2296,8 +2670,10 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
   .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .split { grid-template-columns: 1fr; }
   .risk-grid { grid-template-columns: 1fr; }
+  .gold-kpi-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 560px) {
+  .gold-cycle-chart .axis { font-size: 22px; }
   .company-pop { width: calc(100vw - 16px); max-height: min(60vh, 420px); }
   .indicator-pop { width: calc(100vw - 16px); max-height: min(50vh, 280px); }
   .poly-outcome-row { grid-template-columns: minmax(0, 1fr) auto; }
@@ -2315,6 +2691,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
   .lang-switch { align-self: flex-end; }
   .about-head { align-items: flex-start; }
   .watchlist-controls { grid-template-columns: 1fr; }
+  .export-bar { margin-top: 0; }
   .custom-row, .custom-privacy { flex-basis: 100%; }
   .custom-row input { flex-basis: 100%; }
   td.custom-asset { max-width: 8.5rem; }
@@ -2492,6 +2869,98 @@ def _i18n_script(default_lang: Lang) -> str:
 """.strip()
 
 
+def _gold_cycle_script() -> str:
+    return """
+(function () {
+  var panel = document.querySelector("#gold-cycle .gold-cycle-panel");
+  if (!panel) return;
+  var svg = panel.querySelector("svg.gold-cycle-chart");
+  var tip = panel.querySelector(".gold-cycle-tip");
+  var dataNode = panel.querySelector("[data-gold-cycle-data]");
+  if (!svg || !tip || !dataNode) return;
+  var payload;
+  try {
+    payload = JSON.parse(dataNode.textContent || "{}");
+  } catch (err) {
+    return;
+  }
+  var points = payload.points || [];
+  if (points.length < 2) return;
+  var cross = svg.querySelector(".gold-cycle-crosshair");
+  var view = svg.viewBox && svg.viewBox.baseVal ? svg.viewBox.baseVal : { width: 720, height: 308 };
+  var left = 64;
+  var right = 18;
+  var top = 20;
+  var bottom = 44;
+  var plotW = view.width - left - right;
+  var plotH = view.height - top - bottom;
+
+  function lang() {
+    var token = (document.documentElement.lang || "en").toLowerCase();
+    return token.indexOf("zh") === 0 ? "zh" : "en";
+  }
+  function labels() {
+    var pack = payload.labels || {};
+    return pack[lang()] || pack.en || { gold: "Gold", yield: "Real yield", dxy: "DXY" };
+  }
+  function fmt(value, digits, suffix) {
+    if (value == null || value === "") return "N/A";
+    var num = Number(value);
+    if (!isFinite(num)) return "N/A";
+    return num.toFixed(digits) + (suffix || "");
+  }
+  function hide() {
+    tip.setAttribute("hidden", "hidden");
+    if (cross) cross.setAttribute("hidden", "hidden");
+  }
+  function show(index, clientX) {
+    var point = points[index];
+    if (!point) return;
+    var copy = labels();
+    var yieldText = payload.tip ? fmt(point.y, 2, "") : fmt(point.y, 2, "%");
+    tip.innerHTML = "<strong>" + point.d + "</strong>"
+      + copy.gold + ": " + fmt(point.g, 2, "") + "<br>"
+      + copy.yield + ": " + yieldText + "<br>"
+      + copy.dxy + ": " + fmt(point.x, 2, "");
+    tip.removeAttribute("hidden");
+    if (cross) {
+      var svgBox = svg.getBoundingClientRect();
+      var ratio = svgBox.width ? view.width / svgBox.width : 1;
+      var localX = (clientX - svgBox.left) * ratio;
+      if (localX < left) localX = left;
+      if (localX > left + plotW) localX = left + plotW;
+      cross.setAttribute("x1", localX.toFixed(1));
+      cross.setAttribute("x2", localX.toFixed(1));
+      cross.setAttribute("y1", String(top));
+      cross.setAttribute("y2", String(top + plotH));
+      cross.removeAttribute("hidden");
+    }
+  }
+  function indexFromEvent(event) {
+    var svgBox = svg.getBoundingClientRect();
+    if (!svgBox.width) return 0;
+    var ratio = view.width / svgBox.width;
+    var localX = (event.clientX - svgBox.left) * ratio;
+    var t = (localX - left) / plotW;
+    if (t < 0) t = 0;
+    if (t > 1) t = 1;
+    return Math.round(t * (points.length - 1));
+  }
+  function onMove(event) {
+    show(indexFromEvent(event), event.clientX);
+  }
+  svg.addEventListener("mousemove", onMove);
+  svg.addEventListener("mouseleave", hide);
+  svg.addEventListener("click", onMove);
+  svg.addEventListener("touchstart", function (event) {
+    if (!event.touches || !event.touches[0]) return;
+    var touch = event.touches[0];
+    show(indexFromEvent(touch), touch.clientX);
+  }, { passive: true });
+})();
+""".strip()
+
+
 def _watchlist_script(brief: MorningBrief) -> str:
     baked_rows = [
         {
@@ -2521,6 +2990,12 @@ def _watchlist_script(brief: MorningBrief) -> str:
     encoded = json.dumps(payload, ensure_ascii=False).replace("<", "\\u003c")
     script = Path(__file__).with_name("dashboard_watchlist.js").read_text(encoding="utf-8")
     return script.replace("__MACRO_PULSE_WATCHLIST_CFG__", encoded).strip()
+
+
+def _export_script(brief: MorningBrief) -> str:
+    encoded = json.dumps(export_payload(brief), ensure_ascii=False).replace("<", "\\u003c")
+    script = Path(__file__).with_name("dashboard_export.js").read_text(encoding="utf-8")
+    return script.replace("__MACRO_PULSE_EXPORT_CFG__", encoded).strip()
 
 
 def render_brief_html(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
@@ -2569,6 +3044,7 @@ def render_brief_html(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
     {_news_section(brief, resolved)}
     {_kpi_strip(brief, resolved)}
     {_risk_section(brief, resolved)}
+    {_gold_cycle_section(brief, resolved)}
     {_polymarket_section(brief, resolved)}
     {_highlights_section(brief, resolved)}
     {_yields_section(brief, resolved)}
@@ -2600,7 +3076,9 @@ def render_brief_html(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
     <p class="indicator-pop-body" data-indicator-body></p>
   </div>
   <script>{_i18n_script(resolved)}</script>
+  <script>{_gold_cycle_script()}</script>
   <script>{_watchlist_script(brief)}</script>
+  <script>{_export_script(brief)}</script>
 </body>
 </html>
 """

@@ -35,7 +35,11 @@ class _DomBuilder(HTMLParser):
         self.stack[-1]["children"].append(node)
         self.stack.append(node)
         if tag == "script":
-            self._capture = []
+            script_type = ""
+            for key, value in attrs:
+                if key == "type" and value:
+                    script_type = value
+            self._capture = [] if script_type in {"", "text/javascript"} else None
         elif tag == "style":
             self._skip_style += 1
 
@@ -71,9 +75,11 @@ def _payload(html: str) -> dict:
     parser = _DomBuilder()
     parser.feed(html)
     parser.close()
-    assert len(parser.scripts) == 2
+    assert len(parser.scripts) == 4
     assert "macro_pulse_lang" in parser.scripts[0]
-    assert "https://proxy.cors.dev/" in parser.scripts[1]
+    assert "data-gold-cycle-data" in parser.scripts[1]
+    assert "https://proxy.cors.dev/" in parser.scripts[2]
+    assert "MacroPulseExport" in parser.scripts[3]
     return {"tree": parser.root, "scripts": parser.scripts}
 
 

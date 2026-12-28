@@ -482,7 +482,7 @@ function click(selector) {
 const report = { ok: true, scenarios: {}, errors: [] };
 
 try {
-  if (scripts.length < 2) throw new Error(`expected 2 dashboard scripts, found ${scripts.length}`);
+  if (scripts.length < 4) throw new Error(`expected 4 dashboard scripts, found ${scripts.length}`);
 
   let rejected = await boot({});
   if (!doc().querySelector("[data-preset-select]")) {

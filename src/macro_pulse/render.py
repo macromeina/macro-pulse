@@ -47,6 +47,8 @@ from macro_pulse.models import (
     CalendarEvent,
     CalendarSnapshot,
     FxSnapshot,
+    GoldCycleLeg,
+    GoldCycleSnapshot,
     HighlightItem,
     LiquiditySnapshot,
     MarketsSnapshot,
@@ -439,6 +441,74 @@ def render_polymarket_markdown(
     return "\n".join(lines) + "\n" + _warnings_markdown(snapshot.warnings, resolved)
 
 
+def _gold_leg_last(leg: GoldCycleLeg) -> str:
+    if not leg.available or leg.last is None:
+        return "N/A"
+    if leg.key == "gold":
+        digits = 0 if leg.last >= 1000 else 2
+        return format_number(leg.last, digits)
+    if leg.key == "real_yield" and leg.unit == "percent":
+        return format_number(leg.last, 2, "%")
+    return format_number(leg.last, 2)
+
+
+def _gold_leg_change(leg: GoldCycleLeg, window: str) -> str:
+    value = {"1d": leg.change_1d, "1w": leg.change_1w, "1m": leg.change_1m}[window]
+    if not leg.available:
+        return "N/A"
+    if leg.key == "real_yield" and leg.unit == "percent":
+        return format_signed(value, 1, " bps")
+    return format_signed(value, 2, "%")
+
+
+def render_gold_cycle_markdown(snapshot: GoldCycleSnapshot, lang: str = DEFAULT_LANG) -> str:
+    resolved = normalize_lang(lang)
+    source_key = (
+        f"gold.source.{snapshot.real_yield_source}"
+        if snapshot.real_yield_source
+        else "gold.source.missing"
+    )
+    takeaway_key = f"gold.takeaway.{snapshot.regime}"
+    corr_yield = (
+        "N/A"
+        if snapshot.corr_gold_real_yield is None
+        else f"{snapshot.corr_gold_real_yield:+.2f}"
+    )
+    corr_dxy = "N/A" if snapshot.corr_gold_dxy is None else f"{snapshot.corr_gold_dxy:+.2f}"
+    corr_label = (
+        t(resolved, "gold.corr.tip")
+        if snapshot.real_yield_source == "TIP"
+        else t(resolved, "gold.corr.yields")
+    )
+    lines = [
+        f"## {t(resolved, 'md.gold_cycle')}",
+        "",
+        f"- {t(resolved, 'gold.kpi.gold')}: {_gold_leg_last(snapshot.gold)} "
+        f"({format_date(snapshot.gold.observation_date)}) · "
+        f"{t(resolved, 'th.1d')} {_gold_leg_change(snapshot.gold, '1d')} · "
+        f"{t(resolved, 'gold.1w')} {_gold_leg_change(snapshot.gold, '1w')} · "
+        f"{t(resolved, 'th.1m')} {_gold_leg_change(snapshot.gold, '1m')}",
+        f"- {t(resolved, 'gold.kpi.real_yield')}: {_gold_leg_last(snapshot.real_yield)} "
+        f"({format_date(snapshot.real_yield.observation_date)}) · "
+        f"{t(resolved, 'th.1d')} {_gold_leg_change(snapshot.real_yield, '1d')} · "
+        f"{t(resolved, 'gold.1w')} {_gold_leg_change(snapshot.real_yield, '1w')} · "
+        f"{t(resolved, 'th.1m')} {_gold_leg_change(snapshot.real_yield, '1m')}",
+        f"- {t(resolved, 'gold.kpi.dxy')}: {_gold_leg_last(snapshot.dxy)} "
+        f"({format_date(snapshot.dxy.observation_date)}) · "
+        f"{t(resolved, 'th.1d')} {_gold_leg_change(snapshot.dxy, '1d')} · "
+        f"{t(resolved, 'gold.1w')} {_gold_leg_change(snapshot.dxy, '1w')} · "
+        f"{t(resolved, 'th.1m')} {_gold_leg_change(snapshot.dxy, '1m')}",
+        f"- {corr_label}: {corr_yield}",
+        f"- {t(resolved, 'gold.corr.dxy')}: {corr_dxy}",
+        f"- {t(resolved, source_key)}",
+        "",
+        t(resolved, takeaway_key),
+        "",
+        f"_{t(resolved, 'gold.method')}_",
+    ]
+    return "\n".join(lines) + "\n" + _warnings_markdown(snapshot.warnings, resolved)
+
+
 def render_highlights_markdown(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
     resolved = normalize_lang(lang)
     snapshot = highlights_for(brief)
@@ -591,6 +661,7 @@ def render_brief_markdown(brief: MorningBrief, lang: str = DEFAULT_LANG) -> str:
     if news_md:
         parts.extend([news_md, ""])
     parts.extend([render_risk_markdown(brief.risk, resolved).rstrip(), ""])
+    parts.extend([render_gold_cycle_markdown(brief.gold_cycle, resolved).rstrip(), ""])
     parts.extend([render_polymarket_markdown(brief.polymarket, resolved).rstrip(), ""])
     highlights_md = render_highlights_markdown(brief, resolved).rstrip()
     if highlights_md:
@@ -895,6 +966,39 @@ def render_risk_table(snapshot: RiskThermometerSnapshot, console: Console) -> No
     _print_warnings(console, snapshot.warnings)
 
 
+def render_gold_cycle_table(snapshot: GoldCycleSnapshot, console: Console) -> None:
+    table = Table(title="Gold & Dollar Cycle", show_header=True, header_style="bold")
+    table.add_column("Series")
+    table.add_column("Last", justify="right")
+    table.add_column("Date")
+    table.add_column("1D", justify="right")
+    table.add_column("1W", justify="right")
+    table.add_column("1M", justify="right")
+    for leg, label in (
+        (snapshot.gold, "Gold"),
+        (snapshot.real_yield, "US 10Y real yield"),
+        (snapshot.dxy, "DXY"),
+    ):
+        table.add_row(
+            label,
+            _gold_leg_last(leg),
+            format_date(leg.observation_date),
+            _gold_leg_change(leg, "1d"),
+            _gold_leg_change(leg, "1w"),
+            _gold_leg_change(leg, "1m"),
+        )
+    console.print(table)
+    corr_y = (
+        "N/A"
+        if snapshot.corr_gold_real_yield is None
+        else f"{snapshot.corr_gold_real_yield:+.2f}"
+    )
+    corr_d = "N/A" if snapshot.corr_gold_dxy is None else f"{snapshot.corr_gold_dxy:+.2f}"
+    console.print(f"60-day corr. gold vs real yields: {corr_y}   gold vs DXY: {corr_d}")
+    console.print(t("en", f"gold.takeaway.{snapshot.regime}"))
+    _print_warnings(console, snapshot.warnings)
+
+
 def render_brief_table(brief: MorningBrief, console: Console) -> None:
     stamp = brief.generated_at.strftime("%Y-%m-%d %H:%M %Z")
     console.print(
@@ -909,6 +1013,7 @@ def render_brief_table(brief: MorningBrief, console: Console) -> None:
         body = "\n".join(f"• {format_highlight_item(item, 'en')}" for item in highlights.items)
         console.print(Panel(body, title="Comparison highlights", border_style="cyan"))
     render_risk_table(brief.risk, console)
+    render_gold_cycle_table(brief.gold_cycle, console)
     render_yields_table(brief.yields, console)
     render_liquidity_table(brief.liquidity, console)
     render_markets_table(brief.markets, console)
