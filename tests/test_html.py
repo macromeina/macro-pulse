@@ -557,6 +557,8 @@ def test_html_has_valid_structure_and_dashboard_sections() -> None:
     assert "data-custom-input" in html
     assert "macro_pulse_preset" in html
     assert "macro_pulse_tickers" in html
+    assert "macro_pulse_tickers_backup" in html
+    assert "macro_pulse_ticker_cache" in html
     assert "query1.finance.yahoo.com/v8/finance/chart/" in html
     assert "proxy.cors.dev" in html
     assert r"/\{(\w+)\}/g" in html
@@ -885,6 +887,10 @@ def test_custom_ticker_note_and_removal_controls() -> None:
     assert 'data-i18n="watchlist.saved_local"' in published
     assert "Saved only in your own browser." in published
     assert 'data-custom-clear' in published
+    assert "data-custom-export" in published
+    assert "data-custom-import" in published
+    assert "data-custom-count" in published
+    assert "0 / 80 saved" in published
     assert 'type="button" class="custom-clear"' in published
     assert 'data-i18n="watchlist.clear"' in published
     assert 'data-i18n-aria="watchlist.clear_aria"' in published

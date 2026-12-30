@@ -4,6 +4,10 @@ All notable changes to macro-pulse are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- Dashboard custom tickers now save immediately and survive reload. **Add** appends instead of replacing the list, Chinese input-method commas are accepted, index symbols such as `^VIX` are kept, and the previous silent cap of 12 is raised to 80 with a visible count. Invalid or unfetchable symbols stay in the list with a bilingual note and Remove button. The ticker list uses its own storage keys plus a backup copy; cached quote data cannot crowd it out. **Copy list** / **Import list** restore a personal list if browser storage is cleared.
+
 ### Changed
 
 - The GitHub Pages dashboard uses a quieter editorial layout: paper surfaces, serif section titles, hairline rules, and fewer pill badges. Major sections are collapsible, with a sticky jump bar plus **Expand All / Collapse All** (中文：全部展开 / 全部收起). The Polymarket panel is labeled **Prediction Markets · Polymarket** (中文：预测市场 · Polymarket). Yield-curve, gold-cycle, and sparkline charts show bilingual hover, focus, and tap tooltips.
