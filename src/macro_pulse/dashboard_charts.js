@@ -64,28 +64,54 @@
     node.innerHTML = "";
   }
 
+  function coversPoint(left, top, width, height, clientX, clientY) {
+    return clientX >= left && clientX <= left + width && clientY >= top && clientY <= top + height;
+  }
+
   function clampTip(clientX, clientY) {
     var node = tooltip();
     node.removeAttribute("hidden");
-    var pad = 10;
+    var pad = 8;
+    var gapX = 14;
+    var gapY = 16;
     var width = node.offsetWidth || 220;
     var height = node.offsetHeight || 80;
     var viewW = window.innerWidth || 1024;
     var viewH = window.innerHeight || 768;
-    var left = clientX + 14;
-    var top = clientY + 16;
-    if (left + width + pad > viewW) left = clientX - width - 14;
+    var left = clientX + gapX;
+    var top = clientY + gapY;
+    if (left + width + pad > viewW) left = clientX - width - gapX;
+    if (top + height + pad > viewH) top = clientY - height - gapY;
     if (left < pad) left = pad;
-    if (top + height + pad > viewH) top = clientY - height - 12;
     if (top < pad) top = pad;
+    if (left + width + pad > viewW) left = Math.max(pad, viewW - width - pad);
+    if (top + height + pad > viewH) top = Math.max(pad, viewH - height - pad);
+    if (coversPoint(left, top, width, height, clientX, clientY)) {
+      var altLeft = clientX - width - gapX;
+      var altTop = clientY - height - gapY;
+      if (altLeft >= pad && !coversPoint(altLeft, top, width, height, clientX, clientY)) {
+        left = altLeft;
+      } else if (altTop >= pad && !coversPoint(left, altTop, width, height, clientX, clientY)) {
+        top = altTop;
+      } else if (
+        altLeft >= pad &&
+        altTop >= pad &&
+        !coversPoint(altLeft, altTop, width, height, clientX, clientY)
+      ) {
+        left = altLeft;
+        top = altTop;
+      }
+    }
     node.style.left = Math.round(left) + "px";
     node.style.top = Math.round(top) + "px";
+    node.setAttribute("data-tip-x", String(Math.round(clientX)));
+    node.setAttribute("data-tip-y", String(Math.round(clientY)));
   }
 
   function showTip(html, clientX, clientY) {
     var node = tooltip();
     node.innerHTML = html;
-    clampTip(clientX || 24, clientY || 24);
+    clampTip(clientX == null ? 24 : clientX, clientY == null ? 24 : clientY);
   }
 
   function fmt(value, digits, suffix) {
@@ -223,6 +249,7 @@
 
     svg.setAttribute("tabindex", "0");
     svg.addEventListener("mousemove", onMove);
+    svg.addEventListener("pointermove", onMove);
     svg.addEventListener("mouseleave", hide);
     svg.addEventListener("click", onMove);
     svg.addEventListener("focus", function () {
@@ -402,6 +429,7 @@
     }
     svg.setAttribute("tabindex", "0");
     svg.addEventListener("mousemove", onMove);
+    svg.addEventListener("pointermove", onMove);
     svg.addEventListener("mouseleave", hide);
     svg.addEventListener("click", onMove);
     svg.addEventListener("focus", function () {
@@ -482,6 +510,7 @@
     }
     wrap.setAttribute("tabindex", "0");
     wrap.addEventListener("mousemove", onMove);
+    wrap.addEventListener("pointermove", onMove);
     wrap.addEventListener("mouseleave", hide);
     wrap.addEventListener("click", onMove);
     wrap.addEventListener("focus", function () {
@@ -498,6 +527,7 @@
       show(active, box.left + 12, box.top + 8);
     });
     wrap.addEventListener("touchstart", onMove, { passive: true });
+    wrap.addEventListener("touchmove", onMove, { passive: true });
   }
 
   bindYieldCurve();

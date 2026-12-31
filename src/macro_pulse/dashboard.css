@@ -279,6 +279,7 @@ header.hero {
 .asset-spark .sparkline { width: 84px; height: 24px; }
 .chart-tooltip {
   position: fixed; z-index: 90; box-sizing: border-box;
+  left: 0; top: 0;
   max-width: min(320px, calc(100vw - 16px));
   background: var(--card); color: var(--text); border: 1px solid var(--line);
   padding: 8px 10px; font-size: 0.8rem; line-height: 1.4;
@@ -505,7 +506,6 @@ td.custom-asset .row-remove { margin-left: 8px; vertical-align: middle; }
 .gold-cycle-legend .legend-gold::before { border-top-color: #8a6a1f; }
 .gold-cycle-legend .legend-yield::before { border-top-color: var(--accent); }
 .gold-cycle-legend .legend-dxy::before { border-top: 2px dashed #6b5b4b; }
-.gold-cycle-tip { display: none; }
 .gold-method { margin-top: 10px; }
 .gold-method summary { cursor: pointer; color: var(--muted); }
 .risk { overflow: hidden; }

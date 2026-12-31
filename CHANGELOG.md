@@ -14,6 +14,7 @@ All notable changes to macro-pulse are documented here.
 ### Changed
 
 - The GitHub Pages dashboard uses a quieter editorial layout: paper surfaces, serif section titles, hairline rules, and fewer pill badges. Major sections are collapsible, with a sticky jump bar plus **Expand All / Collapse All** (中文：全部展开 / 全部收起). The Polymarket panel is labeled **Prediction Markets · Polymarket** (中文：预测市场 · Polymarket). Yield-curve, gold-cycle, and sparkline charts show bilingual hover, focus, and tap tooltips.
+- Chart and sparkline values now follow the pointer in a floating tooltip beside the cursor or tap point, including near the edges of the viewport. The old below-chart gold readout is no longer used.
 
 ## [0.3.0] - 2026-12-28
 

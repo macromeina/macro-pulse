@@ -602,36 +602,56 @@ try {
     yields: yields.getAttribute("data-collapsed"),
     label: expandAll.textContent,
   };
+  function tipState() {
+    const tip = page.getElementById("chart-tooltip");
+    return {
+      hidden: tip ? tip.hasAttribute("hidden") : true,
+      text: tip ? tip.textContent : "",
+      left: tip && tip.style ? tip.style.left || "" : "",
+      top: tip && tip.style ? tip.style.top || "" : "",
+      tipX: tip ? tip.getAttribute("data-tip-x") : null,
+      tipY: tip ? tip.getAttribute("data-tip-y") : null,
+    };
+  }
   yieldChart.dispatch("mousemove", { clientX: 220, clientY: 140 });
-  const yieldTip = page.getElementById("chart-tooltip");
-  const yieldHover = {
-    hidden: yieldTip ? yieldTip.hasAttribute("hidden") : true,
-    text: yieldTip ? yieldTip.textContent : "",
-  };
+  const yieldHover = tipState();
+  yieldChart.dispatch("mousemove", { clientX: 1260, clientY: 780 });
+  const yieldEdge = tipState();
   spark.dispatch("mousemove", { clientX: 80, clientY: 90 });
-  const sparkTip = page.getElementById("chart-tooltip");
-  const sparkHover = {
-    hidden: sparkTip ? sparkTip.hasAttribute("hidden") : true,
-    text: sparkTip ? sparkTip.textContent : "",
-  };
+  const sparkHover = tipState();
   let goldHover = { hidden: true, text: "", present: Boolean(goldChart) };
   if (goldChart) {
     goldChart.dispatch("mousemove", { clientX: 240, clientY: 150 });
-    const goldTip = page.getElementById("chart-tooltip");
-    goldHover = {
-      hidden: goldTip ? goldTip.hasAttribute("hidden") : true,
-      text: goldTip ? goldTip.textContent : "",
-      present: true,
-    };
+    goldHover = { ...tipState(), present: true };
   }
+  const sectionIds = [
+    "about", "news", "kpis", "risk", "gold-cycle", "polymarket", "highlights",
+    "yields", "liquidity", "markets", "fx", "tech", "ai-prices", "calendar",
+  ];
+  const toggles = sectionIds.map((id) => {
+    const toggle = page.querySelector(`[data-section-toggle="${id}"]`);
+    return {
+      id,
+      present: Boolean(toggle),
+      expanded: toggle ? toggle.getAttribute("aria-expanded") : null,
+    };
+  });
   click('[data-lang="zh"]');
   await settle();
   const zhBrand = page.querySelector("[data-poly-brand]")
     || page.querySelector('[data-i18n="zone.polymarket"]');
+  expandAll.dispatch("click");
+  const zhCollapsed = {
+    yields: page.querySelector('[data-section="yields"]').getAttribute("data-collapsed"),
+    label: expandAll.textContent,
+  };
+  expandAll.dispatch("click");
   const zhUx = {
     brand: zhBrand ? zhBrand.textContent : "",
     expand: expandAll.textContent,
     lang: page.documentElement.lang,
+    collapsed: zhCollapsed,
+    reopened: page.querySelector('[data-section="yields"]').getAttribute("data-collapsed"),
   };
   report.scenarios.ux = {
     brand,
@@ -641,8 +661,10 @@ try {
     afterCollapseAll,
     afterExpandAll,
     yieldHover,
+    yieldEdge,
     sparkHover,
     goldHover,
+    toggles,
     zh: zhUx,
     rejected,
   };
