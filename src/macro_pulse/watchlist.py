@@ -70,6 +70,67 @@ KNOWN_TICKER_LABELS: dict[str, str] = {
 
 TICKER_PATTERN = re.compile(r"^\^?[A-Za-z0-9][A-Za-z0-9.^=-]{0,19}$")
 _TICKER_SPLIT = re.compile(r"[,，、;；\s]+")
+# Yahoo uses a dash for US share classes (BRK-B) and a dot for exchange suffixes.
+_YAHOO_EXCHANGE_SUFFIXES = frozenset(
+    {
+        "AX",
+        "AS",
+        "AT",
+        "BA",
+        "BD",
+        "BE",
+        "BK",
+        "BO",
+        "BR",
+        "CN",
+        "CO",
+        "DE",
+        "DU",
+        "F",
+        "HA",
+        "HE",
+        "HK",
+        "HM",
+        "IL",
+        "IR",
+        "IS",
+        "JK",
+        "JO",
+        "KL",
+        "KQ",
+        "KS",
+        "L",
+        "LS",
+        "MC",
+        "ME",
+        "MI",
+        "MU",
+        "MX",
+        "NE",
+        "NS",
+        "NZ",
+        "OL",
+        "PA",
+        "PR",
+        "SA",
+        "SG",
+        "SI",
+        "SN",
+        "SR",
+        "SS",
+        "ST",
+        "SW",
+        "SZ",
+        "T",
+        "TA",
+        "TO",
+        "TW",
+        "TWO",
+        "V",
+        "VI",
+        "WA",
+    }
+)
 
 
 def normalize_preset(value: str | None) -> str:
@@ -92,6 +153,22 @@ def is_valid_ticker(symbol: str) -> bool:
     return bool(TICKER_PATTERN.fullmatch(symbol.strip()))
 
 
+def normalize_yahoo_symbol(symbol: str) -> str:
+    """Map a dotted US share class to Yahoo's dash form. Keep exchange suffixes."""
+    text = symbol.strip().upper()
+    if "." not in text:
+        return text
+    base, suffix = text.rsplit(".", 1)
+    if (
+        base
+        and 1 <= len(suffix) <= 2
+        and suffix.isalpha()
+        and suffix not in _YAHOO_EXCHANGE_SUFFIXES
+    ):
+        return f"{base}-{suffix}"
+    return text
+
+
 def parse_custom_tickers(
     raw: str | None,
     *,
@@ -112,7 +189,7 @@ def parse_custom_tickers(
             token = token[1:].strip()
         if not token:
             continue
-        symbol = token.upper()
+        symbol = normalize_yahoo_symbol(token)
         if not is_valid_ticker(symbol):
             invalid.append(part.strip())
             continue

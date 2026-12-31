@@ -6,6 +6,9 @@ All notable changes to macro-pulse are documented here.
 
 ### Fixed
 
+- Dashboard custom tickers map US share classes to Yahoo's dash form on save and fetch (`BRK.B` → `BRK-B`, `BF.B` → `BF-B`). Exchange suffixes such as `.HK`, `.T`, `.L`, `.TO`, `.DE`, `.SS`, and `.SZ` stay unchanged. Saved lists that still contain `BRK.B` are rewritten, and `BRK.B` plus `BRK-B` collapse to one row.
+
+
 - Dashboard custom tickers now save immediately and survive reload. **Add** appends instead of replacing the list, Chinese input-method commas are accepted, index symbols such as `^VIX` are kept, and the previous silent cap of 12 is raised to 80 with a visible count. Invalid or unfetchable symbols stay in the list with a bilingual note and Remove button. The ticker list uses its own storage keys plus a backup copy; cached quote data cannot crowd it out. **Copy list** / **Import list** restore a personal list if browser storage is cleared.
 
 ### Changed

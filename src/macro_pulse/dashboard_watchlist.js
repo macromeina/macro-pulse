@@ -2,6 +2,14 @@
   var cfg = __MACRO_PULSE_WATCHLIST_CFG__;
   var TICKER_RE = /^\^?[A-Za-z0-9][A-Za-z0-9.^=-]{0,19}$/;
   var TOKEN_SPLIT = /[,，、;；\s]+/;
+  var YAHOO_EXCHANGE_SUFFIXES = {
+    AX: 1, AS: 1, AT: 1, BA: 1, BD: 1, BE: 1, BK: 1, BO: 1, BR: 1, CN: 1,
+    CO: 1, DE: 1, DU: 1, F: 1, HA: 1, HE: 1, HK: 1, HM: 1, IL: 1, IR: 1,
+    IS: 1, JK: 1, JO: 1, KL: 1, KQ: 1, KS: 1, L: 1, LS: 1, MC: 1, ME: 1,
+    MI: 1, MU: 1, MX: 1, NE: 1, NS: 1, NZ: 1, OL: 1, PA: 1, PR: 1, SA: 1,
+    SG: 1, SI: 1, SN: 1, SR: 1, SS: 1, ST: 1, SW: 1, SZ: 1, T: 1, TA: 1,
+    TO: 1, TW: 1, TWO: 1, V: 1, VI: 1, WA: 1
+  };
   var PRESET_TO_SECTOR = {
     "all": "all",
     "tech-ai": "tech",
@@ -328,7 +336,24 @@
     return token;
   }
   function canonicalSymbol(token) {
-    return String(token || "").toUpperCase();
+    return normalizeYahooSymbol(token);
+  }
+  function normalizeYahooSymbol(token) {
+    var text = String(token || "").trim().toUpperCase();
+    var dot = text.lastIndexOf(".");
+    if (dot <= 0) return text;
+    var base = text.slice(0, dot);
+    var suffix = text.slice(dot + 1);
+    if (
+      base &&
+      suffix.length >= 1 &&
+      suffix.length <= 2 &&
+      /^[A-Z]+$/.test(suffix) &&
+      !YAHOO_EXCHANGE_SUFFIXES[suffix]
+    ) {
+      return base + "-" + suffix;
+    }
+    return text;
   }
   function parseTickers(raw, existing) {
     var kept = (existing || []).slice();
@@ -867,7 +892,8 @@
     return parseChart(payload, symbol);
   }
   async function fetchTicker(symbol) {
-    var yahoo = cfg.yahooChartUrl.replace("{symbol}", encodeURIComponent(symbol)) +
+    var yahooSymbol = normalizeYahooSymbol(symbol);
+    var yahoo = cfg.yahooChartUrl.replace("{symbol}", encodeURIComponent(yahooSymbol)) +
       "?range=1y&interval=1d";
     // Yahoo's public chart endpoint omits CORS headers, so the browser reads the same
     // Yahoo URL through a public CORS bridge. Prices still come from Yahoo Finance.
