@@ -649,11 +649,18 @@ async function main() {
   assert(symbols().length === 13, `kept ${symbols().length} of 13`);
   await settleAll();
 
-  input.value = "^VIX，BRK.B，BTC-USD，GC=F，^GSPC，bad!";
+  input.value = "^VIX，BRK.B，BRK-B，BF.B，0700.HK，7203.T，VOD.L，SHOP.TO，BTC-USD，GC=F，^GSPC，bad!";
   form.dispatch("submit");
   const mixed = storedTickers().split(",");
   assert(mixed.includes("^VIX"), storedTickers());
-  assert(mixed.includes("BRK.B"), storedTickers());
+  assert(mixed.includes("BRK-B"), storedTickers());
+  assert(!mixed.includes("BRK.B"), storedTickers());
+  assert(mixed.filter((item) => item === "BRK-B").length === 1, storedTickers());
+  assert(mixed.includes("BF-B"), storedTickers());
+  assert(mixed.includes("0700.HK"), storedTickers());
+  assert(mixed.includes("7203.T"), storedTickers());
+  assert(mixed.includes("VOD.L"), storedTickers());
+  assert(mixed.includes("SHOP.TO"), storedTickers());
   assert(mixed.includes("BTC-USD"), storedTickers());
   assert(mixed.includes("GC=F"), storedTickers());
   assert(mixed.includes("^GSPC"), storedTickers());

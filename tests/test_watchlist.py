@@ -10,6 +10,7 @@ from typer.testing import CliRunner
 from macro_pulse.cli import app
 from macro_pulse.watchlist import (
     normalize_preset,
+    normalize_yahoo_symbol,
     parse_custom_tickers,
     sectors_for_preset,
 )
@@ -56,7 +57,30 @@ def test_parse_custom_tickers_valid_invalid_and_limit() -> None:
 
 def test_parse_custom_tickers_caret_chinese_commas_and_futures() -> None:
     valid, invalid = parse_custom_tickers("brk.b，^vix; btc-usd、^GSPC GC=F")
-    assert valid == ["BRK.B", "^VIX", "BTC-USD", "^GSPC", "GC=F"]
+    assert valid == ["BRK-B", "^VIX", "BTC-USD", "^GSPC", "GC=F"]
+    assert invalid == []
+
+
+def test_normalize_yahoo_share_class_keeps_exchange_suffixes() -> None:
+    assert normalize_yahoo_symbol("brk.b") == "BRK-B"
+    assert normalize_yahoo_symbol("BF.B") == "BF-B"
+    assert normalize_yahoo_symbol("BRK-B") == "BRK-B"
+    for symbol in (
+        "0700.HK",
+        "7203.T",
+        "VOD.L",
+        "SHOP.TO",
+        "RY.TO",
+        "BMW.DE",
+        "600519.SS",
+        "000001.SZ",
+        "9984.T",
+        "000660.KS",
+    ):
+        assert normalize_yahoo_symbol(symbol) == symbol
+
+    valid, invalid = parse_custom_tickers("BRK.B, BRK-B, BF.B, 0700.HK, 7203.T, VOD.L")
+    assert valid == ["BRK-B", "BF-B", "0700.HK", "7203.T", "VOD.L"]
     assert invalid == []
 
 
