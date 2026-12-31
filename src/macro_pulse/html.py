@@ -21,7 +21,7 @@ from macro_pulse.calc import (
     macd_histogram_pct,
 )
 from macro_pulse.constants import (
-    MAX_CUSTOM_TICKERS,
+    MAX_DASHBOARD_CUSTOM_TICKERS,
     OPENROUTER_MODELS_PAGE,
     POLYMARKET_HOME,
     PRESET_ALL,
@@ -35,6 +35,8 @@ from macro_pulse.constants import (
     SECTOR_CHINA_TECH,
     SECTOR_COUNTRY_ETFS,
     SECTOR_ORDER,
+    TICKERS_BACKUP_KEY,
+    TICKERS_CACHE_KEY,
     TICKERS_STORAGE_KEY,
     YAHOO_CHART_URL,
 )
@@ -2098,6 +2100,19 @@ def _watchlist_controls(lang: Lang) -> str:
         f' aria-label="{_e(t(lang, "watchlist.clear_aria"))}">'
         f'{_e(t(lang, "watchlist.clear"))}</button>'
         "</div>"
+        '<div class="custom-tools">'
+        '<button type="button" class="custom-tool" data-custom-export disabled'
+        f'{_i18n_attr("watchlist.export")}{_i18n_aria("watchlist.export_aria")}'
+        f' aria-label="{_e(t(lang, "watchlist.export_aria"))}">'
+        f'{_e(t(lang, "watchlist.export"))}</button>'
+        '<button type="button" class="custom-tool" data-custom-import'
+        f'{_i18n_attr("watchlist.import")}{_i18n_aria("watchlist.import_aria")}'
+        f' aria-label="{_e(t(lang, "watchlist.import_aria"))}">'
+        f'{_e(t(lang, "watchlist.import"))}</button>'
+        f'<span class="custom-count" data-custom-count>'
+        f'{_e(t(lang, "watchlist.count", used="0", limit=str(MAX_DASHBOARD_CUSTOM_TICKERS)))}'
+        "</span>"
+        "</div>"
         '<p id="custom-tickers-privacy" class="custom-privacy"'
         f'{_i18n_attr("watchlist.saved_local")}>'
         f'{_e(t(lang, "watchlist.saved_local"))}</p>'
@@ -2504,7 +2519,9 @@ def _watchlist_script(brief: MorningBrief) -> str:
         "yahooChartUrl": YAHOO_CHART_URL,
         "presetKey": PRESET_STORAGE_KEY,
         "tickersKey": TICKERS_STORAGE_KEY,
-        "maxCustom": MAX_CUSTOM_TICKERS,
+        "backupKey": TICKERS_BACKUP_KEY,
+        "cacheKey": TICKERS_CACHE_KEY,
+        "maxCustom": MAX_DASHBOARD_CUSTOM_TICKERS,
         "relHot": REL_VOLUME_HOT,
         "bakedRows": baked_rows,
         "profiles": dashboard_profile_map(brief.tech.profiles),

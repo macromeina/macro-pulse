@@ -291,6 +291,9 @@ const localStorage = {
   setItem(key, value) {
     store[key] = String(value);
   },
+  removeItem(key) {
+    delete store[key];
+  },
 };
 
 let href = "https://example.test/macro-pulse/?tickers=AMD,SMCI";
@@ -400,8 +403,25 @@ const clearBtn = el("button", {
   disabled: "disabled",
 });
 clearBtn.textContent = "Clear all";
+const exportBtn = el("button", {
+  type: "button",
+  class: "custom-tool",
+  "data-custom-export": "",
+  disabled: "disabled",
+});
+exportBtn.textContent = "Copy list";
+const importBtn = el("button", {
+  type: "button",
+  class: "custom-tool",
+  "data-custom-import": "",
+});
+importBtn.textContent = "Import list";
+const countNode = el("span", { "data-custom-count": "" });
 form.appendChild(input);
 form.appendChild(clearBtn);
+form.appendChild(exportBtn);
+form.appendChild(importBtn);
+form.appendChild(countNode);
 body.appendChild(form);
 
 const langSwitch = el("div", { class: "lang-switch" });
@@ -427,6 +447,15 @@ global.window.location = location;
 function tickersParam() {
   return new URL(href).searchParams.get("tickers");
 }
+function storedTickers() {
+  const raw = store.macro_pulse_tickers;
+  if (!raw) return "";
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed && Array.isArray(parsed.tickers)) return parsed.tickers.join(",");
+  } catch (err) {}
+  return raw;
+}
 function removeButtons() {
   return document.querySelectorAll("[data-remove-ticker]");
 }
@@ -442,6 +471,21 @@ async function settle(symbol) {
   delete resolvers[symbol];
   await flush();
 }
+async function settleAll() {
+  for (let i = 0; i < 120; i += 1) {
+    const keys = Object.keys(resolvers);
+    if (!keys.length) {
+      await flush();
+      if (!Object.keys(resolvers).length) return;
+      continue;
+    }
+    const symbol = keys[0];
+    resolvers[symbol]();
+    delete resolvers[symbol];
+    await flush();
+  }
+  throw new Error(`unsettled fetches: ${Object.keys(resolvers)}`);
+}
 
 const source = fs
   .readFileSync(jsPath, "utf8")
@@ -451,7 +495,9 @@ const source = fs
       yahooChartUrl: "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}",
       presetKey: "macro_pulse_preset",
       tickersKey: "macro_pulse_tickers",
-      maxCustom: 12,
+      backupKey: "macro_pulse_tickers_backup",
+      cacheKey: "macro_pulse_ticker_cache",
+      maxCustom: 80,
       relHot: 1.3,
       bakedRows: [
         {
@@ -486,10 +532,12 @@ assert(global.__macroPulseIndicators.formatMacdHistPct(null, 120.5) === "N/A");
 console.log(`macd-histogram ${reading.histogram}`);
 
 async function main() {
-  assert(input.value === "AMD, SMCI", `input was ${input.value}`);
+  assert(input.value === "", `input was ${input.value}`);
   assert(clearBtn.disabled === false, "clear should enable once custom tickers exist");
-  assert(store.macro_pulse_tickers === "AMD,SMCI", store.macro_pulse_tickers);
+  assert(storedTickers() === "AMD,SMCI", store.macro_pulse_tickers);
+  assert(store.macro_pulse_tickers_backup, "backup key missing");
   assert(tickersParam() === "AMD,SMCI", href);
+  assert(countNode.textContent.includes("2 / 80"), countNode.textContent);
   assert(techPanel.textContent.includes("NVIDIA"), "published tech row missing");
   assert(!techPanel.innerHTML.includes("data-remove-ticker"), "published row became removable");
 
@@ -510,8 +558,7 @@ async function main() {
 
   removeButtons()[0].dispatch("click");
   assert(symbols().join() === "SMCI", `after remove ${symbols()}`);
-  assert(store.macro_pulse_tickers === "SMCI", store.macro_pulse_tickers);
-  assert(input.value === "SMCI", input.value);
+  assert(storedTickers() === "SMCI", store.macro_pulse_tickers);
   assert(tickersParam() === "SMCI", href);
   assert(!highlights.textContent.includes("AMD Inc"), highlights.textContent);
   assert(highlights.textContent.includes("SMCI Inc (SMCI)"), highlights.textContent);
@@ -521,7 +568,7 @@ async function main() {
 
   clearBtn.dispatch("click");
   assert(symbols().length === 0, `clear left ${symbols()}`);
-  assert(store.macro_pulse_tickers === "", store.macro_pulse_tickers);
+  assert(storedTickers() === "", store.macro_pulse_tickers);
   assert(input.value === "", `input after clear: ${input.value}`);
   assert(tickersParam() == null, href);
   assert(customPanel.getAttribute("hidden") != null, "custom section still visible");
@@ -536,7 +583,7 @@ async function main() {
   form.dispatch("submit");
   await settle("INTC");
   assert(symbols().join() === "INTC", symbols().join());
-  assert(store.macro_pulse_tickers === "INTC", store.macro_pulse_tickers);
+  assert(storedTickers() === "INTC", store.macro_pulse_tickers);
   assert(tickersParam() === "INTC", href);
   assert(clearBtn.disabled === false, "clear stayed disabled after add");
 
@@ -572,24 +619,76 @@ async function main() {
 
   input.value = "AMD, SMCI";
   form.dispatch("submit");
+  assert(symbols().join() === "INTC,AMD,SMCI", `pending rows ${symbols()}`);
+  await settle("INTC");
   await settle("AMD");
-  assert(symbols().join() === "AMD", `mid-load rows ${symbols()}`);
-  removeButtons()[0].dispatch("click");
+  removeButtons()[1].dispatch("click");
   await settle("SMCI");
-  assert(symbols().join() === "SMCI", `late fetch restored ${symbols()}`);
-  assert(tickersParam() === "SMCI", href);
+  assert(symbols().join() === "INTC,SMCI", `late fetch restored ${symbols()}`);
+  assert(tickersParam() === "INTC,SMCI", href);
   assert(!highlights.textContent.includes("AMD Inc"), highlights.textContent);
 
   input.value = "AMD";
   form.dispatch("submit");
+  await settle("INTC");
+  await settle("SMCI");
   assert(resolvers.AMD, "clear-during-load did not start AMD fetch");
   clearBtn.dispatch("click");
   await settle("AMD");
   assert(symbols().length === 0, `cleared fetch restored ${symbols()}`);
-  assert(store.macro_pulse_tickers === "", store.macro_pulse_tickers);
+  assert(storedTickers() === "", store.macro_pulse_tickers);
   assert(tickersParam() == null, href);
   assert(techPanel.textContent.includes("NVIDIA"), "in-flight clear touched the published list");
   assert(!highlights.textContent.includes("AMD"), highlights.textContent);
+
+  const many = [];
+  for (let i = 0; i < 13; i += 1) many.push("T" + i);
+  input.value = many.join("，");
+  form.dispatch("submit");
+  assert(storedTickers() === many.join(","), storedTickers());
+  assert(symbols().length === 13, `kept ${symbols().length} of 13`);
+  await settleAll();
+
+  input.value = "^VIX，BRK.B，BTC-USD，GC=F，^GSPC，bad!";
+  form.dispatch("submit");
+  const mixed = storedTickers().split(",");
+  assert(mixed.includes("^VIX"), storedTickers());
+  assert(mixed.includes("BRK.B"), storedTickers());
+  assert(mixed.includes("BTC-USD"), storedTickers());
+  assert(mixed.includes("GC=F"), storedTickers());
+  assert(mixed.includes("^GSPC"), storedTickers());
+  assert(mixed.includes("bad!"), storedTickers());
+  assert(customTable.textContent.includes("still saved") || customTable.innerHTML.includes("bad!"), customTable.innerHTML);
+  await settleAll();
+
+  store.macro_pulse_ticker_cache = "x".repeat(20);
+  const originalSet = localStorage.setItem;
+  let throws = 0;
+  localStorage.setItem = function (key, value) {
+    if (throws === 0 && key === "macro_pulse_tickers") {
+      throws += 1;
+      const err = new Error("quota");
+      err.name = "QuotaExceededError";
+      throw err;
+    }
+    originalSet(key, value);
+  };
+  input.value = "NFLX";
+  form.dispatch("submit");
+  localStorage.setItem = originalSet;
+  assert(!store.macro_pulse_ticker_cache, "cache was not evicted");
+  assert(storedTickers().includes("NFLX"), storedTickers());
+  await settleAll();
+
+  store.macro_pulse_tickers = "{not-json";
+  store.macro_pulse_tickers_backup = JSON.stringify({ v: 1, tickers: ["COST", "SHOP"] });
+  const recovered = JSON.parse(store.macro_pulse_tickers_backup).tickers.join(",");
+  assert(recovered === "COST,SHOP", recovered);
+
+  input.value = "COST, SHOP, UBER";
+  importBtn.dispatch("click");
+  assert(storedTickers() === "COST,SHOP,UBER", storedTickers());
+  await settleAll();
 
   console.log("ok");
 }

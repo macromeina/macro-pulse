@@ -287,5 +287,9 @@ YIELD_NOTABLE_BPS = 5.0
 DXY_NOTABLE_PCT = 0.30
 LIQUIDITY_NOTABLE_BILLIONS = 20.0
 MAX_CUSTOM_TICKERS = 12
+# Dashboard visitors can keep a longer personal list than the CLI snapshot.
+MAX_DASHBOARD_CUSTOM_TICKERS = 80
 PRESET_STORAGE_KEY = "macro_pulse_preset"
 TICKERS_STORAGE_KEY = "macro_pulse_tickers"
+TICKERS_BACKUP_KEY = "macro_pulse_tickers_backup"
+TICKERS_CACHE_KEY = "macro_pulse_ticker_cache"

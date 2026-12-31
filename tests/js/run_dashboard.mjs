@@ -336,6 +336,10 @@ function makeStorage(seed, throwing) {
       if (throwing) throw new Error("storage blocked");
       map.set(key, String(value));
     },
+    removeItem(key) {
+      if (throwing) throw new Error("storage blocked");
+      map.delete(key);
+    },
     peek(key) {
       return map.has(key) ? map.get(key) : null;
     },

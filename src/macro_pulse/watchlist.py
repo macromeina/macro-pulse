@@ -68,7 +68,8 @@ KNOWN_TICKER_LABELS: dict[str, str] = {
     **COUNTRY_ETF_TICKER_LABELS,
 }
 
-TICKER_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.^=-]{0,19}$")
+TICKER_PATTERN = re.compile(r"^\^?[A-Za-z0-9][A-Za-z0-9.^=-]{0,19}$")
+_TICKER_SPLIT = re.compile(r"[,，、;；\s]+")
 
 
 def normalize_preset(value: str | None) -> str:
@@ -103,7 +104,7 @@ def parse_custom_tickers(
     valid: list[str] = []
     invalid: list[str] = []
     seen: set[str] = set()
-    for part in raw.split(","):
+    for part in _TICKER_SPLIT.split(raw):
         token = part.strip()
         if not token:
             continue

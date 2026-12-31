@@ -112,6 +112,17 @@ def _urls(snapshot: dict) -> list[str]:
     return [item["url"] for item in snapshot["fetches"]]
 
 
+def _stored_tickers(raw: str | None) -> list[str]:
+    if not raw:
+        return []
+    if raw.startswith("{") or raw.startswith("["):
+        payload = json.loads(raw)
+        if isinstance(payload, dict):
+            return [str(item) for item in payload.get("tickers") or []]
+        return [str(item) for item in payload]
+    return [part for part in raw.split(",") if part]
+
+
 def test_dashboard_scripts_toggle_language_presets_and_custom_tickers() -> None:
     report = _run(render_brief_html(_sample_brief()))
     interactive = report["scenarios"]["interactive"]
@@ -168,11 +179,14 @@ def test_dashboard_scripts_toggle_language_presets_and_custom_tickers() -> None:
     assert 'data-col-tip="vol_price"' in custom["table"]
     assert "data-macd-hist-pct=" in custom["table"]
     assert 'data-macd-tip="1"' in custom["table"]
+    assert "bad!" in custom["table"]
+    assert "仍会保存" in custom["table"]
     assert custom["customHidden"] is False
     assert custom["fetches"][0]["credentials"] == "omit"
     assert _urls(custom) == [f"{PROXY}AMD?range=1y&interval=1d"]
     assert "tickers=AMD" in custom["search"]
-    assert custom["storedTickers"] == "AMD"
+    assert "bad%21" in custom["search"] or "bad!" in custom["search"]
+    assert _stored_tickers(custom["storedTickers"]) == ["AMD", "bad!"]
 
     query = report["scenarios"]["query"]
     assert query["lang"] == "zh-CN"
@@ -183,6 +197,7 @@ def test_dashboard_scripts_toggle_language_presets_and_custom_tickers() -> None:
     assert query["yields"] == "美国国债收益率曲线"
     assert "42.50" in query["table"]
     assert query["status"].startswith("自定义代码从公开的 Yahoo Finance")
+    assert "都会保存在这个浏览器里" in query["status"]
     assert not query["status"].startswith("无效代码：")
     assert _urls(query) == [f"{PROXY}SMCI?range=1y&interval=1d"]
     assert query["rejected"] == []

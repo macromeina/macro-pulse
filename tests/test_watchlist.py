@@ -54,6 +54,12 @@ def test_parse_custom_tickers_valid_invalid_and_limit() -> None:
     assert invalid
 
 
+def test_parse_custom_tickers_caret_chinese_commas_and_futures() -> None:
+    valid, invalid = parse_custom_tickers("brk.b，^vix; btc-usd、^GSPC GC=F")
+    assert valid == ["BRK.B", "^VIX", "BTC-USD", "^GSPC", "GC=F"]
+    assert invalid == []
+
+
 def test_cli_tech_preset_and_custom_tickers(mocked_upstreams) -> None:
     payload = runner.invoke(
         app,
